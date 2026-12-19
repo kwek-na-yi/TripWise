@@ -31,6 +31,7 @@ import { useSearchParams } from "next/navigation";
 import { Fragment, Suspense, useMemo, useState, type DragEvent } from "react";
 import { DayPlanner } from "@/components/ai/day-planner";
 import { DayMap } from "@/components/itinerary/day-map";
+import { TravelCompareModal } from "@/components/itinerary/travel-compare";
 import { STOP_KINDS, StopFormModal } from "@/components/itinerary/stop-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, PageHeader } from "@/components/ui/card";
@@ -125,7 +126,9 @@ function StopRow({
   drag,
   highlighted = false,
   onShowOnMap,
+  onCompare,
 }: {
+  onCompare?: () => void;
   highlighted?: boolean;
   onShowOnMap?: () => void;
   drag?: { draggable: boolean; onDragStart: (e: DragEvent) => void; onDragOver: (e: DragEvent) => void; onDrop: (e: DragEvent) => void; onDragEnd: () => void; over: boolean };
@@ -169,6 +172,11 @@ function StopRow({
             <span className="italic">Travel time not set</span>
           )}
           {info?.straight_line_km != null && <span title="Straight-line distance, not a route">· {info.straight_line_km} km as the crow flies</span>}
+          {onCompare && (
+            <button type="button" onClick={onCompare} className="ml-1 rounded px-1.5 py-0.5 font-semibold text-navy-700 hover:bg-navy-100 hover:text-navy-900">
+              {stop.travel_minutes != null ? "Compare" : "Compare ways to get here"}
+            </button>
+          )}
         </div>
       )}
       <div className={clsx("flex gap-3 rounded-xl border bg-white p-3.5 transition-[box-shadow,border-color] hover:border-navy-200 hover:shadow-[var(--shadow-card)]", critical ? "border-danger/40" : "border-line", highlighted && "ring-2 ring-navy-400 ring-offset-1", stop.visited && "opacity-70", drag?.draggable && "cursor-grab active:cursor-grabbing")}>
@@ -299,6 +307,7 @@ function ItineraryInner() {
   const locations = useApi<SavedLocation[]>(`/trips/${trip.id}/locations`);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [mapLocation, setMapLocation] = useState<number | null>(null);
+  const [comparing, setComparing] = useState<{ from: ItineraryStop; to: ItineraryStop } | null>(null);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<ItineraryStop | null>(null);
   const [deleting, setDeleting] = useState<ItineraryStop | null>(null);
@@ -513,6 +522,7 @@ function ItineraryInner() {
                     onDelete={() => setDeleting(s)}
                     highlighted={mapLocation != null && s.location?.id === mapLocation}
                     onShowOnMap={() => setMapLocation(s.location?.id ?? null)}
+                    onCompare={i > 0 && s.location?.latitude != null && day.stops[i - 1].location?.latitude != null ? () => setComparing({ from: day.stops[i - 1], to: s }) : undefined}
                     onMoveDay={() => {
                       setMoveTarget(String(days.find((d) => d.id !== day.id)?.id ?? ""));
                       setMoving(s);
@@ -678,6 +688,7 @@ function ItineraryInner() {
           </Field>
         </Modal>
       )}
+      <TravelCompareModal tripId={trip.id} from={comparing?.from ?? null} to={comparing?.to ?? null} onClose={() => setComparing(null)} onSaved={res.reload} />
       <ConfirmDialog
         open={!!deleting}
         title={`Remove “${deleting?.title ?? ""}”?`}

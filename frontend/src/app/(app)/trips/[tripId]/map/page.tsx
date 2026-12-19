@@ -23,6 +23,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
+import { GEOAPIFY_CREDIT_HTML, GeoapifyCredit } from "@/components/map/geoapify-credit";
 import { KIND_FOR } from "@/components/map/place-meta";
 import { CATEGORY_GROUP, MARKER_GROUPS, PLACE_META, type MapPoint, type MapRoute, type MarkerGroup } from "@/components/map/trip-map";
 import { Button } from "@/components/ui/button";
@@ -73,24 +74,6 @@ function km(m: number) {
 
 function osmLink(lat: string | number, lng: string | number) {
   return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${lat}/${lng}`;
-}
-
-/** Geoapify's free plan requires a "Powered by Geoapify" link plus OpenStreetMap credit wherever its data is shown. */
-const GEOAPIFY_CREDIT_HTML = '<a href="https://www.geoapify.com/" target="_blank" rel="noopener">Powered by Geoapify</a>';
-
-function GeoapifyCredit({ className }: { className?: string }) {
-  return (
-    <p className={clsx("text-[11px] text-muted", className)}>
-      <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer" className="underline">
-        Powered by Geoapify
-      </a>{" "}
-      · ©{" "}
-      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">
-        OpenStreetMap
-      </a>{" "}
-      contributors
-    </p>
-  );
 }
 
 function dayLabel(d: Pick<ItineraryDay, "index" | "date">) {

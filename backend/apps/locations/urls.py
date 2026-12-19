@@ -11,6 +11,7 @@ urlpatterns = [
     path("trips/<int:trip_id>/map/status/", views.MapStatusView.as_view(), name="trip-map-status"),
     path("trips/<int:trip_id>/places/search/", views.TripPlaceSearchView.as_view(), name="trip-places-search"),
     path("trips/<int:trip_id>/map/days/<int:pk>/route/", views.DayRouteView.as_view(), name="trip-day-route"),
+    path("trips/<int:trip_id>/map/legs/compare/", views.LegCompareView.as_view(), name="trip-leg-compare"),
     path("trips/<int:trip_id>/weather/", views.TripWeatherView.as_view(), name="trip-weather"),
     path("trips/<int:trip_id>/board/", board.BoardView.as_view(), name="trip-board"),
     path("trips/<int:trip_id>/locations/<int:pk>/keen/", board.KeenView.as_view(), name="trip-location-keen"),

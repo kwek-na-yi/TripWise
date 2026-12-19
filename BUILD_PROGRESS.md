@@ -13,11 +13,12 @@ _Last updated: 20 December 2026_
 | #3 | `feature/natural-time-overnight` | Natural time entry ("7pm", "12:30am"), overnight stops with real dates, clash detection across midnight | Merged |
 | #4 | `feature/discovery-board` | Group board: suggestions, keen votes, comments, duplicate detection | Merged |
 | #5 | `feature/ai-trip-planner` | Plan up to 5 days in one Gemini request from the board; review and add per item | Merged |
-| #6 | `feature/itinerary-map-split` | Day map beside the itinerary, marker/stop highlighting, `/map?day=` links, 12-hour times everywhere | In progress |
+| #6 | `feature/itinerary-map-split` | Day map beside the itinerary, marker/stop highlighting, `/map?day=` links, 12-hour times everywhere | Merged |
+| #7 | `feature/transport-compare` | Compare walk, cycle, public transport and drive between two stops (Geoapify), walking pace, save as travel time | In progress |
 
 | Check (latest branch) | Result |
 |---|---|
-| Backend `python manage.py test apps` | **226 passed** |
+| Backend `python manage.py test apps` | **229 passed** |
 | Frontend unit tests, typecheck, lint | 21 passed, clean |
 | Playwright `npx playwright test` | **17 / 17 passed** (AI endpoints are mocked in the browser; no Gemini usage) |
 | `npm run build` | Succeeds |
@@ -28,7 +29,7 @@ _Last updated: 20 December 2026_
 2. ~~Discovery Board~~ (PR #4)
 3. ~~AI full-trip planning~~ (PR #5)
 4. ~~Itinerary and map side by side~~ (PR #6)
-5. Transport comparison between stops (walk, cycle, drive, transit) from Geoapify routing only; nothing estimated without a provider.
+5. ~~Transport comparison~~ (PR #7). Needs `GEOAPIFY_API_KEY` to show numbers.
 6. Restaurant photos, reviews and menus from a legitimate provider with attribution (needs a provider decision; nothing fabricated).
 7. Navigation, accessibility and mobile pass using real-browser screenshots.
 8. Deployment docs: Vercel frontend, separate backend and PostgreSQL.

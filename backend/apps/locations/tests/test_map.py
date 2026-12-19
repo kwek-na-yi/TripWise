@@ -194,6 +194,56 @@ class MapTests(APITestCase):
             self.assertEqual(self.client.post(f"{self.base}/map/days/{day.id}/route/", {"mode": "drive"}, format="json").status_code, 200)
         self.assertEqual(self.client.get(f"{self.base}/map/status/").data["credits_today"], 3)  # 1 pair + 2 × 500 km
 
+    # --- Comparing ways to travel between two stops ------------------------------------------
+    def _leg(self):
+        day = ItineraryDay.objects.create(trip=self.trip, date=self.trip.start_date)
+        a = ItineraryStop.objects.create(day=day, position=0, title="A", location=self.place("A", "25.03", "121.56"))
+        b = ItineraryStop.objects.create(day=day, position=1, title="B", location=self.place("B", "25.04", "121.57"))
+        return a, b
+
+    @GEO
+    def test_compare_returns_real_routes_per_mode_and_reports_failures_separately(self):
+        a, b = self._leg()
+
+        def fake(*args, **kw):
+            params = args[1]
+            if params["mode"] == "transit":
+                return {"features": []}  # no public transport route found
+            t = {"walk": 1500, "bicycle": 500, "drive": 420}[params["mode"]]
+            return {"features": [{**ROUTE_RESPONSE["features"][0], "properties": {"distance": 1800, "time": t, "legs": [{"distance": 1800, "time": t}]}}]}
+
+        with mock.patch(FETCH, side_effect=fake) as fetch:
+            res = self.client.post(f"{self.base}/map/legs/compare/", {"from_stop": a.id, "to_stop": b.id}, format="json")
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertEqual(fetch.call_count, 4)
+        opts = {o["mode"]: o for o in res.data["options"]}
+        self.assertEqual((opts["walk"]["duration_s"], opts["bicycle"]["duration_s"], opts["drive"]["duration_s"]), (1500, 500, 420))
+        self.assertFalse(opts["transit"]["available"])
+        self.assertIn("No route", opts["transit"]["message"])
+        self.assertEqual(self.client.get(f"{self.base}/map/status/").data["credits_today"], 4)  # one per mode that was asked
+
+    @GEO
+    def test_compare_marks_transit_as_approximate(self):
+        a, b = self._leg()
+        with mock.patch(FETCH, return_value=ROUTE_RESPONSE):
+            res = self.client.post(f"{self.base}/map/legs/compare/", {"from_stop": a.id, "to_stop": b.id, "modes": ["transit"]}, format="json")
+        self.assertTrue(res.data["options"][0]["approximate"])
+
+    def test_compare_without_provider_or_locations_estimates_nothing(self):
+        a, b = self._leg()
+        with mock.patch(FETCH) as fetch:
+            res = self.client.post(f"{self.base}/map/legs/compare/", {"from_stop": a.id, "to_stop": b.id}, format="json")
+        fetch.assert_not_called()
+        self.assertEqual((res.data["available"], res.data["reason"], res.data["options"]), (False, "not_configured", []))
+        with GEO:
+            b.location = None
+            b.save()
+            res = self.client.post(f"{self.base}/map/legs/compare/", {"from_stop": a.id, "to_stop": b.id}, format="json")
+        self.assertEqual(res.data["reason"], "missing_location")
+        other = make_trip(self.bob, name="Other")
+        foreign = ItineraryStop.objects.create(day=ItineraryDay.objects.create(trip=other, date=other.start_date), title="X")
+        self.assertEqual(self.client.post(f"{self.base}/map/legs/compare/", {"from_stop": a.id, "to_stop": foreign.id}, format="json").status_code, 404)
+
     @GEO
     def test_route_needs_two_places_and_valid_provider_data(self):
         day = ItineraryDay.objects.create(trip=self.trip, date=self.trip.start_date)
