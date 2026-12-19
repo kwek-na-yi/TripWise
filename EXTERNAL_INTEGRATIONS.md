@@ -7,9 +7,10 @@ free/open service or an explicit "not connected" implementation. Nothing fabrica
 | Area | v1 default | Abstraction | Key needed? |
 |---|---|---|---|
 | Exchange rates | `sample`: fixed development rates, always labelled SAMPLE in the UI and API | `apps/currencies/providers.py` → `ExchangeRateProvider` | No |
-| Map tiles | OpenStreetMap standard tiles via Leaflet | `frontend/src/lib/map-provider.ts` | No |
-| Place search / geocoding | `none`: members enter places and coordinates manually | `apps/locations/providers.py` → `PlacesProvider` | No |
-| Routing / travel times | None. Travel times are only what members type | Itinerary engine reports unknown travel | No |
+| Map rendering | MapLibre GL with OpenStreetMap raster tiles; optional Geoapify vector style | `frontend/src/lib/map-provider.ts`, `components/map/trip-map.tsx` | Optional browser key, domain-restricted |
+| Place search / geocoding | Geoapify when `GEOAPIFY_API_KEY` is set; otherwise pin or type coordinates | `apps/locations/providers.py`, `apps/locations/geoapify.py` | Optional `GEOAPIFY_API_KEY` (server only) |
+| Routing | Geoapify walk/drive routes on request when the key is set; otherwise order lines only | `apps/locations/geoapify.route()` | Same key |
+| Weather | Open-Meteo daily forecast (keyless, non-commercial) | `apps/locations/weather.py` | No |
 | AI | `none` (off). `gemini` enables the day planner, Discover ideas, budget guidance and the assistant | `apps/ai/gemini.py`, `apps/ai/services/`, `apps/ai/registry.py` | Optional `GEMINI_API_KEY` (server only) |
 | Email | Console backend unless `EMAIL_HOST` is set | Django email backend | Optional SMTP |
 | Sign in with Google | Off unless `GOOGLE_OAUTH_CLIENT_ID` is set | `apps/accounts` (ID token verification) | Optional |
@@ -25,17 +26,46 @@ free/open service or an explicit "not connected" implementation. Nothing fabrica
   (`is_sample=False`), register it in `get_provider()`, set `EXCHANGE_RATE_PROVIDER`, and schedule
   `python manage.py refresh_rates`. Keep the API key in `backend/.env` only.
 
-## Maps and places
+## Maps, places and routes
 
-* Tiles: set `NEXT_PUBLIC_MAP_TILE_URL` and `NEXT_PUBLIC_MAP_ATTRIBUTION` to switch tile servers.
-  For production traffic use a tile provider whose usage policy fits, or self-host; the public
-  OpenStreetMap tile servers are not meant for heavy use.
-* Lines drawn on the map join itinerary stops in order and are labelled "straight lines, not
-  routes". No route is ever presented as verified.
-* **Adding place search:** subclass `PlacesProvider` (`search(query, *, near=None, limit=10) -> list[PlaceResult]`),
-  `register()` it, and set `PLACES_PROVIDER`. `/api/places/search/` then reports `enabled: true`.
-  Places created from a provider are stored with `data_source=EXTERNAL`, while member-entered places
-  stay `USER`. The UI labels them differently.
+**Rendering.** MapLibre GL JS (pan, zoom, rotate, current location with browser permission, scale,
+clustering, numbered day stops). The default style uses OpenStreetMap's public raster tiles, with
+attribution; they are not meant for heavy production traffic. For production, set
+`NEXT_PUBLIC_GEOAPIFY_MAP_KEY` to a **separate, domain-restricted** Geoapify key (tiles are requested
+by the browser, so this key is visible) or point `NEXT_PUBLIC_MAP_STYLE_URL` at another style.
+
+**Geoapify (search and routing).** Free plan: 3,000 credits/day, no card. Production use is allowed
+within the limits with attribution ("Powered by Geoapify" and © OpenStreetMap contributors, shown
+under search results and routes). Set `GEOAPIFY_API_KEY` in `backend/.env`; the browser never sees it.
+
+* Search: `GET /api/trips/<id>/places/search/?q=` runs only when someone presses Search. It is biased
+  towards the trip's saved places and cached for 7 days. Results without coordinates are dropped.
+  Results that are an area (street, district, city) are flagged `precise: false` with a note, and the
+  confirm step asks the member to drag the pin to the exact spot. Saved places record that as
+  `approximate`.
+* Routes: `POST /api/trips/<id>/map/days/<day>/route/` with `walk` or `drive` runs only when someone
+  asks, through the day's located stops in itinerary order (up to 25), and is cached for 7 days.
+  Distances and times are Geoapify's. Public transport isn't offered: Geoapify's transit mode is approximate.
+* Limits and failures: TripWise caps its own calls at `GEOAPIFY_DAILY_LIMIT`. A rejected key, 429,
+  timeout or outage gives a friendly message, and pinning still works. Calls are logged in
+  `ProviderCall` (provider, kind, status); keys and URLs are never stored or logged.
+
+**Without a key.** Search is visibly disabled with setup instructions. Members drop a pin or type
+coordinates. Day views connect stops with a dashed line labelled as order only, with no travel times.
+
+**Provenance.** Each place records `coordinate_source`: `SEARCH` (picked from results, stored exactly
+as returned), `PIN` (placed or dragged on the map) or `MANUAL` (typed in). Only `SEARCH` places count as
+`data_source=EXTERNAL`; a place claiming `SEARCH` without a provider id is stored as `MANUAL`. The
+place card shows where the coordinates came from. City-centre coordinates are never used as an exact location.
+
+## Weather (Open-Meteo)
+
+Keyless and free for non-commercial use (fewer than 10,000 calls/day), with data under CC BY 4.0.
+`GET /api/trips/<id>/weather/` returns daily forecasts for trip dates within 16 days, for the centre of
+the saved places (or the destination, via Open-Meteo's geocoder). Results are cached for 3 hours, so
+page views read the cache. Days with a 60%+ chance of rain are flagged, and the itinerary suggests indoor
+alternatives. Attribution and update time are shown. Commercial use needs Open-Meteo's paid API: set
+`WEATHER_PROVIDER=none` or switch providers in `weather.py`.
 
 ## Food data
 

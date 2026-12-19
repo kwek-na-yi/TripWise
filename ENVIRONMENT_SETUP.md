@@ -70,7 +70,12 @@ unless `DJANGO_DEBUG=true`. Never use these accounts outside local development.
 
 **Turning on AI:** add `AI_PROVIDER=gemini` and `GEMINI_API_KEY=…` to `backend/.env`, then restart the
 backend (env is read at start-up). `GET /api/trips/<id>/ai/status/` should report `connected: true`.
-| `PLACES_PROVIDER` | `none` | Place search/geocoding; `none` means manual entry |
+| `GEOAPIFY_API_KEY` | empty | Optional. Turns on place search and routes (free plan, no card). Server-side only |
+| `PLACES_PROVIDER` | `geoapify` if the key is set, else `none` | |
+| `GEOAPIFY_DAILY_LIMIT` | `2000` | TripWise's own cap, below the free plan's 3,000 credits/day |
+| `GEOAPIFY_TIMEOUT_SECONDS` / `ROUTE_CACHE_DAYS` / `SEARCH_CACHE_DAYS` | `10` / `7` / `7` | |
+| `WEATHER_PROVIDER` | `open-meteo` | `none` turns weather off. Open-Meteo's free API is for non-commercial use |
+| `WEATHER_CACHE_HOURS` | `3` | |
 | `THROTTLE_ANON`, `THROTTLE_USER`, `THROTTLE_AUTH`, `THROTTLE_INVITE_CODE` | 60/min, 600/min, 20/min, 20/min | Rate limits |
 | `JWT_COOKIE_SAMESITE` | `Lax` | Refresh cookie |
 
@@ -83,7 +88,13 @@ npm run dev                       # http://localhost:3000
 ```
 
 Optional `frontend/.env.local` (see `frontend/.env.example`): `BACKEND_URL`, `NEXT_PUBLIC_WS_URL`,
-`NEXT_PUBLIC_MAP_TILE_URL`, `NEXT_PUBLIC_MAP_ATTRIBUTION`.
+`NEXT_PUBLIC_GEOAPIFY_MAP_KEY` (a separate, domain-restricted key for map tiles only),
+`NEXT_PUBLIC_MAP_STYLE_URL`, `NEXT_PUBLIC_MAP_ATTRIBUTION`.
+
+**Turning on place search and routes:** create a free account at geoapify.com, create an API key,
+add `GEOAPIFY_API_KEY=…` to `backend/.env` and restart the backend. The Map page then shows a working
+search box and Walking/Driving route buttons. Don't enable a paid plan; TripWise stays within the free
+tier with `GEOAPIFY_DAILY_LIMIT`.
 
 > **OneDrive / synced folders:** Next.js may log "waiting for filesystem to settle" and the first
 > navigation can be slow. Keeping the repo outside a synced folder avoids it.

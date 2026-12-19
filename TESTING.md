@@ -16,7 +16,7 @@ Tests live in `backend/apps/<app>/tests/` and use a throwaway PostgreSQL test da
 | accounts | 17 | Registration, login/refresh rotation, password reset, verification, profile |
 | currencies | 11 | Sample vs manual rates, USD crossing, conversion, batch rates |
 | trips | 22 | Roles, last-admin protection, invitation codes (30-min expiry, rotation), email invitations, access isolation, activity feed |
-| locations | 4 | Coordinate validation, places-provider status |
+| locations | 17 | Coordinate validation; Geoapify search (exact vs approximate results, no invented coordinates, cache, key never returned, friendly 401/429/500, daily cap); coordinate provenance; places follow itinerary stop changes; routes in stop order, cached, never estimated; Open-Meteo forecast, rain flag, 16-day window, failures; map starting point; trip scoping. All with the network mocked |
 | expenses | 34 | Exact Decimal splits (equal, fixed, percentage, remainders), lifecycle, overdue, receipts, parser, goals, historical SGD rate recorded once and never recalculated |
 | settlements | 12 | Netting, partial and multiple payments, confirm/reject/cancel, overpayment, reimbursements ≠ spending |
 | analytics | 9 | Budget/forecast before, during and after a trip, insights never naming a "biggest spender", dashboard "next up" never shows another trip |
@@ -38,7 +38,7 @@ python manage.py check --deploy                   # with DJANGO_DEBUG=false
 Frontend unit tests (`npm run test:unit`) cover the currency display rules, including SGD-first mode
 (historical rate first, reference rate otherwise, original amount when no rate exists).
 
-**Total: 178 backend tests.**
+**Total: 191 backend tests.**
 
 ## End-to-end (Playwright)
 
@@ -50,7 +50,9 @@ with the code → 6. Add an equally split expense (review → confirm) → 7. Fi
 mismatched split that is blocked → 8. Member pays back part of what they owe → 9. Recipient confirms
 (balance becomes partially paid) → 10. Add itinerary stops (unknown travel time is flagged, never
 guessed) → 10b. AI day planner and Discover open on request and make **no AI calls** until a button
-is pressed → 11. Save and vote on a restaurant → 12. Analytics totals exclude reimbursements.
+is pressed → 10c. Map: zoom/pan, drop a pin, confirm, add to Day 1, see it as stop 3, category filter,
+same data on the itinerary, no provider calls without a key → 10d. Map on a 390 px phone: list/map
+toggle and large (≥36 px) controls → 11. Save and vote on a restaurant → 12. Analytics totals exclude reimbursements.
 
 ### Running
 

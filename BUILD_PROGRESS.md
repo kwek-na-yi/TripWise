@@ -103,8 +103,12 @@ Newest first, on `feature/ui-refinement` (the documentation commit that adds thi
   doesn't forward them. Behind a reverse proxy, route `/ws/` to Daphne. Without a socket, chat polls every 4 s.
 * **In-memory channel layer** unless `REDIS_URL` is set, so live chat only spans one backend process.
 * **Deadline reminders** are generated when a user opens the app, or when the command runs; there is no email.
-* **No place search or routing** (by design); places and travel times are entered by members. AI
-  plans show straight-line distances only and tell people to check travel times.
+* **Place search and routes need a Geoapify key** (`GEOAPIFY_API_KEY`, free plan). Without it, members
+  pin places or type coordinates, and day views show order lines only. Public transport routes aren't offered.
+* **Map tiles default to OpenStreetMap's public servers**, which aren't for heavy production use. Set a
+  domain-restricted `NEXT_PUBLIC_GEOAPIFY_MAP_KEY` (or another style) before launch.
+* **Weather uses Open-Meteo's free, non-commercial API.** A commercial launch needs their paid plan or
+  another provider. Forecasts only cover the next 16 days.
 * **AI quality depends on Gemini.** Suggestions can be wrong; they are always labelled and must be
   accepted by a member. Google sometimes returns 503 when busy; TripWise retries once, then asks
   people to try again.
@@ -204,7 +208,18 @@ TripWise is now a travel companion first, with finance as a supporting feature.
   compact money card. Trip overview: quick actions, next-up timeline, compact budget.
 * Itinerary: drag-and-drop reordering (locked stops stay put), clearer day tabs.
 
-**Tests:** 178 backend tests, 14 frontend unit tests and 13 Playwright journeys pass.
+**Tests:** 191 backend tests, 14 frontend unit tests and 15 Playwright journeys pass, and the production build succeeds.
 
-**Still open:** a narrow-screen visual pass of the new pages (dev machine memory made the 390 px
-check unreliable), and further simplification of the Add expense / Create trip forms.
+**Interactive map (MapLibre + Geoapify + Open-Meteo)**
+* Real interactive map: pan, zoom, rotate, current location, scale, clustering, six colour-and-icon
+  marker groups, numbered day stops, map/list toggle on phones.
+* Search → choose → confirm on a draggable pin → save, optionally straight into a day. Approximate
+  (area) results are flagged and the member is asked to drag the pin to the exact spot.
+* Drop a pin, type coordinates, "Find on map" for an itinerary activity without a location, "Move
+  pin", "Add to itinerary" from any place card. Map and itinerary share the same data.
+* Walking/driving routes from Geoapify on request, with total and per-leg times. Without a provider,
+  dashed order lines are explicitly labelled as not a route.
+* Weather chips on itinerary days, with a rain notice suggesting indoor alternatives.
+
+**Still open:** further simplification of the Add expense / Create trip forms; a live check of
+Geoapify search and routing once a key is added (the code paths are covered by mocked tests).
