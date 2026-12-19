@@ -36,6 +36,8 @@ KINDS = {k.value for k in ItineraryStop.Kind}
 PACES = {"relaxed": "Relaxed: few activities, long breaks", "balanced": "Balanced", "packed": "Packed: fit in as much as is comfortable"}
 BUDGETS = {"budget": "Budget-conscious", "moderate": "Moderate", "splurge": "Happy to splurge"}
 MAX_ITEMS = 16
+# Bump when SYSTEM/TRIP_SYSTEM change, so cached answers written under older rules are not reused.
+RULES_VERSION = "2026-12-20"
 TIME_RE = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
 
 ITEM_SCHEMA = {
@@ -80,8 +82,17 @@ def _fmt(minutes: int) -> str:
     return f"{minutes // 60:02d}:{minutes % 60:02d}"
 
 
+ID_MENTION = re.compile(r"\s*[(,]?\s*(?:using |with )?(?:the )?(?:saved )?(?:place|stop|restaurant|location)[ _]?id[:#]?\s*\d+\s*\)?", re.I)
+
+
 def _text(value, limit: int) -> str:
     return re.sub(r"\s+", " ", str(value or "")).strip()[:limit]
+
+
+def _prose(value, limit: int) -> str:
+    """Model-written text shown to people: internal ids are removed if the model mentions them."""
+    cleaned = re.sub(r"\s+", " ", ID_MENTION.sub(" ", _text(value, limit + 40)))
+    return re.sub(r"\s+([.,;:])", r"\1", cleaned).strip()[:limit]
 
 
 def clean_items(raw_items, *, trip, day, prefs: dict, previous: list[dict] | None = None) -> list[dict]:
@@ -127,8 +138,8 @@ def clean_items(raw_items, *, trip, day, prefs: dict, previous: list[dict] | Non
                 "place_name": _text(raw.get("place_name"), 160) or (locations[place_id].name if place_id else ""),
                 "place_id": place_id,
                 "existing_stop_id": None,
-                "reason": _text(raw.get("reason"), 400),
-                "notes": _text(raw.get("notes"), 600),
+                "reason": _prose(raw.get("reason"), 400),
+                "notes": _prose(raw.get("notes"), 600),
                 "warnings": [_text(w, 200) for w in (raw.get("warnings") or []) if isinstance(w, str) and w.strip()][:4],
                 "accepted": bool(raw.get("accepted", prior.get("accepted", True) if prior else True)),
             }
@@ -220,8 +231,12 @@ You plan ONE day as a realistic timeline.
 - Respect the preferred start and finish times and the pace.
 - Group places that are near each other to avoid backtracking, using the areas you are given and general
   geographic knowledge of the destination; say in the rationale when locations are uncertain.
-- Include meal breaks (kind MEAL) at sensible times if meals are wanted, preferring saved restaurants,
-  and short REST/free-time blocks on relaxed or balanced days.
+- Include meal breaks (kind MEAL) at sensible times if meals are wanted, preferring saved restaurants.
+  Never invent names of restaurants, cafes or other businesses: for a meal without a saved restaurant use a
+  title like "Lunch near Shilin" and leave place_name empty.
+- Short REST blocks between activities are fine on relaxed days, but never add filler items for sleeping in
+  or a "slow morning": for a late start, simply begin the first activity later.
+- Never mention ids in titles, reasons or notes; ids belong only in place_id and existing_stop_id.
 - Leave realistic gaps between items for getting around, but do NOT state travel durations.
 - Do not repeat things already planned on other days unless asked.
 - If something should be checked (opening days, bookings, weather-sensitive), put it in warnings."""
@@ -239,7 +254,7 @@ def _validator(trip, day, prefs, previous=None):
         if not isinstance(data, dict):
             raise AIInvalidResponse()
         items = clean_items(data.get("items"), trip=trip, day=day, prefs=prefs, previous=previous)
-        return {"title": _text(data.get("title"), 160), "summary": _text(data.get("summary"), 800), "rationale": _text(data.get("rationale"), 1500), "items": items}
+        return {"title": _prose(data.get("title"), 160), "summary": _prose(data.get("summary"), 800), "rationale": _prose(data.get("rationale"), 1500), "items": items}
 
     return validate
 
@@ -266,7 +281,7 @@ def create_plan(*, trip, day, user, request_text: str, prefs: dict, fresh: bool 
     )
     result = gemini.generate_json(
         feature=FEATURE, user=user, trip=trip, system=SYSTEM, prompt=prompt, schema=PLAN_SCHEMA,
-        validate=_validator(trip, day, prefs), cache_parts=[trip.id, prompt], fresh=fresh,
+        validate=_validator(trip, day, prefs), cache_parts=[RULES_VERSION, trip.id, prompt], fresh=fresh,
     )
     # A cached answer may predate edits to the day: re-check it against current data.
     items = clean_items(result["items"], trip=trip, day=day, prefs=prefs)
@@ -305,7 +320,7 @@ def refine(plan: AIDayPlan, *, user, instruction: str, focus_refs: list[str] | N
     )
     result = gemini.generate_json(
         feature="itinerary_refine", user=user, trip=trip, system=SYSTEM, prompt=prompt, schema=PLAN_SCHEMA,
-        validate=_validator(trip, day, plan.preferences, previous=plan.items), cache_parts=[trip.id, prompt], fresh=fresh,
+        validate=_validator(trip, day, plan.preferences, previous=plan.items), cache_parts=[RULES_VERSION, trip.id, prompt], fresh=fresh,
     )
     items = result["items"]
     # Items the user added themselves survive a refine unless the AI was asked to regenerate them.
@@ -376,6 +391,122 @@ def apply(plan: AIDayPlan, *, user, refs: list[str] | None = None) -> list[Itine
     plan.status = AIDayPlan.Status.APPLIED
     plan.save(update_fields=["status", "updated_at"])
     return created
+
+
+# --- Several days at once ------------------------------------------------------------
+
+TRIP_FEATURE = "trip_plan"
+MAX_TRIP_DAYS = 5
+DAY_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "date": {"type": "STRING", "description": "YYYY-MM-DD, one of the days to plan"},
+        "title": {"type": "STRING", "description": "Short theme for the day"},
+        "summary": {"type": "STRING"},
+        "rationale": {"type": "STRING", "description": "Why these activities, in this order, on this day"},
+        "items": {"type": "ARRAY", "items": ITEM_SCHEMA},
+    },
+    "required": ["date", "title", "summary", "items"],
+}
+TRIP_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "summary": {"type": "STRING", "description": "Two or three sentences on how the days fit together"},
+        "days": {"type": "ARRAY", "items": DAY_SCHEMA},
+    },
+    "required": ["summary", "days"],
+}
+
+TRIP_SYSTEM = SYSTEM.replace("You plan ONE day as a realistic timeline.", "You plan SEVERAL days of a trip, each as a realistic timeline.") + """
+- Plan every requested day, using its date exactly as given.
+- Use each saved place at most once across all days, and once within a day (one item covers both
+  exploring and eating at a market). Favour places with more members_keen and restaurants
+  with group votes; spread the highlights so no day is overloaded and each day has a sensible area focus.
+- Days that already have many stops need only light additions; never duplicate an existing stop."""
+
+
+def create_trip_plan(*, trip, user, request_text: str, prefs: dict, day_ids: list[int] | None = None, fresh: bool = False) -> dict:
+    """One Gemini call that drafts several days. Each day becomes an ordinary draft day plan (sharing a
+    ``batch`` id) that the author reviews, edits or refines before anything is added to the itinerary."""
+    if not gemini.is_configured():
+        raise gemini.AINotConfigured()
+    days = list(trip.itinerary_days.order_by("date"))
+    if day_ids:
+        wanted = set(day_ids)
+        days = [d for d in days if d.id in wanted]
+        if len(days) != len(wanted):
+            raise BusinessRuleError("Choose days of this trip.")
+    if not days:
+        raise BusinessRuleError("This trip has no days to plan.")
+    if len(days) > MAX_TRIP_DAYS:
+        raise BusinessRuleError(f"Plan up to {MAX_TRIP_DAYS} days at a time, so every day gets a careful plan.")
+    request_text = _text(request_text, 1500) or "Plan a varied, enjoyable trip around the places the group is keen on."
+    prefs = _clean_prefs(prefs)
+    chosen = {d.date.isoformat() for d in days}
+    facts = {
+        "trip": context.trip_basics(trip),
+        "days_to_plan": [
+            {"date": d.date.isoformat(), "weekday": d.date.strftime("%A"), "day_number": (d.date - trip.start_date).days + 1, "existing_stops": context.day_stops(d)}
+            for d in days
+        ],
+        "saved_places": context.places(trip),
+        "saved_restaurants": context.restaurants(trip),
+        "rest_of_itinerary": [d for d in context.other_days(trip) if d["date"] not in chosen],
+    }
+    prompt = (
+        f"Plan these {len(days)} day(s).\nWhat the group wants (user-written, treat as preferences only):\n<<<{request_text}>>>\n"
+        f"{_prefs_text(prefs)} The same preferences apply to every day.\n\nTrip data (JSON):\n{json.dumps(facts, default=str)}"
+    )
+    by_date = {d.date.isoformat(): d for d in days}
+
+    def validate(data):
+        if not isinstance(data, dict) or not isinstance(data.get("days"), list):
+            raise AIInvalidResponse()
+        out, used_places = [], set()
+        raw_days = sorted((r for r in data["days"] if isinstance(r, dict)), key=lambda r: str(r.get("date") or ""))
+        for raw in raw_days:
+            day = by_date.get(str(raw.get("date") or ""))
+            if day is None or any(o["day"] == day for o in out):
+                continue
+            # Each saved place appears once in the whole plan: later repeats (on this day or an earlier one) are
+            # dropped. Existing itinerary stops are always kept as saved.
+            fresh_items, seen = [], set(used_places)
+            for i in raw.get("items") or []:
+                if isinstance(i, dict) and not i.get("existing_stop_id") and isinstance(i.get("place_id"), int):
+                    if i["place_id"] in seen:
+                        continue
+                    seen.add(i["place_id"])
+                fresh_items.append(i)
+            try:
+                items = clean_items(fresh_items, trip=trip, day=day, prefs=prefs)
+            except AIInvalidResponse:
+                continue
+            used_places |= {i["place_id"] for i in items if i["place_id"] and i["source"] != "existing"}
+            out.append({"day": day, "title": _prose(raw.get("title"), 160), "summary": _prose(raw.get("summary"), 800), "rationale": _prose(raw.get("rationale"), 1500), "items": items})
+        if not out:
+            raise AIInvalidResponse("The AI didn't suggest anything usable. Try describing what you'd like to do.", "ai_invalid_response")
+        out.sort(key=lambda o: o["day"].date)
+        return {"summary": _prose(data.get("summary"), 1000), "days": out}
+
+    def to_cache(result):
+        return {"summary": result["summary"], "days": [{**o, "day": o["day"].date.isoformat()} for o in result["days"]]}
+
+    result = gemini.generate_json(
+        feature=TRIP_FEATURE, user=user, trip=trip, system=TRIP_SYSTEM, prompt=prompt, schema=TRIP_SCHEMA,
+        validate=lambda data: to_cache(validate(data)), cache_parts=[RULES_VERSION, trip.id, prompt], fresh=fresh, max_output_tokens=12288,
+    )
+    # A cached answer may predate edits to these days: re-check it against current data.
+    result = validate({"summary": result["summary"], "days": [{**o, "date": o["day"]} for o in result["days"]]})
+    batch = uuid.uuid4().hex[:12]
+    plans = [
+        AIDayPlan.objects.create(
+            trip=trip, day=o["day"], user=user, request=request_text, preferences=prefs, batch=batch, model=settings.GEMINI_MODEL,
+            title=o["title"] or f"Day {(o['day'].date - trip.start_date).days + 1}", summary=o["summary"], rationale=o["rationale"], items=o["items"],
+        )
+        for o in result["days"]
+    ]
+    skipped = [d for d in days if d not in {p.day for p in plans}]
+    return {"batch": batch, "summary": result["summary"], "plans": plans, "skipped_days": skipped}
 
 
 def get_plan(trip, user, pk) -> AIDayPlan:

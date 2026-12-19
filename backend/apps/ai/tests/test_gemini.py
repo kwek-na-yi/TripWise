@@ -269,3 +269,105 @@ class RecommendationAndAssistantTests(APITestCase):
             res = self.client.post(self.url, {"kind": "activities"}, format="json")
         self.assertEqual(res.data["error"]["code"], "ai_not_connected")
         post.assert_not_called()
+
+
+@override_settings(**GEMINI)
+class TripPlannerTests(APITestCase):
+    def setUp(self):
+        self.alice = make_user("alice@example.com", "Alice")
+        self.bob = make_user("bob@example.com", "Bob")
+        self.trip = make_trip(self.alice, self.bob, days=7)
+        ensure_days(self.trip)
+        self.days = list(ItineraryDay.objects.filter(trip=self.trip).order_by("date"))
+        self.museum = SavedLocation.objects.create(trip=self.trip, name="Palace Museum")
+        self.mountain = SavedLocation.objects.create(trip=self.trip, name="Elephant Mountain")
+        from apps.locations.models import PlaceVote
+
+        PlaceVote.objects.create(location=self.mountain, user=self.bob)
+        self.stop = ItineraryStop.objects.create(day=self.days[1], title="Dinner booking", start_time=time(19, 0), duration_minutes=90, is_locked=True)
+        self.url = f"/api/trips/{self.trip.id}/ai/trip-plans/"
+        self.client.force_authenticate(self.alice)
+
+    def payload(self):
+        d0, d1 = self.days[0].date.isoformat(), self.days[1].date.isoformat()
+        return {
+            "summary": "Views first, culture second.",
+            "days": [
+                {"date": d1, "title": "Culture", "summary": "Museum day", "items": [
+                    {"start_time": "10:00", "duration_minutes": 180, "title": "Palace Museum", "kind": "ACTIVITY", "place_id": self.museum.id, "reason": "Half day"},
+                    {"start_time": "15:00", "duration_minutes": 90, "title": "Elephant Mountain again", "kind": "ACTIVITY", "place_id": self.mountain.id, "reason": "repeat"},
+                    {"start_time": "19:00", "duration_minutes": 90, "title": "Dinner booking", "kind": "MEAL", "existing_stop_id": self.stop.id, "reason": "kept"},
+                ]},
+                {"date": d0, "title": "Views", "summary": "Hike and night market", "items": [
+                    {"start_time": "16:00", "duration_minutes": 120, "title": "Elephant Mountain", "kind": "ACTIVITY", "place_id": self.mountain.id, "reason": "Sunset", "warnings": ["Steep stairs"]},
+                    {"start_time": "19:00", "duration_minutes": 60, "title": "Night market dinner", "kind": "MEAL", "reason": "Nearby"},
+                    {"start_time": "20:30", "duration_minutes": 30, "title": "Back up the mountain", "kind": "ACTIVITY", "place_id": self.mountain.id, "reason": "same place twice"},
+                ]},
+                {"date": "2099-01-01", "title": "Not a trip day", "summary": "", "items": [{"start_time": "10:00", "duration_minutes": 60, "title": "x", "kind": "ACTIVITY", "reason": "x"}]},
+            ],
+        }
+
+    def test_one_call_drafts_each_day_without_touching_the_itinerary(self):
+        with mock.patch("apps.ai.gemini._post", return_value=reply(self.payload())) as post:
+            res = self.client.post(self.url, {"request": "Views and culture", "days": [self.days[0].id, self.days[1].id], "pace": "relaxed"}, format="json")
+        self.assertEqual(res.status_code, 201, res.data)
+        self.assertEqual(post.call_count, 1)
+        sent = post.call_args.args[1]
+        self.assertIn('"members_keen": 1', sent["contents"][0]["parts"][0]["text"])
+        self.assertEqual(sent["generationConfig"]["maxOutputTokens"], 12288)
+        plans = res.data["plans"]
+        self.assertEqual([p["title"] for p in plans], ["Views", "Culture"])  # in date order; the unknown date is ignored
+        self.assertTrue(all(p["batch"] == res.data["batch"] for p in plans))
+        self.assertEqual([i["title"] for i in plans[0]["items"]], ["Elephant Mountain", "Night market dinner"])  # no second visit the same day
+        culture = [i["title"] for i in plans[1]["items"]]
+        # Elephant Mountain is already on day 1, so the repeat on day 2 is dropped; the locked stop is kept as saved.
+        self.assertEqual(culture, ["Palace Museum", "Dinner booking"])
+        self.assertEqual(plans[1]["items"][1]["source"], "existing")
+        self.assertEqual(ItineraryStop.objects.filter(day__trip=self.trip).count(), 1)
+        # The batch can be reloaded, applied day by day with the normal endpoint, then discarded.
+        batch = self.client.get(f"{self.url}{res.data['batch']}/").data
+        self.assertEqual(len(batch["plans"]), 2)
+        applied = self.client.post(f"/api/trips/{self.trip.id}/ai/plans/{plans[0]['id']}/apply/", {}, format="json")
+        self.assertEqual(len(applied.data["added"]), 2)
+        self.client.delete(f"{self.url}{res.data['batch']}/")
+        statuses = dict(AIDayPlan.objects.filter(batch=res.data["batch"]).values_list("title", "status"))
+        self.assertEqual(statuses, {"Views": "APPLIED", "Culture": "DISCARDED"})
+
+    def test_limits_and_privacy(self):
+        with mock.patch("apps.ai.gemini._post") as post:
+            too_many = self.client.post(self.url, {"days": [d.id for d in self.days[:6]]}, format="json")
+            self.assertEqual(too_many.status_code, 400)
+            self.assertIn("up to 5 days", too_many.data["error"]["message"])
+            other = make_trip(self.bob, name="Other")
+            ensure_days(other)
+            foreign = self.client.post(self.url, {"days": [other.itinerary_days.first().id]}, format="json")
+            self.assertEqual(foreign.status_code, 400)
+        post.assert_not_called()
+        with mock.patch("apps.ai.gemini._post", return_value=reply(self.payload())):
+            batch = self.client.post(self.url, {"days": [self.days[0].id, self.days[1].id]}, format="json").data["batch"]
+        self.client.force_authenticate(self.bob)
+        self.assertEqual(self.client.get(f"{self.url}{batch}/").status_code, 404)
+
+    def test_nothing_usable_is_an_error_and_no_drafts_are_saved(self):
+        empty = {"summary": "", "days": [{"date": "2099-01-01", "title": "x", "summary": "", "items": []}]}
+        with mock.patch("apps.ai.gemini._post", return_value=reply(empty)):
+            res = self.client.post(self.url, {"days": [self.days[0].id]}, format="json")
+        self.assertEqual(res.status_code, 502)
+        self.assertFalse(AIDayPlan.objects.exists())
+
+    @override_settings(GEMINI_API_KEY="")
+    def test_without_key_nothing_is_called(self):
+        with mock.patch("apps.ai.gemini._post") as post:
+            res = self.client.post(self.url, {}, format="json")
+        self.assertEqual(res.data["error"]["code"], "ai_not_connected")
+        post.assert_not_called()
+
+
+class PlanTextTests(APITestCase):
+    def test_internal_ids_are_removed_from_model_text(self):
+        from apps.ai.services.planning import _prose
+
+        self.assertEqual(_prose("Visiting the museum, using place id 31.", 400), "Visiting the museum.")
+        self.assertEqual(_prose("The night market place id 30 with group votes.", 400), "The night market with group votes.")
+        self.assertEqual(_prose("Kept as saved (stop_id: 12).", 400), "Kept as saved.")
+        self.assertEqual(_prose("Lunch near Shilin, then the museum.", 400), "Lunch near Shilin, then the museum.")

@@ -192,6 +192,55 @@ class PlanApplyView(TripScopedMixin, APIView):
         return Response({"added": StopSerializer(stops, many=True).data, "day": plan.day_id})
 
 
+class TripPlanCreateSerializer(serializers.Serializer):
+    request = serializers.CharField(max_length=1500, required=False, allow_blank=True, default="")
+    days = serializers.ListField(child=serializers.IntegerField(), required=False, max_length=31)
+    start_time = serializers.RegexField(r"^\d{2}:\d{2}$", required=False)
+    end_time = serializers.RegexField(r"^\d{2}:\d{2}$", required=False)
+    pace = serializers.ChoiceField(choices=list(planning.PACES), default="balanced")
+    budget = serializers.ChoiceField(choices=list(planning.BUDGETS), default="moderate")
+    include_meals = serializers.BooleanField(default=True)
+    fresh = serializers.BooleanField(default=False)
+
+
+def _batch_payload(batch: str, plans, summary: str = "", skipped=()) -> dict:
+    return {
+        "batch": batch,
+        "summary": summary,
+        "plans": AIDayPlanSerializer(plans, many=True).data,
+        "skipped_days": [{"id": d.id, "date": d.date.isoformat()} for d in skipped],
+    }
+
+
+class TripPlanView(TripScopedMixin, APIView):
+    """Draft several days in one AI request. Nothing is added to the itinerary."""
+
+    def post(self, request, trip_id):
+        s = TripPlanCreateSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        prefs = {k: d[k] for k in ("start_time", "end_time", "pace", "budget", "include_meals") if k in d}
+        out = planning.create_trip_plan(trip=self.trip, user=request.user, request_text=d["request"], prefs=prefs, day_ids=d.get("days"), fresh=d["fresh"])
+        return Response(_batch_payload(out["batch"], out["plans"], out["summary"], out["skipped_days"]), status=status.HTTP_201_CREATED)
+
+
+class TripPlanDetailView(TripScopedMixin, APIView):
+    """The author's drafts from one trip plan, as they stand now (some may already be added or discarded)."""
+
+    def _plans(self, request, batch):
+        return AIDayPlan.objects.filter(trip=self.trip, user=request.user, batch=batch).select_related("day").order_by("day__date")
+
+    def get(self, request, trip_id, batch):
+        plans = list(self._plans(request, batch))
+        if not plans:
+            return Response({"error": {"code": "not_found", "message": "That trip plan wasn't found.", "details": None}}, status=status.HTTP_404_NOT_FOUND)
+        return Response(_batch_payload(batch, plans))
+
+    def delete(self, request, trip_id, batch):
+        self._plans(request, batch).filter(status=AIDayPlan.Status.DRAFT).update(status=AIDayPlan.Status.DISCARDED, updated_at=timezone.now())
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 # --- Ideas: activities, food, budget ---------------------------------------------------
 
 

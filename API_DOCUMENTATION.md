@@ -160,6 +160,8 @@ normal envelope with codes `ai_not_connected`, `ai_rate_limited` (429), `ai_usag
 |---|---|---|
 | GET | `/trips/<id>/ai/status/` | `{provider, connected, message, services[], usage: {used_today, daily_limit, remaining_today, model}}`. Never calls Gemini |
 | GET | `/trips/<id>/ai/context/` | Exactly the trip facts the assistant is sent (no names, emails or balances) |
+| POST | `/trips/<id>/ai/trip-plans/` | `{request?, days?: [day_id] (≤5), start_time?, end_time?, pace?, budget?, include_meals?, fresh?}` → `{batch, summary, plans: [AIDayPlan], skipped_days}` (201). One AI request drafts every chosen day; each day is an ordinary draft (`batch` set) that is applied with `/ai/plans/<id>/apply/`. Nothing is added to the itinerary |
+| GET/DELETE | `/trips/<id>/ai/trip-plans/<batch>/` | Your drafts from that trip plan / discard the ones still in draft |
 | GET/POST | `/trips/<id>/ai/plans/` | GET `?day=` your draft plans. POST `{day, request, start_time?, end_time?, pace?, budget?, include_meals?, fresh?}` → `AIDayPlan` (201). Nothing is added to the itinerary |
 | GET/PATCH/DELETE | `/trips/<id>/ai/plans/<p_id>/` | Author only. PATCH `{items}`: keep/skip (`accepted`), edit, reorder or add your own items (no AI). DELETE discards |
 | POST | `/…/plans/<p_id>/refine/` | `{instruction, focus?: [ref], fresh?}`. `instruction` may be `relax`, `optimise`, `tighten` or free text; `focus` regenerates just those items. Your own and already-planned items are kept |

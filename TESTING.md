@@ -4,7 +4,7 @@
 |---|---|---|---|
 | Backend unit + API | Django test runner (DRF `APITestCase`, Channels `WebsocketCommunicator`) | 152 | `cd backend && python manage.py test apps` |
 | Frontend static checks | TypeScript, ESLint | n/a | `cd frontend && npm run typecheck && npm run lint` |
-| End-to-end journeys | Playwright (installed Google Chrome) | 16 | `cd frontend && npm run test:e2e` |
+| End-to-end journeys | Playwright (installed Google Chrome) | 17 | `cd frontend && npm run test:e2e` |
 
 ## Backend
 
@@ -24,7 +24,7 @@ Tests live in `backend/apps/<app>/tests/` and use a throwaway PostgreSQL test da
 | restaurants | 7 | Votes, wishlists, filters, collaborative fields, no invented ratings |
 | chat | 8 | Pagination/polling, edit/delete permissions, announcements, a real WebSocket round-trip, origin and token checks |
 | notifications | 11 | Isolation, read state, pagination, deadline reminders (idempotent, moved deadlines) |
-| ai | 27 | Gemini mocked (tests can never reach Google): validated plans, cache, invalid output rejected, 429 cooldown, one retry on 503, timeouts, per-user limit, duplicate-click guard, keep/skip/edit/apply only accepted items, refine + undo, private and trip-scoped plans, no other trip's data or personal data in prompts, food picks limited to saved restaurants |
+| ai | 32 | Gemini mocked (tests can never reach Google): multi-day trip plans (one call, one draft per day in date order, unknown dates ignored, each saved place once across and within days, existing stops kept, limit of 5 days, other trips' days refused, private batches, apply per day, discard), internal ids stripped from AI text, validated plans, cache, invalid output rejected, 429 cooldown, one retry on 503, timeouts, per-user limit, duplicate-click guard, keep/skip/edit/apply only accepted items, refine + undo, private and trip-scoped plans, no other trip's data or personal data in prompts, food picks limited to saved restaurants |
 | core | 21 | Decimal quantisation and exact allocation (remainders, many small parts); emails: HTML + plain text for verification, reset, invitation and password-changed, escaping, SMTP failures never break requests or leak addresses/server replies/passwords, `email_test` dry run, samples only, preview |
 
 Useful variants:
@@ -38,7 +38,7 @@ python manage.py check --deploy                   # with DJANGO_DEBUG=false
 Frontend unit tests (`npm run test:unit`) cover the currency display rules, including SGD-first mode
 (historical rate first, reference rate otherwise, original amount when no rate exists).
 
-**Total: 221 backend tests.**
+**Total: 226 backend tests.**
 
 ## End-to-end (Playwright)
 

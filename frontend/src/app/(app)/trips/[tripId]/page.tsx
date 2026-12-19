@@ -56,7 +56,7 @@ export default function TripOverviewPage() {
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { href: `${base}/itinerary?plan=`, icon: Sparkles, label: "Plan a day with AI" },
+          { href: `${base}/plan`, icon: Sparkles, label: "Plan the trip with AI" },
           { href: `${base}/itinerary`, icon: CalendarRange, label: "Open itinerary" },
           { href: `${base}/expenses/transactions?new=1`, icon: Receipt, label: "Add an expense" },
           { href: `${base}/discover`, icon: Compass, label: "Find things to do" },

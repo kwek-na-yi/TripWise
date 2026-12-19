@@ -11,20 +11,21 @@ _Last updated: 20 December 2026_
 | #1 | `feature/smart-travel-experience` | Map, Geoapify, weather, AI planning (phase 3 below) | Merged |
 | #2 | `feature/email-smtp` | Gmail SMTP email and branded templates | Merged |
 | #3 | `feature/natural-time-overnight` | Natural time entry ("7pm", "12:30am"), overnight stops with real dates, clash detection across midnight | Merged |
-| #4 | `feature/discovery-board` | Group board: suggestions, keen votes, comments, duplicate detection | In progress |
+| #4 | `feature/discovery-board` | Group board: suggestions, keen votes, comments, duplicate detection | Merged |
+| #5 | `feature/ai-trip-planner` | Plan up to 5 days in one Gemini request from the board; review and add per item | In progress |
 
 | Check (latest branch) | Result |
 |---|---|
-| Backend `python manage.py test apps` | **221 passed** |
+| Backend `python manage.py test apps` | **226 passed** |
 | Frontend unit tests, typecheck, lint | 21 passed, clean |
-| Playwright `npx playwright test` | **16 / 16 passed** |
+| Playwright `npx playwright test` | **17 / 17 passed** (AI endpoints are mocked in the browser; no Gemini usage) |
 | `npm run build` | Succeeds |
 
 ### Backlog, in planned order
 
 1. ~~Natural time entry and overnight scheduling~~ (PR #3)
-2. Discovery Board (PR #4). **Plan my trip with AI** from the board's most-keen places comes with item 3.
-3. AI full-trip planning (Gemini): draft several days from the board and preferences; review before saving; manual flow unchanged without AI.
+2. ~~Discovery Board~~ (PR #4)
+3. ~~AI full-trip planning~~ (PR #5)
 4. Itinerary and map side by side on desktop.
 5. Transport comparison between stops (walk, cycle, drive, transit) from Geoapify routing only; nothing estimated without a provider.
 6. Restaurant photos, reviews and menus from a legitimate provider with attribution (needs a provider decision; nothing fabricated).

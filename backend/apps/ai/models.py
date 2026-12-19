@@ -107,6 +107,7 @@ class AIDayPlan(models.Model):
     items = models.JSONField(default=list, blank=True)
     previous_items = models.JSONField(default=list, blank=True, help_text="The version before the last AI change, for undo.")
     version = models.PositiveIntegerField(default=1)
+    batch = models.CharField(max_length=16, blank=True, db_index=True, help_text="Set when the draft is one day of a multi-day trip plan.")
     model = models.CharField(max_length=60, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

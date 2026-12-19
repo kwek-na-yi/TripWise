@@ -286,6 +286,47 @@ test.describe.serial("TripWise core journeys", () => {
     await expect(aCard.getByRole("button", { name: /Comments on Bukchon.*\(1\)/ })).toBeVisible();
   });
 
+  test("11c. plan several days with AI from the board, review and add only what you choose", async () => {
+    // The AI endpoints are answered here, so this journey never spends a real Gemini request.
+    const item = (ref: string, start: string, end: string, title: string, extra = {}) => ({
+      ref, source: "ai", start_time: start, end_time: end, duration_minutes: 60, title, kind: "ACTIVITY", place_name: "", place_id: null,
+      existing_stop_id: null, reason: "Close to the palace", notes: "", warnings: [], computed: [], distance_km: null, accepted: true, ...extra,
+    });
+    const plan = {
+      id: 990001, day: 0, date: isoDate(20), request: "", preferences: {}, status: "DRAFT", title: "Palaces and tea", summary: "An easy first day.",
+      rationale: "Everything is in Jongno.", version: 1, batch: "e2ebatch", model: "test", can_undo: false, created_at: "", updated_at: "",
+      items: [item("a1", "10:00", "12:00", "Gyeongbokgung Palace", { warnings: ["Check opening hours"] }), item("a2", "12:30", "13:30", "Lunch near Insadong", { kind: "MEAL" })],
+    };
+    let applied: unknown = null;
+    // Fail closed: any other AI request is aborted rather than reaching Gemini.
+    await a.route(/\/ai\/(trip-plans|plans|recommend)/, (route) => route.abort());
+    await a.route(/\/ai\/trip-plans/, (route) =>
+      route.request().method() === "POST"
+        ? route.fulfill({ status: 201, json: { batch: "e2ebatch", summary: "Two calm days in central Seoul.", plans: [plan], skipped_days: [] } })
+        : route.fulfill({ status: 200, json: { batch: "e2ebatch", summary: "", plans: [plan], skipped_days: [] } }),
+    );
+    await a.route(/\/ai\/plans\/990001\/apply/, (route) => {
+      applied = route.request().postDataJSON();
+      return route.fulfill({ status: 200, json: { added: [{}], day: 0 } });
+    });
+
+    await a.goto(`/trips/${tripId}/board`);
+    await a.getByRole("link", { name: "Plan my trip with AI" }).click();
+    await expect(a.getByRole("heading", { name: "Plan the trip with AI" })).toBeVisible();
+    await a.getByLabel("What would you like?").fill("Palaces and tea houses, slow mornings");
+    await a.getByRole("button", { name: /^Draft \d+ days?$/ }).click();
+
+    const day = a.getByTestId("trip-plan-day");
+    await expect(day.getByText("Palaces and tea")).toBeVisible();
+    await expect(day.getByText("10:00 AM – 12:00 PM")).toBeVisible();
+    await expect(day.getByText("Check opening hours")).toBeVisible();
+    await day.getByLabel("Include Lunch near Insadong").uncheck();
+    await day.getByRole("button", { name: /^Add 1 to/ }).click();
+    await expect(day.getByText("Added to itinerary")).toBeVisible();
+    expect(applied).toEqual({ refs: ["a1"] });
+    await a.unrouteAll();
+  });
+
   test("12. view analytics", async () => {
     await a.goto(`/trips/${tripId}/analytics`);
     await expect(a.getByRole("heading", { name: "Analytics", exact: true })).toBeVisible();
