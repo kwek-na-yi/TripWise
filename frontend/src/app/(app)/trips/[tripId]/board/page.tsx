@@ -1,7 +1,7 @@
 "use client";
 
 import { clsx } from "clsx";
-import { CalendarPlus, Heart, Lightbulb, MapPin, MessageCircle, Plus, Sparkles, Trash2 } from "lucide-react";
+import { CalendarPlus, Heart, MapPin, MessageCircle, Plus, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -101,8 +101,8 @@ export default function BoardPage() {
         subtitle="Everything your group has suggested. Say what you're keen on and the favourites rise to the top."
         actions={
           <>
-            <ButtonLink href={`/trips/${trip.id}/discover`} variant="secondary" icon={<Lightbulb className="h-4 w-4" />}>
-              Find ideas
+            <ButtonLink href={`/trips/${trip.id}/plan`} variant="secondary" icon={<Sparkles className="h-4 w-4" />}>
+              Plan my trip with AI
             </ButtonLink>
             <Button onClick={() => setSuggesting(true)} icon={<Plus className="h-4 w-4" />}>
               Suggest a place

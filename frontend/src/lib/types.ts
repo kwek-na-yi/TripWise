@@ -622,6 +622,7 @@ export interface AIDayPlan {
   rationale: string;
   items: PlanItem[];
   version: number;
+  batch: string;
   model: string;
   can_undo: boolean;
   created_at: string;
