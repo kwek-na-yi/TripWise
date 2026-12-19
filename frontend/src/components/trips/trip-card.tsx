@@ -1,0 +1,92 @@
+import Link from "next/link";
+import { clsx } from "clsx";
+import { CalendarDays, MapPin } from "lucide-react";
+import { AvatarStack, Badge, ProgressBar } from "@/components/ui/data";
+import { formatDateRange, money, toNumber } from "@/lib/format";
+import type { Trip, TripStatus } from "@/lib/types";
+
+export const STATUS_BADGE: Record<TripStatus, { label: string; tone: "navy" | "success" | "neutral" }> = {
+  UPCOMING: { label: "Upcoming", tone: "navy" },
+  ONGOING: { label: "Ongoing", tone: "success" },
+  COMPLETED: { label: "Completed", tone: "neutral" },
+};
+
+export interface TripFinance {
+  actual: string;
+  outstanding: string;
+}
+
+const COVER_GRADIENTS = [
+  "from-navy-800 via-navy-700 to-peach-400",
+  "from-navy-900 via-navy-600 to-beige-300",
+  "from-peach-400 via-peach-300 to-beige-200",
+  "from-navy-700 via-beige-500 to-peach-200",
+];
+
+export function TripCover({ trip, className }: { trip: Pick<Trip, "id" | "cover_image" | "destination">; className?: string }) {
+  if (trip.cover_image) {
+    // eslint-disable-next-line @next/next/no-img-element -- user-uploaded cover served from the API
+    return <img src={trip.cover_image} alt="" className={clsx("h-full w-full object-cover", className)} />;
+  }
+  return (
+    <div className={clsx("relative h-full w-full bg-gradient-to-br", COVER_GRADIENTS[trip.id % COVER_GRADIENTS.length], className)}>
+      <svg className="absolute inset-0 h-full w-full opacity-25" aria-hidden="true">
+        <defs>
+          <pattern id={`dots-${trip.id}`} width="18" height="18" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1.2" fill="#fff" />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill={`url(#dots-${trip.id})`} />
+      </svg>
+    </div>
+  );
+}
+
+export function TripCard({ trip, finance }: { trip: Trip; finance?: TripFinance }) {
+  const status = STATUS_BADGE[trip.status];
+  const budget = toNumber(trip.budget);
+  const actual = toNumber(finance?.actual);
+  return (
+    <Link href={`/trips/${trip.id}`} className="group block overflow-hidden rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-pop)] animate-fade-up">
+      <div className="relative h-32 overflow-hidden">
+        <TripCover trip={trip} className="transition duration-500 group-hover:scale-105" />
+        <div className="absolute left-3 top-3">
+          <Badge tone={status.tone} className="bg-white/90 backdrop-blur">
+            {status.label}
+          </Badge>
+        </div>
+      </div>
+      <div className="p-5">
+        <h3 className="truncate font-display text-xl font-semibold text-navy-900">{trip.name}</h3>
+        <div className="mt-1.5 flex flex-col gap-1 text-sm text-muted">
+          <span className="flex items-center gap-1.5 truncate">
+            <MapPin className="h-3.5 w-3.5 shrink-0" /> {trip.destination}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <CalendarDays className="h-3.5 w-3.5 shrink-0" /> {formatDateRange(trip.start_date, trip.end_date)}
+          </span>
+        </div>
+        <div className="mt-4 flex items-center justify-between">
+          <AvatarStack people={trip.members.map((m) => m.user)} />
+          <span className="text-xs text-muted">{trip.members.length} {trip.members.length === 1 ? "member" : "members"}</span>
+        </div>
+        {finance && (
+          <div className="mt-4 border-t border-line pt-4">
+            <div className="flex items-baseline justify-between text-sm">
+              <span className="text-muted">Spent</span>
+              <span className="font-semibold tabular text-navy-900">
+                {money(actual, trip.base_currency, { compact: true })}
+                {budget > 0 && <span className="font-normal text-muted"> / {money(budget, trip.base_currency, { compact: true })}</span>}
+              </span>
+            </div>
+            {budget > 0 && <ProgressBar value={actual} max={budget} className="mt-2" />}
+            <div className="mt-2 flex items-baseline justify-between text-xs">
+              <span className="text-muted">Outstanding payments</span>
+              <span className={clsx("font-semibold tabular", toNumber(finance.outstanding) > 0 ? "text-peach-600" : "text-success")}>{money(finance.outstanding, trip.base_currency, { compact: true })}</span>
+            </div>
+          </div>
+        )}
+      </div>
+    </Link>
+  );
+}
