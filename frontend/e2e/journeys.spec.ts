@@ -130,16 +130,31 @@ test.describe.serial("TripWise core journeys", () => {
       ["Gyeongbokgung Palace", "09:30"],
       ["Gwangjang Market lunch", "12:30"],
     ]) {
-      await a.getByRole("button", { name: "Add stop" }).first().click();
+      await a.getByRole("button", { name: "Add activity" }).first().click();
       const dialog = a.getByRole("dialog");
       await dialog.locator("#stop-title").fill(title);
       await dialog.locator("#stop-start").fill(time);
-      await dialog.getByRole("button", { name: "Add stop" }).click();
+      await dialog.getByRole("button", { name: "Add to day" }).click();
       await expect(dialog).toBeHidden();
       await expect(a.getByText(title).first()).toBeVisible();
     }
     // Travel time was never entered, so the engine must say so rather than guess.
     await expect(a.getByText(/travel time/i).first()).toBeVisible();
+  });
+
+  test("10b. AI day planner opens on request and never calls AI by itself", async () => {
+    let aiCalls = 0;
+    a.on("request", (r) => {
+      if (/\/ai\/(plans|recommend)/.test(r.url()) && r.method() === "POST") aiCalls += 1;
+    });
+    await a.goto(`/trips/${tripId}/itinerary`);
+    await a.getByRole("button", { name: "Plan with AI" }).click();
+    await expect(a.getByLabel("What would you like to do?")).toBeVisible();
+    await a.getByLabel("What would you like to do?").fill("Palaces in the morning, market food for lunch");
+    await expect(a.getByRole("button", { name: "Suggest a plan" })).toBeVisible();
+    await a.goto(`/trips/${tripId}/discover`);
+    await expect(a.getByRole("heading", { name: "Discover" })).toBeVisible();
+    expect(aiCalls).toBe(0);
   });
 
   test("11. save a restaurant", async () => {

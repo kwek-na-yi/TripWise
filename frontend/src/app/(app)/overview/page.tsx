@@ -160,7 +160,14 @@ export default function OverviewPage() {
         eyebrow={greeting()}
         title={firstName ? `Welcome back, ${firstName}` : "Welcome back"}
         subtitle={o?.next_trip ? (o.next_trip.trip.status === "ONGOING" ? `You're in ${o.next_trip.trip.destination.split(",")[0]}. Here's what's next.` : "Here's what's coming up.") : "Plan, travel and split costs together."}
-        actions={<CurrencyToggle local={o?.next_trip?.trip.destination_currency} />}
+        actions={
+          <>
+            <CurrencyToggle local={o?.next_trip?.trip.destination_currency} className="mr-1" />
+            <Button icon={<Plus className="h-4 w-4" />} onClick={() => setCreating(true)}>
+              New trip
+            </Button>
+          </>
+        }
       />
       {res.loading ? (
         <div className="flex flex-col gap-6">

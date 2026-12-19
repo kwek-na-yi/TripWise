@@ -112,7 +112,7 @@ export function StopFormModal({
     <Modal
       open
       onClose={onClose}
-      title={stop ? "Edit stop" : "Add a stop"}
+      title={stop ? "Edit activity" : "Add an activity"}
       description="Times are optional. Use Auto-schedule to fill them in from the day's start time."
       footer={
         <>
@@ -120,7 +120,7 @@ export function StopFormModal({
             Cancel
           </Button>
           <Button type="submit" form="stop-form" loading={busy}>
-            {stop ? "Save changes" : "Add stop"}
+            {stop ? "Save changes" : "Add to day"}
           </Button>
         </>
       }
