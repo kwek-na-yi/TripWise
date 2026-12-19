@@ -8,6 +8,7 @@ from apps.core.views import health
 api_patterns = [
     path("health/", health, name="health"),
     path("auth/", include("apps.accounts.urls")),
+    path("currencies/", include("apps.currencies.urls")),
 ]
 
 urlpatterns = [
