@@ -29,7 +29,7 @@ def ensure_days(trip: Trip) -> None:
 def _stop_in(s: ItineraryStop) -> engine.StopIn:
     loc = s.location
     return engine.StopIn(
-        id=s.id, title=s.title, start=engine.to_min(s.start_time), duration=s.duration_minutes, travel=s.travel_minutes,
+        id=s.id, title=s.title, start=engine.to_min(s.start_time, s.starts_next_day), duration=s.duration_minutes, travel=s.travel_minutes,
         locked=s.is_locked, lat=float(loc.latitude) if loc and loc.latitude is not None else None,
         lng=float(loc.longitude) if loc and loc.longitude is not None else None, location_id=loc.id if loc else None,
     )
@@ -156,6 +156,7 @@ def auto_schedule(trip: Trip, actor, day: ItineraryDay) -> list[dict]:
     times, issues = engine.auto_schedule([_stop_in(s) for s in stops], engine.to_min(day.day_start))
     for s in stops:
         if not s.is_locked:
-            ItineraryStop.objects.filter(pk=s.pk).update(start_time=engine.from_min(times[s.id]), updated_by=actor)
+            t, next_day = engine.from_min(times[s.id])
+            ItineraryStop.objects.filter(pk=s.pk).update(start_time=t, starts_next_day=next_day, updated_by=actor)
     _touch(trip, actor, f"auto-scheduled {day.date:%a %d %b}")
     return [i.as_dict() for i in issues]

@@ -37,6 +37,10 @@ class ItineraryStop(TimeStampedModel):
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.ACTIVITY)
     location = models.ForeignKey("locations.SavedLocation", null=True, blank=True, on_delete=models.SET_NULL, related_name="itinerary_stops")
     start_time = models.TimeField(null=True, blank=True)
+    starts_next_day = models.BooleanField(
+        default=False,
+        help_text="Starts after midnight, on the calendar day after this itinerary day (e.g. a 12:30 AM supper on Day 1's night).",
+    )
     duration_minutes = models.PositiveIntegerField(default=60, validators=[MaxValueValidator(24 * 60)])
     travel_minutes = models.PositiveIntegerField(
         null=True, blank=True, validators=[MaxValueValidator(24 * 60)],

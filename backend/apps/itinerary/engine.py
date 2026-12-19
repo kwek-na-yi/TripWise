@@ -18,14 +18,16 @@ NEARBY_KM = 1.0
 PACKED_MINUTES = 10 * 60
 PACKED_STOPS = 7
 FREE_TIME_MIN = 90
-DAY_END_MIN = 24 * 60
+DAY_MIN = 24 * 60
+# A day's plan may run on past midnight (a night market until 2 AM), but not beyond the end of the next day.
+DAY_END_MIN = 2 * DAY_MIN
 
 
 @dataclass
 class StopIn:
     id: int
     title: str
-    start: int | None  # minutes after midnight
+    start: int | None  # minutes after this itinerary day's midnight; >= 1440 means the next calendar day
     duration: int
     travel: int | None  # minutes from previous stop, as entered
     locked: bool = False
@@ -45,17 +47,20 @@ class Issue:
         return {"level": self.level, "code": self.code, "message": self.message, "stop_ids": self.stop_ids}
 
 
-def to_min(t: time | None) -> int | None:
-    return None if t is None else t.hour * 60 + t.minute
+def to_min(t: time | None, next_day: bool = False) -> int | None:
+    return None if t is None else t.hour * 60 + t.minute + (DAY_MIN if next_day else 0)
 
 
-def from_min(m: int) -> time:
+def from_min(m: int) -> tuple[time, bool]:
+    """Minutes after the day's midnight -> (wall-clock time, starts on the next calendar day)."""
     m = max(0, min(m, DAY_END_MIN - 1))
-    return time(m // 60, m % 60)
+    return time((m // 60) % 24, m % 60), m >= DAY_MIN
 
 
 def fmt(m: int) -> str:
-    return f"{(m // 60) % 24:02d}:{m % 60:02d}"
+    """Minutes after the day's midnight as a friendly 12-hour time, e.g. "7:30 PM" or "2:00 AM (next day)"."""
+    h = (m // 60) % 24
+    return f"{h % 12 or 12}:{m % 60:02d} {'AM' if h < 12 else 'PM'}{' (next day)' if m >= DAY_MIN else ''}"
 
 
 def haversine_km(a: tuple[float, float], b: tuple[float, float]) -> float:
@@ -91,7 +96,9 @@ def analyse_day(stops: list[StopIn]) -> dict:
             end = s.start + s.duration
             info["end"] = end
             if end > DAY_END_MIN:
-                issues.append(Issue("critical", "past_midnight", f"“{s.title}” runs past midnight ({fmt(s.start)} + {s.duration} min).", [s.id]))
+                issues.append(Issue("critical", "too_late", f"“{s.title}” would end after the end of the next day. Move it to a later day.", [s.id]))
+            elif end > DAY_MIN and s.start < DAY_MIN:
+                issues.append(Issue("info", "overnight", f"“{s.title}” runs overnight and ends at {fmt(end % DAY_MIN)} the next day.", [s.id]))
             if prev_end is not None:
                 arrive = prev_end + (s.travel or 0)
                 if s.start < prev_end:
@@ -174,7 +181,9 @@ def auto_schedule(stops: list[StopIn], day_start: int) -> tuple[dict[int, int], 
         else:
             start = earliest
         if start + s.duration > DAY_END_MIN:
-            issues.append(Issue("critical", "past_midnight", f"“{s.title}” would run past midnight. Move it to another day or shorten the plan.", [s.id]))
+            issues.append(Issue("critical", "too_late", f"“{s.title}” would end after the end of the next day. Move it to another day or shorten the plan.", [s.id]))
+        elif start + s.duration > DAY_MIN:
+            issues.append(Issue("info", "overnight", f"“{s.title}” runs past midnight, ending at {fmt((start + s.duration) % DAY_MIN)} the next day.", [s.id]))
         result[s.id] = start
         cursor = max(cursor, start + s.duration)
         prev = s
