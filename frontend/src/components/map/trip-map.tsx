@@ -125,6 +125,7 @@ export function TripMap({
   onPick,
   fitKey,
   initialView,
+  extraAttribution,
   className,
 }: {
   points: MapPoint[];
@@ -139,6 +140,8 @@ export function TripMap({
   fitKey?: string;
   /** Where to open before any places exist (e.g. the destination). Defaults to a world view. */
   initialView?: { lat: number; lng: number; zoom: number } | null;
+  /** Extra attribution HTML for data providers used on the page (e.g. Geoapify search and routes). Read once, on load. */
+  extraAttribution?: string;
   className?: string;
 }) {
   const el = useRef<HTMLDivElement>(null);
@@ -150,6 +153,7 @@ export function TripMap({
   const clustered = useRef(true);
   const state = useRef({ points, selectedId, onSelect, onDraftMove, picking, onPick });
   const initialRef = useRef(initialView);
+  const extraAttributionRef = useRef(extraAttribution);
   useEffect(() => {
     state.current = { points, selectedId, onSelect, onDraftMove, picking, onPick };
   });
@@ -163,7 +167,11 @@ export function TripMap({
       if (!m || !L || !ready.current || !m.getSource("places")) return;
       const { points: pts, selectedId: sel } = state.current;
       const next = new Map<string, ML.Marker>();
-      const add = (key: string, make: () => ML.Marker) => next.set(key, markers.current.get(key) ?? make());
+      // querySourceFeatures can return the same feature more than once (it may span tile boundaries),
+      // so reuse a marker already placed in this pass; otherwise the first copy is orphaned on the map.
+      const add = (key: string, make: () => ML.Marker) => {
+        if (!next.has(key)) next.set(key, markers.current.get(key) ?? make());
+      };
       const byId = new Map(pts.map((p) => [p.id, p]));
       if (!clustered.current) {
         // Numbered day views are never clustered: draw every stop.
@@ -208,7 +216,7 @@ export function TripMap({
       m.addControl(new L.NavigationControl({ visualizePitch: false }), "top-right");
       m.addControl(new L.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: false, showAccuracyCircle: true }), "top-right");
       m.addControl(new L.ScaleControl({ unit: "metric" }), "bottom-left");
-      m.addControl(new L.AttributionControl({ compact: true, customAttribution: attribution || undefined }), "bottom-right");
+      m.addControl(new L.AttributionControl({ compact: true, customAttribution: [attribution, extraAttributionRef.current].filter((a): a is string => !!a) }), "bottom-right");
       m.on("load", () => {
         m.addSource("route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         m.addLayer({ id: "route-casing", type: "line", source: "route", filter: ["==", ["get", "kind"], "provider"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": 8, "line-opacity": 0.9 } });

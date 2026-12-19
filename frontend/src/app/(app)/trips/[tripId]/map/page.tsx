@@ -74,6 +74,24 @@ function osmLink(lat: string | number, lng: string | number) {
   return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${lat}/${lng}`;
 }
 
+/** Geoapify's free plan requires a "Powered by Geoapify" link plus OpenStreetMap credit wherever its data is shown. */
+const GEOAPIFY_CREDIT_HTML = '<a href="https://www.geoapify.com/" target="_blank" rel="noopener">Powered by Geoapify</a>';
+
+function GeoapifyCredit({ className }: { className?: string }) {
+  return (
+    <p className={clsx("text-[11px] text-muted", className)}>
+      <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer" className="underline">
+        Powered by Geoapify
+      </a>{" "}
+      · ©{" "}
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">
+        OpenStreetMap
+      </a>{" "}
+      contributors
+    </p>
+  );
+}
+
 function dayLabel(d: Pick<ItineraryDay, "index" | "date">) {
   return `Day ${d.index} · ${formatDate(d.date, { weekday: "short", day: "numeric", month: "short" })}`;
 }
@@ -170,7 +188,10 @@ function PlaceFormModal({ tripId, place, onClose, onSaved }: { tripId: number; p
         <Field label="Longitude" htmlFor="p-lng" error={errors.longitude} hint="e.g. 121.564472">
           <Input id="p-lng" inputMode="decimal" value={form.longitude ?? ""} onChange={(e) => set("longitude", e.target.value)} />
         </Field>
-        <Field label="Notes" htmlFor="p-notes" className="sm:col-span-2">
+        <Field label="Description" htmlFor="p-desc" hint="What it is, e.g. “Observation deck on the 89th floor”" className="sm:col-span-2">
+          <Textarea id="p-desc" value={form.description} onChange={(e) => set("description", e.target.value)} maxLength={2000} className="min-h-[64px]" />
+        </Field>
+        <Field label="Notes" htmlFor="p-notes" hint="Tips for the group, e.g. “Book tickets online”" className="sm:col-span-2">
           <Textarea id="p-notes" value={form.notes} onChange={(e) => set("notes", e.target.value)} maxLength={2000} className="min-h-[64px]" />
         </Field>
       </form>
@@ -471,7 +492,13 @@ function MapView() {
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted" /> {selected.address}
           </p>
         )}
-        {(selected.notes || selected.description) && <p className="whitespace-pre-line text-sm text-slate-700">{selected.notes || selected.description}</p>}
+        {selected.description && <p className="whitespace-pre-line text-sm text-slate-700">{selected.description}</p>}
+        {selected.notes && (
+          <p className="whitespace-pre-line rounded-lg bg-navy-50 px-3 py-2 text-sm text-slate-700">
+            <span className="font-semibold text-navy-900">Notes: </span>
+            {selected.notes}
+          </p>
+        )}
         <p className={clsx("flex items-center gap-1.5 text-xs", selected.approximate ? "text-warning" : "text-muted")}>
           {selected.approximate ? <AlertTriangle className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}
           {selected.approximate ? "Approximate: the centre of an area. Move the pin to the exact spot." : SOURCE_LABEL[selected.coordinate_source]}
@@ -598,9 +625,10 @@ function MapView() {
                     <span className="font-semibold">
                       {minutesToLabel(Math.round((route.duration_s ?? 0) / 60))} · {km(route.distance_m ?? 0)}
                     </span>{" "}
-                    {route.mode === "drive" ? "driving" : "walking"}, from Geoapify. Excludes time spent at each stop.
+                    {route.mode === "drive" ? "driving" : "walking"}, calculated by Geoapify. Excludes time spent at each stop.
                   </p>
                 )}
+                {route?.available && route.day === day.id && <GeoapifyCredit className="mt-1" />}
                 {routeError && <p className="mt-2 text-[13px] text-warning">{routeError}</p>}
                 <p className="mt-2 text-xs text-muted">Public transport times aren&apos;t available. Check a local transit app.</p>
               </>
@@ -655,7 +683,7 @@ function MapView() {
             ))}
           </ul>
         )}
-        {status.data?.attribution && <p className="text-[11px] text-muted">{status.data.attribution}</p>}
+        {search && <GeoapifyCredit />}
       </CardBody>
     </Card>
   );
@@ -869,6 +897,7 @@ function MapView() {
                 setDraft({ lat, lng, name: p?.stopId ? (dayStops.find((s) => s.id === p.stopId)?.title ?? "") : "", address: "", category: "ATTRACTION", source: "PIN", externalId: "", approximateNote: "", moved: true, stopId: p?.stopId });
               }}
               fitKey={fitKey}
+              extraAttribution={search ? GEOAPIFY_CREDIT_HTML : undefined}
               initialView={status.data?.center ? { lat: status.data.center.latitude, lng: status.data.center.longitude, zoom: status.data.center.zoom } : null}
             />
             {points.length === 0 && !draft && !picking && (
