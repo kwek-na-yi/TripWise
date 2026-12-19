@@ -42,7 +42,15 @@ class SavedLocation(TimeStampedModel):
     estimated_duration_minutes = models.PositiveIntegerField(null=True, blank=True)
     preferred_visit_time = models.TimeField(null=True, blank=True)
     external_place_id = models.CharField(max_length=255, blank=True)
+    class CoordinateSource(models.TextChoices):
+        SEARCH = "SEARCH", "From place search"
+        PIN = "PIN", "Pinned on the map"
+        MANUAL = "MANUAL", "Typed in"
+
     data_source = models.CharField(max_length=10, choices=DataSource.choices, default=DataSource.USER)
+    coordinate_source = models.CharField(max_length=8, choices=CoordinateSource.choices, blank=True, help_text="How the coordinates were obtained.")
+    approximate = models.BooleanField(default=False, help_text="Coordinates are an area's centre (e.g. a street or district), not an exact spot.")
+    provider = models.CharField(max_length=30, blank=True, help_text="External provider of the search result, e.g. geoapify.")
     visited = models.BooleanField(default=False)
     added_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
 
@@ -64,3 +72,24 @@ class SavedLocation(TimeStampedModel):
     @property
     def has_coordinates(self) -> bool:
         return self.latitude is not None and self.longitude is not None
+
+
+class ProviderCache(models.Model):
+    """Cached responses from external providers (search, routes, weather), shared by all users."""
+
+    key = models.CharField(max_length=64, unique=True)
+    kind = models.CharField(max_length=20)
+    payload = models.JSONField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(db_index=True)
+
+
+class ProviderCall(models.Model):
+    """One outbound call to an external provider, for daily limits. Never stores keys or full URLs."""
+
+    provider = models.CharField(max_length=20)
+    kind = models.CharField(max_length=20)
+    ok = models.BooleanField(default=True)
+    status_code = models.PositiveIntegerField(null=True, blank=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)

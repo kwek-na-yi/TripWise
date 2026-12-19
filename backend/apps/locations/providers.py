@@ -24,6 +24,9 @@ class PlaceResult:
     longitude: float | None
     category: str
     provider: str
+    precise: bool = True
+    result_type: str = ""
+    area_note: str = ""
 
     def as_dict(self):
         return asdict(self)
@@ -34,7 +37,7 @@ class PlacesProvider(ABC):
     enabled = True
 
     @abstractmethod
-    def search(self, query: str, *, near: tuple[float, float] | None = None, limit: int = 10) -> list[PlaceResult]: ...
+    def search(self, query: str, *, near: tuple[float, float] | None = None, limit: int = 10, user=None) -> list[PlaceResult]: ...
 
 
 class NullPlacesProvider(PlacesProvider):
@@ -43,7 +46,7 @@ class NullPlacesProvider(PlacesProvider):
     name = "none"
     enabled = False
 
-    def search(self, query, *, near=None, limit=10):
+    def search(self, query, *, near=None, limit=10, user=None):
         return []
 
 
@@ -55,5 +58,7 @@ def register(key: str, cls: type[PlacesProvider]) -> None:
 
 
 def get_places_provider() -> PlacesProvider:
+    from . import geoapify  # noqa: F401 - registers the provider
+
     key = getattr(settings, "PLACES_PROVIDER", "none")
     return _PROVIDERS.get(key, NullPlacesProvider)()

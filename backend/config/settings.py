@@ -221,10 +221,24 @@ AI_GLOBAL_PER_MINUTE = int(os.environ.get("AI_GLOBAL_PER_MINUTE", 8))
 AI_RATE_LIMIT_COOLDOWN_SECONDS = int(os.environ.get("AI_RATE_LIMIT_COOLDOWN_SECONDS", 60))
 AI_CACHE_HOURS = int(os.environ.get("AI_CACHE_HOURS", 24))
 
-# The test suite must never contact Gemini or use the real key; AI tests opt in with a mocked transport.
+# --- Maps, places and routing (Geoapify, optional) ----------------------------------------
+# Server-side key only. Without it, members add places by pin or coordinates and no routes are shown.
+GEOAPIFY_API_KEY = os.environ.get("GEOAPIFY_API_KEY", "").strip()
+PLACES_PROVIDER = os.environ.get("PLACES_PROVIDER", "geoapify" if GEOAPIFY_API_KEY else "none")
+GEOAPIFY_TIMEOUT_SECONDS = int(os.environ.get("GEOAPIFY_TIMEOUT_SECONDS", 10))
+# TripWise's own daily cap on Geoapify calls, below the free plan's 3,000 credits/day.
+GEOAPIFY_DAILY_LIMIT = int(os.environ.get("GEOAPIFY_DAILY_LIMIT", 2000))
+ROUTE_CACHE_DAYS = int(os.environ.get("ROUTE_CACHE_DAYS", 7))
+SEARCH_CACHE_DAYS = int(os.environ.get("SEARCH_CACHE_DAYS", 7))
+
+# --- Weather (Open-Meteo, keyless, free for non-commercial use) ---------------------------
+WEATHER_PROVIDER = os.environ.get("WEATHER_PROVIDER", "open-meteo")  # "open-meteo" or "none"
+WEATHER_CACHE_HOURS = int(os.environ.get("WEATHER_CACHE_HOURS", 3))
+
+# The test suite must never contact Gemini, Geoapify or Open-Meteo; tests opt in with mocked transports.
 if len(sys.argv) > 1 and sys.argv[1] == "test":
     AI_PROVIDER, GEMINI_API_KEY = "none", ""
-PLACES_PROVIDER = os.environ.get("PLACES_PROVIDER", "none")
+    GEOAPIFY_API_KEY, PLACES_PROVIDER, WEATHER_PROVIDER = "", "none", "none"
 
 # --- Security hardening for non-debug deployments -------------------------------------
 if not DEBUG:
