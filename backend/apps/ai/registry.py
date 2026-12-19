@@ -1,8 +1,8 @@
 """Resolves the AI service implementations to use.
 
-``settings.AI_PROVIDER`` selects a provider; only ``"none"`` exists today. To add
-one later, implement the interfaces in ``apps/ai/providers/<name>.py`` and add it
-to ``PROVIDERS`` — no view or frontend change is needed.
+``settings.AI_PROVIDER`` selects a provider: ``"none"`` (default) or ``"gemini"``
+(needs ``GEMINI_API_KEY``). Providers implement the interfaces in
+``apps/ai/providers/<name>.py``.
 """
 
 from __future__ import annotations
@@ -11,7 +11,9 @@ from dataclasses import dataclass
 
 from django.conf import settings
 
+from . import gemini
 from . import interfaces as i
+from .providers import gemini as gemini_provider
 
 
 @dataclass(frozen=True)
@@ -37,12 +39,21 @@ PROVIDERS: dict[str, dict[str, type]] = {
         "insights": i.NotConnectedFinancialInsightsAIService,
         "itinerary": i.NotConnectedItineraryAIService,
         "food": i.NotConnectedRestaurantAIService,
-    }
+    },
+    "gemini": {
+        "assistant": gemini_provider.GeminiTravelAssistantService,
+        "expenses": i.NotConnectedExpenseAIService,
+        "insights": gemini_provider.GeminiFinancialInsightsService,
+        "itinerary": gemini_provider.GeminiItineraryService,
+        "food": gemini_provider.GeminiRestaurantService,
+    },
 }
 
 
 def provider_name() -> str:
     name = getattr(settings, "AI_PROVIDER", "none") or "none"
+    if name == "gemini" and not gemini.is_configured():
+        return "none"
     return name if name in PROVIDERS else "none"
 
 
@@ -50,7 +61,7 @@ def get_service(capability: str):
     return PROVIDERS[provider_name()][capability]()
 
 
-def status() -> dict:
+def status(user=None) -> dict:
     provider = provider_name()
     services = []
     for c in CAPABILITIES:
@@ -62,4 +73,5 @@ def status() -> dict:
         "connected": connected,
         "message": "AI features are not connected yet. Messages you write are saved but not sent to any AI model, and nothing here is generated." if not connected else "",
         "services": services,
+        "usage": gemini.usage_summary(user) if connected and user is not None else None,
     }

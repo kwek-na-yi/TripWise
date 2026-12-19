@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import AIConversation, AIMessage
+from .models import AIConversation, AIDayPlan, AIMessage
 from .registry import CAPABILITIES
 
 
@@ -34,3 +34,17 @@ class AIPostSerializer(serializers.Serializer):
         if not value.strip():
             raise serializers.ValidationError("Write something first.")
         return value.strip()
+
+
+class AIDayPlanSerializer(serializers.ModelSerializer):
+    date = serializers.DateField(source="day.date", read_only=True)
+
+    class Meta:
+        model = AIDayPlan
+        fields = ["id", "day", "date", "request", "preferences", "status", "title", "summary", "rationale", "items", "version", "model", "created_at", "updated_at"]
+        read_only_fields = fields
+
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+        data["can_undo"] = bool(obj.previous_items) and obj.status == AIDayPlan.Status.DRAFT
+        return data

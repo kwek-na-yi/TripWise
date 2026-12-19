@@ -205,6 +205,23 @@ FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:3000").rstrip("/
 GOOGLE_OAUTH_CLIENT_ID = os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "")
 EXCHANGE_RATE_PROVIDER = os.environ.get("EXCHANGE_RATE_PROVIDER", "sample")
 AI_PROVIDER = os.environ.get("AI_PROVIDER", "none")
+
+# --- Gemini (server-side only; never sent to the frontend) -------------------------
+# AI is only called on an explicit user action. Limits keep usage inside the free tier;
+# nothing here enables billing or switches model automatically.
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+GEMINI_TIMEOUT_SECONDS = int(os.environ.get("GEMINI_TIMEOUT_SECONDS", 45))
+GEMINI_THINKING_BUDGET = int(os.environ.get("GEMINI_THINKING_BUDGET", 512))
+AI_USER_DAILY_LIMIT = int(os.environ.get("AI_USER_DAILY_LIMIT", 40))
+AI_GLOBAL_DAILY_LIMIT = int(os.environ.get("AI_GLOBAL_DAILY_LIMIT", 200))
+AI_GLOBAL_PER_MINUTE = int(os.environ.get("AI_GLOBAL_PER_MINUTE", 8))
+AI_RATE_LIMIT_COOLDOWN_SECONDS = int(os.environ.get("AI_RATE_LIMIT_COOLDOWN_SECONDS", 60))
+AI_CACHE_HOURS = int(os.environ.get("AI_CACHE_HOURS", 24))
+
+# The test suite must never contact Gemini or use the real key; AI tests opt in with a mocked transport.
+if len(sys.argv) > 1 and sys.argv[1] == "test":
+    AI_PROVIDER, GEMINI_API_KEY = "none", ""
 PLACES_PROVIDER = os.environ.get("PLACES_PROVIDER", "none")
 
 # --- Security hardening for non-debug deployments -------------------------------------
