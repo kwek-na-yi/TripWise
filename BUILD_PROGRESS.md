@@ -118,3 +118,55 @@ Newest first, on `feature/ui-refinement` (the documentation commit that adds thi
   `NEXT_PUBLIC_WS_URL`, map tile settings).
 * Database: `docker compose up -d db` (PostgreSQL 16, `tripwise`/`tripwise`).
 * No API keys or paid services are required. See `ENVIRONMENT_SETUP.md`.
+
+## Phase 2: professional UI/UX redesign and dual-currency display
+
+Branches: `feature/professional-ui-ux-redesign` (from `feature/ui-refinement`) and
+`feature/dual-currency-display` (from the redesign branch, merged back into it). Neither is
+merged into `main`.
+
+### Done
+* **Design system.** Navy-first tokens (`#101D35` primary, `#6C91C7` accent blue, cool
+  `#F5F7FB` canvas, slate text and borders), accessible status inks with bright fills, one
+  sans-serif family. Cream and beige are gone and peach is a sparing accent only. Shared kit
+  restyled: buttons (32/40/44px), 40px inputs, cards, badges, stats, notices, tabs, toasts,
+  dialogs (focus trap and restore). New `FormSection` and `Disclosure` components.
+* **Navigation.** Deep-navy sidebar with Overview, My Trips, Currency Converter,
+  Notifications and Settings. Inside a trip it also lists the trip's sections. Mobile has a
+  top bar, drawer and bottom tab bar. Trip workspace has a compact header plus mobile
+  section tabs.
+* **Dual currency.**
+  * `Expense.rate_as_of` (migration `expenses/0003`, backfilled from `created_at`).
+  * `GET /api/currencies/rates/?to=SGD&from=TWD,JPY` batch reference rates (unknown → `null`).
+  * `RatesProvider` (session cache keyed on the user's home currency).
+  * `lib/currency-display.ts` (pure rules: stored rate → reference rate → no conversion).
+  * `<Money>`: original amount primary; hover, focus or tap shows the approximate home
+    amount, rate, date and rate type. Used for every amount in the app.
+  * Zero-decimal currencies (JPY, KRW, …).
+* **Expenses.**
+  * Finance strip: budget, actual, expected, forecast, remaining, outstanding.
+  * Actual vs Expected vs Forecast as the main chart.
+  * Transactions have search, sort (date, amount in trip currency, deadline), result count
+    and mobile-friendly rows.
+  * Clickable rows and cards use a stretched link, so `<Money>` is never nested inside
+    another control.
+
+### Verified
+* Backend: currencies and expenses suites (43 tests) pass.
+* Frontend: `npm run test:unit` (10 Node tests for the conversion rules and formatting),
+  `tsc --noEmit` and `eslint src` are clean.
+* In Chrome (desktop):
+  * Sidebar and trip header render.
+  * Hover tooltip shows NT$80,000 ≈ S$3,339.60 at the labelled sample rate.
+  * Keyboard focus opens the tooltip and the accessible name includes the SGD amount.
+  * Clicking a row opens the expense; tapping its amount only toggles the tooltip.
+
+### Remaining
+* Sectioned expense form with a split preview; settlement member cards; itinerary timeline;
+  food card actions; simplified trip creation, invite, reimbursement, settings and profile
+  forms; overview and My Trips layout refresh.
+* Run the full backend suite and update and re-run the Playwright journeys, since the
+  navigation markup changed.
+* Visual checks at tablet and mobile widths. The dev machine ran out of memory during this
+  session, the Next dev worker crashed (Windows 0xC0000142), and the 390px check could not
+  be completed.
