@@ -12,6 +12,7 @@ api_patterns = [
     path("", include("apps.trips.urls")),
     path("", include("apps.locations.urls")),
     path("", include("apps.expenses.urls")),
+    path("", include("apps.settlements.urls")),
 ]
 
 urlpatterns = [
