@@ -58,7 +58,7 @@ export default function TripOverviewPage() {
             <Stat label="Actual spent" value={money(a.actual, cur)} icon={<Wallet className="h-4 w-4" />} hint={a.budget_utilisation ? `${a.budget_utilisation}% of budget` : "Paid to vendors"} />
             <Stat label="Expected" value={money(a.expected, cur)} hint={`Forecast ${money(a.forecast, cur)}`} />
             <Stat label="You owe" value={money(a.me.owe, cur)} tone={toNumber(a.me.owe) > 0 ? "negative" : "default"} icon={<HandCoins className="h-4 w-4" />} hint={toNumber(a.me.owed) > 0 ? `You're owed ${money(a.me.owed, cur)}` : "Settle up in Settlements"} />
-            <Stat label="Daily allowance" value={a.recommended_daily_allowance ? money(a.recommended_daily_allowance, cur) : "—"} hint="Group budget per remaining day" />
+            <Stat label="Daily allowance" value={a.recommended_daily_allowance != null ? money(a.recommended_daily_allowance, cur) : "—"} hint="Group budget per remaining day" />
           </div>
           <Card>
             <CardHeader title="Trip finances" action={<HealthBadge health={a.health} />} />

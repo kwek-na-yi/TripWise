@@ -32,6 +32,21 @@ export const VIZ = {
 
 const axisTick = { fill: VIZ.axis, fontSize: 12 };
 
+/** Round an axis maximum up to a clean 1 / 2 / 2.5 / 5 x 10^n step (4 intervals). */
+export function niceMax(value: number, intervals = 4) {
+  if (!(value > 0)) return 1;
+  const raw = value / intervals;
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * pow).find((st) => st >= raw) ?? 10 * pow;
+  return step * intervals;
+}
+
+/** Short label for mark ends: NT$950, NT$2.2K, NT$38.7K. */
+function shortMoney(v: number, currency: string) {
+  if (Math.abs(v) < 1000) return money(v, currency).replace(/\.00$/, "");
+  return `${money(0, currency).replace(/[0-9.,]+$/, "")}${new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(v)}`;
+}
+
 function compactTick(currency: string) {
   return (v: number) => money(v, currency, { compact: true }).replace(/\.00$/, "");
 }
@@ -144,7 +159,7 @@ export function SpendComparisonChart({ actual, expected, forecast, budget, curre
     { key: "expected", name: "Expected", value: toNumber(expected), color: VIZ.mid },
     { key: "forecast", name: "Forecast", value: toNumber(forecast), color: VIZ.soft },
   ];
-  const max = Math.max(b, ...data.map((d) => d.value)) * 1.15 || 1;
+  const max = niceMax(Math.max(b, ...data.map((d) => d.value)) * 1.05);
   return (
     <ChartFrame
       legend={b > 0 ? <LegendKey color={VIZ.textSecondary} label={`Budget ${money(b, currency)}`} dashed /> : <span>No budget set</span>}
@@ -153,7 +168,7 @@ export function SpendComparisonChart({ actual, expected, forecast, budget, curre
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} layout="vertical" margin={{ top: 8, right: 72, bottom: 0, left: 8 }} barCategoryGap="28%">
               <CartesianGrid horizontal={false} stroke={VIZ.grid} />
-              <XAxis type="number" domain={[0, max]} tick={axisTick} tickFormatter={compactTick(currency)} axisLine={false} tickLine={false} />
+              <XAxis type="number" domain={[0, max]} ticks={[0, max / 4, max / 2, (3 * max) / 4, max]} tick={axisTick} tickFormatter={compactTick(currency)} axisLine={false} tickLine={false} />
               <YAxis type="category" dataKey="name" tick={axisTick} width={96} axisLine={false} tickLine={false} />
               <Tooltip
                 cursor={{ fill: "rgba(34,58,102,0.05)" }}
@@ -170,7 +185,7 @@ export function SpendComparisonChart({ actual, expected, forecast, budget, curre
                 {data.map((d) => (
                   <Cell key={d.key} fill={d.color} />
                 ))}
-                <LabelList dataKey="value" position="right" formatter={(v: unknown) => money(Number(v), currency, { compact: true })} style={{ fill: VIZ.text, fontSize: 12, fontWeight: 600 }} />
+                <LabelList dataKey="value" position="right" formatter={(v: unknown) => shortMoney(Number(v), currency)} style={{ fill: VIZ.text, fontSize: 12, fontWeight: 600 }} />
               </Bar>
               {b > 0 && <ReferenceLine x={b} stroke={VIZ.textSecondary} strokeWidth={1.5} strokeDasharray="6 4" ifOverflow="extendDomain" />}
             </BarChart>
@@ -199,6 +214,7 @@ export function DailySpendChart({ daily, allowance, currency }: { daily: DailyPo
       legend={
         <>
           <LegendKey color={VIZ.emphasis} label="Paid that day" />
+          {data.some((d) => d.date === null) && <LegendKey color={VIZ.soft} label="Paid outside trip dates (e.g. flights, deposits)" />}
           {a > 0 && <LegendKey color={VIZ.textSecondary} label={`Daily allowance ${money(a, currency)}`} dashed />}
         </>
       }
@@ -258,7 +274,7 @@ export function CumulativeChart({ daily, budget, currency }: { daily: DailyPoint
             <AreaChart data={data} margin={{ top: 12, right: 12, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke={VIZ.grid} />
               <XAxis dataKey="label" tick={axisTick} axisLine={{ stroke: VIZ.grid }} tickLine={false} interval="preserveStartEnd" />
-              <YAxis tick={axisTick} tickFormatter={compactTick(currency)} axisLine={false} tickLine={false} width={64} domain={[0, (max: number) => Math.max(max, b) * 1.1]} />
+              <YAxis tick={axisTick} tickFormatter={compactTick(currency)} axisLine={false} tickLine={false} width={64} domain={[0, (dataMax: number) => niceMax(Math.max(dataMax, b) * 1.05)]} />
               <Tooltip
                 cursor={{ stroke: VIZ.axis, strokeWidth: 1 }}
                 content={tip<(typeof data)[number]>((r) => (
@@ -339,7 +355,7 @@ export function CategoryMeterList({ categories, currency }: { categories: Catego
             const actual = toNumber(c.actual);
             const expected = toNumber(c.expected);
             return (
-              <li key={c.category} className="grid grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-3 text-sm max-sm:grid-cols-[1fr_auto]">
+              <li key={c.category} className="grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-3 text-sm max-sm:grid-cols-[1fr_auto]">
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md" style={{ background: `${meta.color}1f`, color: meta.color }}>
                     <Icon className="h-3.5 w-3.5" />
@@ -403,10 +419,10 @@ export function MemberContributionChart({ members, currency }: { members: Member
                   ))}
               />
               <Bar dataKey="share" name="Personal share" fill={VIZ.series1} radius={[0, 4, 4, 0]} maxBarSize={16} isAnimationActive={false}>
-                <LabelList dataKey="share" position="right" formatter={(v: unknown) => money(Number(v), currency, { compact: true })} style={{ fill: VIZ.text, fontSize: 11 }} />
+                <LabelList dataKey="share" position="right" formatter={(v: unknown) => shortMoney(Number(v), currency)} style={{ fill: VIZ.text, fontSize: 11 }} />
               </Bar>
               <Bar dataKey="paid" name="Paid for group" fill={VIZ.series2} radius={[0, 4, 4, 0]} maxBarSize={16} isAnimationActive={false}>
-                <LabelList dataKey="paid" position="right" formatter={(v: unknown) => money(Number(v), currency, { compact: true })} style={{ fill: VIZ.text, fontSize: 11 }} />
+                <LabelList dataKey="paid" position="right" formatter={(v: unknown) => shortMoney(Number(v), currency)} style={{ fill: VIZ.text, fontSize: 11 }} />
               </Bar>
             </BarChart>
           </ResponsiveContainer>

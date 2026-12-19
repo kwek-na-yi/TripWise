@@ -104,16 +104,16 @@ class AnalyticsTests(APITestCase):
         res = self.client.get(f"/api/trips/{t.id}/analytics/")
         self.assertEqual(res.status_code, 200)
         members = {m["user"]["id"]: m for m in res.data["members"]}
-        self.assertEqual(members[self.alice.id]["paid_for_group"], D("3000.00"))
-        self.assertEqual(members[self.alice.id]["personal_share"], D("1500.00"))
-        self.assertEqual(members[self.alice.id]["paid_on_behalf_of_others"], D("1500.00"))
-        self.assertEqual(members[self.bob.id]["personal_share"], D("1700.00"))
+        self.assertEqual(D(members[self.alice.id]["paid_for_group"]), D("3000.00"))
+        self.assertEqual(D(members[self.alice.id]["personal_share"]), D("1500.00"))
+        self.assertEqual(D(members[self.alice.id]["paid_on_behalf_of_others"]), D("1500.00"))
+        self.assertEqual(D(members[self.bob.id]["personal_share"]), D("1700.00"))
         # Sorted by personal share: Bob consumed more despite paying less
         self.assertEqual(res.data["members"][0]["user"]["id"], self.bob.id)
         titles = [i["title"] for i in res.data["insights"]]
         self.assertTrue(any("fronted" in x for x in titles))
         self.assertFalse(any("biggest spender" in x.lower() for x in titles))
-        self.assertEqual(res.data["me"]["owe"], D("1500.00"))
+        self.assertEqual(D(res.data["me"]["owe"]), D("1500.00"))
         self.assertEqual(len(res.data["daily"]), 8)  # before-trip bucket + 7 days
 
     def test_overview(self):
@@ -124,10 +124,10 @@ class AnalyticsTests(APITestCase):
         res = self.client.get("/api/overview/")
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data["counts"]["upcoming"], 1)
-        self.assertEqual(res.data["trips"][0]["finance"]["actual"], D("2000.00"))
-        self.assertEqual(res.data["trips"][0]["finance"]["my_owe"], D("1000.00"))
+        self.assertEqual(D(res.data["trips"][0]["finance"]["actual"]), D("2000.00"))
+        self.assertEqual(D(res.data["trips"][0]["finance"]["my_owe"]), D("1000.00"))
         self.assertEqual(res.data["personal"]["currency"], "SGD")
-        self.assertGreater(res.data["personal"]["owe"], 0)
+        self.assertGreater(D(res.data["personal"]["owe"]), 0)
         self.assertEqual(len(res.data["deadlines"]), 1)
         self.assertEqual(res.data["deadlines"][0]["days_left"], 3)
         self.assertTrue(res.data["activity"])

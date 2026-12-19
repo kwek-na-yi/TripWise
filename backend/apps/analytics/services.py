@@ -38,6 +38,22 @@ def _sum(qs, field="base_amount") -> Decimal:
     return qs.aggregate(t=Sum(field))["t"] or ZERO
 
 
+def fmt(amount: Decimal, currency: str) -> str:
+    """Human-readable amount for messages, e.g. ``4,800.00 TWD``."""
+    return f"{q(amount):,.2f} {currency}"
+
+
+def jsonable(value):
+    """Decimals -> strings (the API's money convention), recursively."""
+    if isinstance(value, Decimal):
+        return str(value)
+    if isinstance(value, dict):
+        return {k: jsonable(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [jsonable(v) for v in value]
+    return value
+
+
 def _pct(part: Decimal, whole: Decimal) -> Decimal | None:
     if not whole:
         return None
@@ -100,7 +116,7 @@ def forecast(trip: Trip, totals: dict, timeline: dict) -> dict:
         "projected_additional": q(projected),
         "method": (
             f"Expected spending plus {timeline['remaining_days']} remaining day(s) at the current day-to-day rate "
-            f"({q(rate)} {trip.base_currency_id}/day, excluding accommodation, flights and bookings), "
+            f"({fmt(q(rate), trip.base_currency_id)}/day, excluding accommodation, flights and bookings), "
             "minus day-to-day costs already planned for those days."
         ),
     }
@@ -181,13 +197,13 @@ def health(trip: Trip, totals: dict, fc: dict, outstanding: Decimal) -> dict:
     budget = _budget(trip)
     flags = []
     if totals["overdue_count"]:
-        flags.append({"level": "critical", "message": f"{totals['overdue_count']} vendor payment(s) overdue ({totals['overdue']} {trip.base_currency_id})."})
+        flags.append({"level": "critical", "message": f"{totals['overdue_count']} vendor payment(s) overdue ({fmt(totals['overdue'], trip.base_currency_id)})."})
     if budget and fc["value"] > budget:
-        flags.append({"level": "serious", "message": f"Forecast exceeds the budget by {q(fc['value'] - budget)} {trip.base_currency_id}."})
+        flags.append({"level": "serious", "message": f"Forecast exceeds the budget by {fmt(q(fc['value'] - budget), trip.base_currency_id)}."})
     elif budget and totals["expected"] > budget * Decimal("0.9"):
         flags.append({"level": "warning", "message": "Expected spending is above 90% of the budget."})
     if outstanding > 0:
-        flags.append({"level": "warning", "message": f"{outstanding} {trip.base_currency_id} still to be reimbursed between members."})
+        flags.append({"level": "warning", "message": f"{fmt(outstanding, trip.base_currency_id)} still to be reimbursed between members."})
     if totals["pending_count"]:
         flags.append({"level": "info", "message": f"{totals['pending_count']} confirmed booking(s) still to be paid to vendors."})
 
@@ -283,26 +299,26 @@ def insights(trip: Trip, summary: dict, members: list[dict]) -> list[dict]:
     cats = summary["categories"]
     if cats:
         top = cats[0]
-        out.append({"kind": "category", "title": f"{top['label']} is the biggest category", "detail": f"{top['share']}% of expected spending ({top['expected']} {cur})."})
+        out.append({"kind": "category", "title": f"{top['label']} is the biggest category", "detail": f"{top['share']}% of expected spending ({fmt(top['expected'], cur)})."})
     biggest = Expense.objects.filter(trip=trip).order_by("-base_amount").first()
     if biggest:
-        out.append({"kind": "expense", "title": "Largest single expense", "detail": f"{biggest.description}: {q(biggest.base_amount)} {cur} ({biggest.get_status_display().lower()})."})
+        out.append({"kind": "expense", "title": "Largest single expense", "detail": f"{biggest.description}: {fmt(q(biggest.base_amount), cur)} ({biggest.get_status_display().lower()})."})
     if summary["average_daily"] is not None and summary["recommended_daily_allowance"] is not None:
         avg, allow = summary["average_daily"], summary["recommended_daily_allowance"]
         if avg > allow:
-            out.append({"kind": "pace", "title": "Spending faster than the budget allows", "detail": f"Averaging {avg} {cur}/day; the remaining budget supports about {allow} {cur}/day."})
+            out.append({"kind": "pace", "title": "Spending faster than the budget allows", "detail": f"Averaging {fmt(avg, cur)}/day; the remaining budget supports about {fmt(allow, cur)}/day."})
         else:
-            out.append({"kind": "pace", "title": "Daily pace is within budget", "detail": f"Averaging {avg} {cur}/day against an allowance of about {allow} {cur}/day."})
+            out.append({"kind": "pace", "title": "Daily pace is within budget", "detail": f"Averaging {fmt(avg, cur)}/day against an allowance of about {fmt(allow, cur)}/day."})
     elif summary["recommended_daily_allowance"] is not None:
-        out.append({"kind": "pace", "title": "Daily allowance", "detail": f"After everything planned, about {summary['recommended_daily_allowance']} {cur}/day remains for the group."})
+        out.append({"kind": "pace", "title": "Daily allowance", "detail": f"After everything planned, about {fmt(summary['recommended_daily_allowance'], cur)}/day remains for the group."})
     if summary["planned"] > 0:
-        out.append({"kind": "planned", "title": "Planned costs not yet committed", "detail": f"{summary['planned']} {cur} is still an estimate. Confirm or remove it to sharpen the forecast."})
+        out.append({"kind": "planned", "title": "Planned costs not yet committed", "detail": f"{fmt(summary['planned'], cur)} is still an estimate. Confirm or remove it to sharpen the forecast."})
     fronted = [m for m in members if m["paid_on_behalf_of_others"] > 0]
     if fronted:
         m = max(fronted, key=lambda r: r["paid_on_behalf_of_others"])
-        out.append({"kind": "fronting", "title": f"{m['user']['name']} has fronted the most for others", "detail": f"Paid {m['paid_on_behalf_of_others']} {cur} beyond their own share. This is money owed back, not extra spending."})
+        out.append({"kind": "fronting", "title": f"{m['user']['name']} has fronted the most for others", "detail": f"Paid {fmt(m['paid_on_behalf_of_others'], cur)} beyond their own share. This is money owed back, not extra spending."})
     if summary["outstanding_reimbursements"] > 0:
-        out.append({"kind": "settle", "title": "Balances to settle", "detail": f"{summary['outstanding_reimbursements']} {cur} is still owed between members."})
+        out.append({"kind": "settle", "title": "Balances to settle", "detail": f"{fmt(summary['outstanding_reimbursements'], cur)} is still owed between members."})
     return out
 
 

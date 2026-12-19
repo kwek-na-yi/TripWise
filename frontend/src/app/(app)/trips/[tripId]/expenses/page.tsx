@@ -105,7 +105,7 @@ export default function ExpenseOverviewPage() {
             <Stat label="Actual spent" value={money(a.actual, cur)} hint="Paid to vendors" icon={<Wallet className="h-4 w-4" />} />
             <Stat label="Pending vendor payments" value={money(a.pending, cur)} hint={`${a.pending_count} confirmed, not yet paid${a.overdue_count ? ` · ${a.overdue_count} overdue` : ""}`} tone={a.overdue_count ? "warning" : "default"} icon={<CalendarClock className="h-4 w-4" />} />
             <Stat label="Outstanding reimbursements" value={money(a.outstanding_reimbursements, cur)} hint="Owed between members, not spending" icon={<HandCoins className="h-4 w-4" />} />
-            <Stat label="Daily allowance" value={a.recommended_daily_allowance ? money(a.recommended_daily_allowance, cur) : "—"} hint={a.recommended_daily_allowance ? "For the group, after everything expected" : "Needs a budget"} />
+            <Stat label="Daily allowance" value={a.recommended_daily_allowance != null ? money(a.recommended_daily_allowance, cur) : "—"} hint={a.recommended_daily_allowance == null ? "Needs a budget" : toNumber(a.recommended_daily_allowance) === 0 ? "Expected spending already uses the whole budget" : "For the group, after everything expected"} />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">

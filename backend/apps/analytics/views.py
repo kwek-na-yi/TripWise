@@ -32,7 +32,7 @@ class TripAnalyticsView(TripScopedMixin, APIView):
         timeline = services.trip_timeline(trip)
         me = next((m for m in members if m["user"]["id"] == request.user.id), None)
         balances = summary["_balances"]
-        return Response({
+        return Response(services.jsonable({
             **_public(summary),
             "daily": services.daily_series(trip, timeline),
             "members": members,
@@ -46,7 +46,7 @@ class TripAnalyticsView(TripScopedMixin, APIView):
                     ExpenseSplit.objects.filter(expense__trip=trip, user=request.user, expense__status__in=[Expense.Status.PLANNED, Expense.Status.PENDING]).aggregate(t=Sum("base_share_amount"))["t"] or ZERO
                 ),
             },
-        })
+        }))
 
 
 class OverviewView(APIView):
@@ -113,7 +113,7 @@ class OverviewView(APIView):
 
         upcoming = [r for r in trip_rows if r["trip"]["status"] == "UPCOMING"]
         active = [r for r in trip_rows if r["trip"]["status"] == "ONGOING"]
-        return Response({
+        return Response(services.jsonable({
             "home_currency": home,
             "counts": {"total": len(trips), "ongoing": len(active), "upcoming": len(upcoming), "completed": len(trip_rows) - len(active) - len(upcoming)},
             "personal": {
@@ -134,4 +134,4 @@ class OverviewView(APIView):
             ],
             "activity": [{**AuditLogSerializer(a).data, "trip": {"id": a.trip_id, "name": a.trip.name if a.trip else ""}} for a in activity],
             "invitations": InvitationPreviewSerializer(invitations, many=True).data,
-        })
+        }))
