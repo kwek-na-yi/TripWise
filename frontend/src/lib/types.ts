@@ -535,3 +535,36 @@ export interface NotificationPage {
   has_more: boolean;
   unread: number;
 }
+
+export type AICapability = "assistant" | "expenses" | "insights" | "itinerary" | "food";
+
+export interface AIStatus {
+  provider: string;
+  connected: boolean;
+  message: string;
+  services: { key: AICapability; name: string; description: string; interface: string; connected: boolean }[];
+}
+
+export interface AIMessage {
+  id: number;
+  role: "USER" | "ASSISTANT";
+  content: string;
+  status: "NOT_SENT" | "PENDING" | "COMPLETE" | "FAILED";
+  status_label: string;
+  capability: AICapability | "";
+  provider: string;
+  created_at: string;
+}
+
+export interface AIConversation {
+  id: number;
+  title: string;
+  created_at: string;
+  updated_at: string;
+  message_count: number;
+  last_message: string;
+}
+
+export interface AIConversationDetail extends AIConversation {
+  messages: AIMessage[];
+}
