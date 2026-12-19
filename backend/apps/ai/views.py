@@ -8,7 +8,6 @@ from rest_framework.views import APIView
 from apps.core.permissions import TripScopedMixin
 
 from . import registry
-from .context import trip_context
 from apps.itinerary.models import ItineraryDay
 from apps.itinerary.views import StopSerializer
 
@@ -16,7 +15,7 @@ from .gemini import AIError, AINotConfigured
 from .interfaces import AIUnavailable
 from .models import AIConversation, AIDayPlan, AIMessage
 from .serializers import AIConversationSerializer, AIDayPlanSerializer, AIMessageSerializer, AIPostSerializer
-from .services import finance, food, planning, recommendations
+from .services import assistant, finance, food, planning, recommendations
 
 
 class StatusView(TripScopedMixin, APIView):
@@ -25,10 +24,10 @@ class StatusView(TripScopedMixin, APIView):
 
 
 class ContextView(TripScopedMixin, APIView):
-    """What a connected assistant would be given: real data, computed by the backend."""
+    """Exactly what the assistant is sent about this trip: no emails, names or individual balances."""
 
     def get(self, request, trip_id):
-        return Response(trip_context(self.trip, request.user))
+        return Response(assistant.facts(self.trip))
 
 
 class ConversationListView(TripScopedMixin, APIView):

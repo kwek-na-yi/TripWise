@@ -81,8 +81,9 @@ class AIApiTests(APITestCase):
     def test_context_uses_backend_figures(self):
         self.client.post(f"/api/trips/{self.trip.id}/expenses/", {"description": "Dinner", "category": "FOOD", "status": "PAID", "amount": "1200", "currency": "TWD", "payer": self.alice.id, "split_method": "EQUAL", "splits": [{"user": self.alice.id}, {"user": self.bob.id}]}, format="json")
         ctx = self.client.get(f"{self.base}/context/").data
-        self.assertEqual(ctx["trip"]["base_currency"], "TWD")
-        self.assertEqual(sorted(ctx["trip"]["members"]), ["Alice", "Bob"])
-        self.assertEqual(ctx["requested_by"], "Alice")
-        food = next(c for c in ctx["categories"] if c["category"] == "FOOD")
-        self.assertEqual(food["actual"], "1200.00")
+        # The context shown is exactly what the assistant is sent: group aggregates, no member identities.
+        self.assertEqual(ctx["group_budget"]["actual"], "1200.00")
+        self.assertEqual(ctx["trip"]["group_size"], 2)
+        flat = str(ctx)
+        for private in ("Alice", "Bob", "@example.com"):
+            self.assertNotIn(private, flat)

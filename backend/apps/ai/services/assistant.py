@@ -35,20 +35,24 @@ def validate(data):
     return {"answer": answer, "follow_ups": follow}
 
 
-def reply(*, conversation, user, message: str) -> dict:
-    trip = conversation.trip
-    history = list(conversation.messages.exclude(content="").order_by("-id")[:9])[::-1]
-    transcript = [{"role": m.role.lower(), "text": m.content[:1200]} for m in history[:-1]]
-    facts = {
+def facts(trip) -> dict:
+    """Exactly what the assistant is told about a trip (also shown to members for transparency)."""
+    return {
         "trip": context.trip_basics(trip),
         "itinerary": context.other_days(trip, limit=31),
         "saved_places": context.places(trip, limit=40),
         "saved_restaurants": context.restaurants(trip, limit=25),
         "group_budget": context.budget_overview(trip),
     }
+
+
+def reply(*, conversation, user, message: str) -> dict:
+    trip = conversation.trip
+    history = list(conversation.messages.exclude(content="").order_by("-id")[:9])[::-1]
+    transcript = [{"role": m.role.lower(), "text": m.content[:1200]} for m in history[:-1]]
     prompt = (
         f"Conversation so far (JSON):\n{json.dumps(transcript)}\n\nNew question (user-written):\n<<<{_text(message, 2000)}>>>\n\n"
-        f"Trip data (JSON):\n{json.dumps(facts, default=str)}"
+        f"Trip data (JSON):\n{json.dumps(facts(trip), default=str)}"
     )
     # Conversations aren't cached: each question is an explicit request in context.
     return gemini.generate_json(feature=FEATURE, user=user, trip=trip, system=SYSTEM, prompt=prompt, schema=SCHEMA, validate=validate, temperature=0.5)

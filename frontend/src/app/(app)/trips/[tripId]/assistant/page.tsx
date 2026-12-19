@@ -1,7 +1,9 @@
 "use client";
 
 import { clsx } from "clsx";
-import { Bot, Braces, CalendarRange, CircleSlash, Lightbulb, MessageSquarePlus, Receipt, SendHorizontal, Trash2, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Bot, Braces, CalendarRange, CircleSlash, Lightbulb, MessageSquarePlus, SendHorizontal, Sparkles, Trash2, UtensilsCrossed } from "lucide-react";
+import Link from "next/link";
+import { AIBadge, AIErrorNotice, UsageNote } from "@/components/ai/ai-bits";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
@@ -16,25 +18,17 @@ import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
 import type { AICapability, AIConversation, AIConversationDetail, AIMessage, AIStatus } from "@/lib/types";
 
-const CAP_ICON: Record<AICapability, LucideIcon> = {
-  assistant: Bot,
-  expenses: Receipt,
-  insights: Lightbulb,
-  itinerary: CalendarRange,
-  food: UtensilsCrossed,
-};
-
 const EXAMPLES: { capability: AICapability; text: string }[] = [
-  { capability: "insights", text: "Are we on track with our budget for the rest of the trip?" },
-  { capability: "itinerary", text: "Is there a better order for tomorrow's stops?" },
-  { capability: "food", text: "Which shortlisted restaurants does the group like most?" },
-  { capability: "expenses", text: "Add the taxi from the airport, 1,150 TWD, split between all of us." },
+  { capability: "assistant", text: "What should we pack for the weather at this time of year?" },
+  { capability: "assistant", text: "Which of our days looks the most packed?" },
+  { capability: "assistant", text: "Which saved restaurants does the group like most?" },
+  { capability: "assistant", text: "Any etiquette tips we should know before we go?" },
 ];
 
 function ContextModal({ tripId, onClose }: { tripId: number; onClose: () => void }) {
   const ctx = useApi<Record<string, unknown>>(`/trips/${tripId}/ai/context`);
   return (
-    <Modal open onClose={onClose} size="lg" title="What an assistant would see" description="This snapshot is built from the trip's real data by the backend. Nothing is sent anywhere: no AI is connected.">
+    <Modal open onClose={onClose} size="lg" title="What the assistant is told" description="Exactly what TripWise shares about this trip when you ask a question. No emails, names of members or individual balances are included.">
       {ctx.loading ? (
         <LoadingState />
       ) : ctx.error ? (
@@ -60,6 +54,11 @@ export default function AssistantPage() {
   const [sending, setSending] = useState(false);
   const [deleting, setDeleting] = useState<AIConversation | null>(null);
   const [showContext, setShowContext] = useState(false);
+  const [sendError, setSendError] = useState<unknown>(null);
+  const [followUps, setFollowUps] = useState<string[]>([]);
+
+  const services = status.data?.services ?? [];
+  const connected = status.data?.connected ?? false;
 
   const openConversation = useCallback(
     async (id: number) => {
@@ -83,10 +82,12 @@ export default function AssistantPage() {
     }
   }, [convs.data, activeId, openConversation]);
 
-  async function send() {
-    const content = draft.trim();
+  async function send(text?: string) {
+    const content = (text ?? draft).trim();
     if (!content || sending) return;
     setSending(true);
+    setSendError(null);
+    setFollowUps([]);
     try {
       let convId = activeId;
       if (convId === null) {
@@ -94,8 +95,11 @@ export default function AssistantPage() {
         convId = c.id;
         setActiveId(c.id);
       }
-      const res = await api<{ message: AIMessage; reply: AIMessage | null }>(`${base}/conversations/${convId}/messages`, { body: { content, capability } });
+      const res = await api<{ message: AIMessage; reply: AIMessage | null; follow_ups?: string[]; error?: { code: string; message: string } }>(`${base}/conversations/${convId}/messages`, { body: { content, capability: connected ? "assistant" : capability } });
       setDraft("");
+      setFollowUps(res.follow_ups ?? []);
+      if (res.error) setSendError(new ApiError(503, res.error.message, res.error.code));
+      status.reload();
       setDetail((d) => (d && d.id === convId ? { ...d, messages: [...d.messages, res.message, ...(res.reply ? [res.reply] : [])] } : d));
       if (!detail || detail.id !== convId) await openConversation(convId);
       convs.reload();
@@ -106,22 +110,20 @@ export default function AssistantPage() {
     }
   }
 
-  const services = status.data?.services ?? [];
-  const connected = status.data?.connected ?? false;
 
   return (
     <div>
       <PageHeader
-        title="AI Assistant"
-        subtitle="Planned AI help for this trip"
+        title="Ask TripWise"
+        subtitle={connected ? "Travel questions about this trip, answered from your plans. Suggestions only: nothing changes without you." : "Save questions for the travel assistant"}
         actions={
           <>
             <Badge tone={connected ? "success" : "neutral"}>
-              <CircleSlash className="mr-1 inline h-3.5 w-3.5" />
-              {connected ? "Connected" : "Not connected"}
+              {connected ? <Sparkles className="mr-1 inline h-3.5 w-3.5" /> : <CircleSlash className="mr-1 inline h-3.5 w-3.5" />}
+              {connected ? "AI on" : "AI off"}
             </Badge>
             <Button variant="secondary" icon={<Braces className="h-4 w-4" />} onClick={() => setShowContext(true)}>
-              Data it would use
+              What it&apos;s told
             </Button>
           </>
         }
@@ -131,35 +133,36 @@ export default function AssistantPage() {
         <ErrorState message={status.error.message} onRetry={status.reload} />
       ) : (
         !connected && (
-          <Notice tone="warning" className="mb-5" title="No AI is connected">
-            {status.data?.message ?? "AI features are not connected yet."} When an assistant is added, it will work from the same validated trip data you see elsewhere, and anything it suggests will need your approval before it changes the trip.
+          <Notice tone="info" className="mb-5" title="AI assistance is off">
+            {status.data?.message ?? "AI features are not connected."} Your questions are saved and you can plan everything manually in the itinerary.
           </Notice>
         )
       )}
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {(status.loading ? Array.from({ length: 5 }, () => null) : services).map((s, idx) => {
-          if (!s) return <div key={idx} className="h-28 animate-pulse rounded-[var(--radius-card)] bg-navy-100" />;
-          const Icon = CAP_ICON[s.key] ?? Bot;
-          return (
-            <div key={s.key} className="rounded-[var(--radius-card)] border border-line bg-white p-4">
-              <div className="flex items-center justify-between">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy-100 text-navy-800">
-                  <Icon className="h-4 w-4" />
-                </span>
-                <span className="text-[11px] font-medium uppercase tracking-wide text-muted">{s.connected ? "Live" : "Planned"}</span>
-              </div>
-              <div className="mt-2 text-sm font-semibold text-navy-900">{s.name}</div>
-              <p className="mt-0.5 text-xs text-muted">{s.description}</p>
-            </div>
-          );
-        })}
-      </div>
+      {connected && (
+        <div className="mb-6 grid gap-3 sm:grid-cols-3">
+          {[
+            { href: `/trips/${trip.id}/itinerary?plan=`, icon: CalendarRange, title: "Plan a day", text: "Turn ideas into a timeline you can edit" },
+            { href: `/trips/${trip.id}/discover`, icon: Lightbulb, title: "Find things to do", text: "Ideas that suit your group" },
+            { href: `/trips/${trip.id}/discover`, icon: UtensilsCrossed, title: "Decide where to eat", text: "Help choosing from saved spots" },
+          ].map((q) => (
+            <Link key={q.title} href={q.href} className="group flex items-start gap-3 rounded-[var(--radius-card)] border border-line bg-white p-4 transition-[border-color,box-shadow] hover:border-navy-200 hover:shadow-[var(--shadow-card)]">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-navy-100 text-navy-800">
+                <q.icon className="h-4.5 w-4.5" />
+              </span>
+              <span>
+                <span className="block text-sm font-semibold text-navy-900 group-hover:underline">{q.title}</span>
+                <span className="block text-xs text-muted">{q.text}</span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
         <Card className="h-fit">
           <CardHeader
-            title="Your notes to the assistant"
+            title="Conversations"
             action={
               <Button
                 size="sm"
@@ -208,7 +211,7 @@ export default function AssistantPage() {
               <LoadingState />
             ) : !detail || detail.messages.length === 0 ? (
               <div>
-                <EmptyState icon={<Bot className="h-6 w-6" />} title="Write down what you'd ask" description="Your questions are saved in this conversation. No reply is generated: the assistant isn't connected yet." className="py-8" />
+                <EmptyState icon={<Bot className="h-6 w-6" />} title={connected ? "Ask anything about this trip" : "Write down what you'd ask"} description={connected ? "Answers use your saved plans. Opening hours, prices and travel times should always be checked before you go." : "Your questions are saved here. No reply is generated while AI is off."} className="py-8" />
                 <div className="mx-auto grid max-w-xl gap-2 sm:grid-cols-2">
                   {EXAMPLES.map((e) => (
                     <button
@@ -229,10 +232,15 @@ export default function AssistantPage() {
               <ol className="flex flex-col gap-4">
                 {detail.messages.map((m) => (
                   <li key={m.id} className={clsx("flex flex-col", m.role === "USER" ? "items-end" : "items-start")}>
-                    <div className={clsx("max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-sm", m.role === "USER" ? "bg-navy-800 text-white" : "bg-navy-50 text-ink")}>{m.content}</div>
+                    <div className={clsx("max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-sm leading-6", m.role === "USER" ? "bg-navy-800 text-white" : "border border-line bg-white text-ink")}>{m.content}</div>
                     <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted">
-                      {m.capability && <span>{services.find((s) => s.key === m.capability)?.name ?? m.capability}</span>}
-                      <span>· {formatTime(m.created_at)}</span>
+                      {m.role !== "USER" && <AIBadge label="AI answer" />}
+                      <span>{formatTime(m.created_at)}</span>
+                      {m.status === "FAILED" && (
+                        <span className="inline-flex items-center gap-1 text-warning">
+                          <AlertTriangle className="h-3 w-3" /> No answer
+                        </span>
+                      )}
                       {m.status === "NOT_SENT" && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-navy-100 px-2 py-0.5">
                           <CircleSlash className="h-3 w-3" /> Saved, not sent to any AI
@@ -243,6 +251,17 @@ export default function AssistantPage() {
                 ))}
               </ol>
             )}
+            {followUps.length > 0 && !sending && (
+              <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Suggested follow-up questions">
+                {followUps.map((f) => (
+                  <button key={f} type="button" onClick={() => send(f)} className="rounded-full border border-navy-200 bg-white px-3 py-1.5 text-xs font-medium text-navy-800 hover:bg-navy-50">
+                    {f}
+                  </button>
+                ))}
+              </div>
+            )}
+            {sending && connected && <p className="mt-4 text-sm text-muted">TripWise is thinking…</p>}
+            <AIErrorNotice error={sendError} className="mt-4" manualHint="Your question was saved." />
           </div>
           <form
             className="border-t border-line bg-white p-3 sm:p-4"
@@ -252,15 +271,17 @@ export default function AssistantPage() {
             }}
           >
             <div className="flex items-end gap-2">
-              <div className="w-48 shrink-0">
-                <Select aria-label="What this is about" value={capability} onChange={(e) => setCapability(e.target.value as AICapability)}>
-                  {(services.length ? services : [{ key: "assistant" as const, name: "Travel assistant" }]).map((s) => (
-                    <option key={s.key} value={s.key}>
-                      {s.name}
-                    </option>
-                  ))}
-                </Select>
-              </div>
+              {!connected && (
+                <div className="hidden w-48 shrink-0 sm:block">
+                  <Select aria-label="What this is about" value={capability} onChange={(e) => setCapability(e.target.value as AICapability)}>
+                    {(services.length ? services : [{ key: "assistant" as const, name: "Travel assistant" }]).map((s) => (
+                      <option key={s.key} value={s.key}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              )}
               <Textarea
                 aria-label="Message for the assistant"
                 value={draft}
@@ -273,13 +294,18 @@ export default function AssistantPage() {
                 }}
                 maxLength={4000}
                 rows={1}
-                placeholder="Save a question for when the assistant is connected…"
+                placeholder={connected ? "Ask about your trip…" : "Save a question…"}
                 className="min-h-[44px] flex-1 resize-none"
               />
               <Button type="submit" loading={sending} disabled={!draft.trim()} icon={<SendHorizontal className="h-4 w-4" />}>
-                Save
+                {connected ? "Ask" : "Save"}
               </Button>
             </div>
+            {connected && (
+              <div className="mt-2">
+                <UsageNote status={status.data} />
+              </div>
+            )}
           </form>
         </Card>
       </div>
