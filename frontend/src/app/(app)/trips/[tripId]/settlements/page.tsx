@@ -3,7 +3,6 @@
 import { clsx } from "clsx";
 import { ArrowRight, Banknote, Check, CheckCircle2, HandCoins, History, Lightbulb, Smartphone, X } from "lucide-react";
 import { useState } from "react";
-import { ExpenseTabs } from "@/components/expenses/expense-tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
 import { Avatar, Badge, ProgressBar, Stat } from "@/components/ui/data";
@@ -231,7 +230,6 @@ export default function SettlementsPage() {
   return (
     <div>
       <PageHeader title="Expenses" subtitle="Who owes whom, and the history of every payment back." />
-      <ExpenseTabs tripId={trip.id} />
       {balances.loading ? (
         <LoadingState />
       ) : balances.error || !b ? (

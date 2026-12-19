@@ -5,24 +5,16 @@ import { usePathname, useRouter } from "next/navigation";
 import { clsx } from "clsx";
 import {
   ArrowLeft,
-  BarChart3,
   Bell,
-  Bot,
-  CalendarRange,
   ChevronsUpDown,
   Coins,
-  HandCoins,
   LayoutDashboard,
   LogOut,
-  Map as MapIcon,
   Menu,
-  MessagesSquare,
   Plane,
   Settings,
-  Settings2,
+  Sparkles,
   User,
-  UtensilsCrossed,
-  Wallet,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -32,6 +24,7 @@ import { Avatar } from "@/components/ui/data";
 import { useAuth } from "@/lib/auth";
 import { formatDateRange } from "@/lib/format";
 import { useUnreadCount } from "@/lib/notifications";
+import { TRIP_SECTIONS, activeSection } from "@/lib/trip-nav";
 import type { Trip } from "@/lib/types";
 
 /* ------------------------------------------------------------------ */
@@ -45,25 +38,6 @@ const GLOBAL_NAV: { href: string; label: string; short: string; icon: LucideIcon
   { href: "/notifications", label: "Notifications", short: "Alerts", icon: Bell },
   { href: "/settings", label: "Settings", short: "Settings", icon: Settings },
 ];
-
-export const TRIP_NAV: { seg: string; label: string; icon: LucideIcon }[] = [
-  { seg: "", label: "Trip Overview", icon: LayoutDashboard },
-  { seg: "expenses", label: "Expenses", icon: Wallet },
-  { seg: "settlements", label: "Settlements", icon: HandCoins },
-  { seg: "itinerary", label: "Smart Itinerary", icon: CalendarRange },
-  { seg: "food", label: "Food Discovery", icon: UtensilsCrossed },
-  { seg: "map", label: "Map", icon: MapIcon },
-  { seg: "chat", label: "Group Chat", icon: MessagesSquare },
-  { seg: "analytics", label: "Analytics", icon: BarChart3 },
-  { seg: "assistant", label: "AI Assistant", icon: Bot },
-  { seg: "manage", label: "Members & settings", icon: Settings2 },
-];
-
-export function tripSegActive(pathname: string, base: string, seg: string) {
-  if (seg === "") return pathname === base;
-  if (seg === "expenses") return pathname === `${base}/expenses` || pathname.startsWith(`${base}/expenses/`);
-  return pathname === `${base}/${seg}` || pathname.startsWith(`${base}/${seg}/`);
-}
 
 /* ------------------------------------------------------------------ */
 /* Current-trip context: the trip layout tells the shell which trip is open */
@@ -189,9 +163,10 @@ function SidebarContent({ trip, pathname, unread, onNavigate }: { trip: Trip | n
               <div className="mt-0.5 truncate text-xs text-navy-300">{formatDateRange(trip.start_date, trip.end_date)}</div>
             </Link>
             <div className="flex flex-col gap-0.5">
-              {TRIP_NAV.map((item) => (
-                <NavItem key={item.seg} href={item.seg ? `${tripBase}/${item.seg}` : tripBase} label={item.label} icon={item.icon} compact active={tripSegActive(pathname, tripBase, item.seg)} onNavigate={onNavigate} />
+              {TRIP_SECTIONS.map((item) => (
+                <NavItem key={item.key} href={item.seg ? `${tripBase}/${item.seg}` : tripBase} label={item.label} icon={item.icon} active={activeSection(pathname, tripBase)?.key === item.key} onNavigate={onNavigate} />
               ))}
+              <NavItem href={`${tripBase}/assistant`} label="Ask TripWise AI" icon={Sparkles} active={pathname.startsWith(`${tripBase}/assistant`)} onNavigate={onNavigate} />
             </div>
             <Link href="/trips" onClick={onNavigate} className="mt-3 flex items-center gap-2 rounded-lg px-3 py-1.5 text-[13px] font-medium text-navy-300 hover:bg-white/[0.06] hover:text-white">
               <ArrowLeft className="h-4 w-4" /> All trips

@@ -139,7 +139,7 @@ export function ExpenseDetailModal({ trip, expense, onClose, onEdit, onChanged, 
               <div className="text-3xl font-semibold tabular text-navy-900"><Money amount={expense.amount} currency={expense.currency} rate={expenseRate(expense, trip.base_currency)} /></div>
               {foreign && (
                 <div className="text-xs text-muted tabular">
-                  <Money amount={expense.base_amount} currency={trip.base_currency} /> · rate {Number(expense.exchange_rate).toFixed(4)} ({expense.rate_source === "SAMPLE" ? "sample" : expense.rate_source.toLowerCase()}, recorded {formatDate(expense.rate_as_of ?? expense.created_at)})
+                  <Money amount={expense.base_amount} currency={trip.base_currency} convert={false} /> · rate {Number(expense.exchange_rate).toFixed(4)} ({expense.rate_source === "SAMPLE" ? "sample" : expense.rate_source.toLowerCase()}, recorded {formatDate(expense.rate_as_of ?? expense.created_at)})
                 </div>
               )}
             </div>
@@ -191,7 +191,7 @@ export function ExpenseDetailModal({ trip, expense, onClose, onEdit, onChanged, 
                   <span className="text-right tabular">
                     {s.percentage && <span className="mr-2 text-muted">{Number(s.percentage)}%</span>}
                     <span className="font-medium text-navy-900"><Money amount={s.share_amount} currency={expense.currency} rate={expenseRate(expense, trip.base_currency)} /></span>
-                    {foreign && <span className="ml-2 text-xs text-muted"><Money amount={s.base_share_amount} currency={trip.base_currency} /></span>}
+                    {foreign && <span className="ml-2 text-xs text-muted"><Money amount={s.base_share_amount} currency={trip.base_currency} convert={false} /></span>}
                   </span>
                 </li>
               ))}

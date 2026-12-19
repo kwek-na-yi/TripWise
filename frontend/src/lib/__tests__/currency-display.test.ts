@@ -1,7 +1,7 @@
 // Run with: npm run test:unit  (Node's built-in test runner; TypeScript is type-stripped natively)
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { describeConversion, formatRate } from "../currency-display.ts";
+import { describeConversion, formatRate, primaryDisplay } from "../currency-display.ts";
 import { money } from "../format.ts";
 
 const SAMPLE = { rate: "0.041745", source: "SAMPLE", as_of: "2026-01-01T00:00:00Z", is_sample: true };
@@ -84,5 +84,31 @@ describe("formatting", () => {
     assert.equal(money("15000", "JPY"), "¥15,000");
     assert.equal(money("52000.4", "KRW"), "₩52,000");
     assert.equal(money("-12.5", "SGD"), "−S$12.50");
+  });
+});
+
+describe("SGD-first display mode", () => {
+  const twd = (ref: Parameters<typeof describeConversion>[0]["referenceRate"], tx?: Parameters<typeof describeConversion>[0]["transactionRate"]) =>
+    describeConversion({ amount: "1200", currency: "TWD", home: "SGD", referenceRate: ref, transactionRate: tx });
+
+  it("shows the SGD equivalent first in home mode, using the transaction's historical rate", () => {
+    const c = twd(SAMPLE, { value: "0.04", to: "SGD", source: "PROVIDER", asOf: "2026-03-01T00:00:00Z" });
+    assert.equal(primaryDisplay("home", c), "converted");
+    assert.equal(c.converted, 48);
+    assert.equal(c.kind, "historical");
+  });
+
+  it("shows the original amount in local mode", () => {
+    assert.equal(primaryDisplay("local", twd(SAMPLE)), "original");
+  });
+
+  it("falls back to the original amount when there is no rate (never invents one)", () => {
+    assert.equal(primaryDisplay("home", twd(null)), "original");
+    assert.equal(primaryDisplay("home", twd(undefined)), "original");
+  });
+
+  it("does not convert amounts already in SGD", () => {
+    const c = describeConversion({ amount: "48", currency: "SGD", home: "SGD", referenceRate: SAMPLE });
+    assert.equal(primaryDisplay("home", c), "original");
   });
 });

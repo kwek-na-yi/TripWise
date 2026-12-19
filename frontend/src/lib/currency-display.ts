@@ -103,3 +103,15 @@ export function formatRate(rate: number, from: string, to: string) {
   const shown = rate >= 1000 ? Math.round(rate).toLocaleString("en") : Number(rate.toPrecision(4)).toLocaleString("en", { maximumSignificantDigits: 4 });
   return `1 ${from} = ${shown} ${to}`;
 }
+
+export type DisplayMode = "home" | "local";
+
+/**
+ * Which amount to show first. "local" always shows the original amount. "home" shows the
+ * home-currency (SGD) equivalent when a rate is known, and otherwise falls back to the
+ * original rather than inventing a figure.
+ */
+export function primaryDisplay(mode: DisplayMode, c: Conversion): "original" | "converted" {
+  if (mode !== "home") return "original";
+  return (c.kind === "historical" || c.kind === "reference") && c.converted !== null ? "converted" : "original";
+}

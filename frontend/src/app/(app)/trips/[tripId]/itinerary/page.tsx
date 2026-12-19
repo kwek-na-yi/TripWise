@@ -24,7 +24,9 @@ import {
   Unlock,
   UtensilsCrossed,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState, type DragEvent } from "react";
+import { DayPlanner } from "@/components/ai/day-planner";
 import { STOP_KINDS, StopFormModal } from "@/components/itinerary/stop-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, PageHeader } from "@/components/ui/card";
@@ -118,7 +120,9 @@ function StopRow({
   onEdit,
   onDelete,
   onMoveDay,
+  drag,
 }: {
+  drag?: { draggable: boolean; onDragStart: (e: DragEvent) => void; onDragOver: (e: DragEvent) => void; onDrop: (e: DragEvent) => void; onDragEnd: () => void; over: boolean };
   stop: ItineraryStop;
   index: number;
   count: number;
@@ -139,7 +143,15 @@ function StopRow({
   const start = hhmm(stop.start_time);
   const [menu, setMenu] = useState(false);
   return (
-    <li className="relative" data-testid="itinerary-stop">
+    <li
+      className={clsx("relative", drag?.over && "before:absolute before:-top-1 before:left-0 before:right-0 before:h-0.5 before:rounded before:bg-navy-500")}
+      data-testid="itinerary-stop"
+      draggable={drag?.draggable}
+      onDragStart={drag?.onDragStart}
+      onDragOver={drag?.onDragOver}
+      onDrop={drag?.onDrop}
+      onDragEnd={drag?.onDragEnd}
+    >
       {index > 0 && (
         <div className="ml-[37px] flex items-center gap-2 border-l-2 border-dashed border-line py-2 pl-6 text-xs text-muted">
           {stop.travel_minutes != null ? (
@@ -152,7 +164,7 @@ function StopRow({
           {info?.straight_line_km != null && <span title="Straight-line distance, not a route">· {info.straight_line_km} km as the crow flies</span>}
         </div>
       )}
-      <div className={clsx("flex gap-3 rounded-2xl border bg-white p-3.5 transition-shadow", critical ? "border-danger/40" : "border-line", stop.visited && "opacity-70")}>
+      <div className={clsx("flex gap-3 rounded-xl border bg-white p-3.5 transition-[box-shadow,border-color] hover:border-navy-200 hover:shadow-[var(--shadow-card)]", critical ? "border-danger/40" : "border-line", stop.visited && "opacity-70", drag?.draggable && "cursor-grab active:cursor-grabbing")}>
         <div className="flex w-12 shrink-0 flex-col items-center gap-1">
           <span className={clsx("flex h-10 w-10 items-center justify-center rounded-xl", stop.visited ? "bg-success-soft text-success" : "bg-navy-100 text-navy-700")}>
             {stop.visited ? <CheckCircle2 className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
@@ -243,7 +255,19 @@ function StopRow({
 }
 
 export default function ItineraryPage() {
+  return (
+    <Suspense>
+      <ItineraryInner />
+    </Suspense>
+  );
+}
+
+function ItineraryInner() {
   const { trip } = useTrip();
+  const params = useSearchParams();
+  const [planning, setPlanning] = useState(() => !!params.get("plan"));
+  const [dragId, setDragId] = useState<number | null>(null);
+  const [overId, setOverId] = useState<number | null>(null);
   const toast = useToast();
   const res = useApi<Itinerary>(`/trips/${trip.id}/itinerary`);
   const locations = useApi<SavedLocation[]>(`/trips/${trip.id}/locations`);
@@ -293,6 +317,15 @@ export default function ItineraryPage() {
     run(() => api<Itinerary>(`/trips/${trip.id}/itinerary/days/${day.id}/reorder`, { body: { order: ids } }));
   }
 
+  function dropOn(target: ItineraryStop) {
+    if (!day || dragId == null || dragId === target.id) return;
+    const ids = day.stops.map((s) => s.id).filter((id) => id !== dragId);
+    ids.splice(ids.indexOf(target.id), 0, dragId);
+    setDragId(null);
+    setOverId(null);
+    run(() => api<Itinerary>(`/trips/${trip.id}/itinerary/days/${day.id}/reorder`, { body: { order: ids } }), "Order updated");
+  }
+
   if (res.loading) return <LoadingState label="Loading itinerary…" />;
   if (res.error || !day) return <ErrorState message={res.error?.message} onRetry={res.reload} />;
 
@@ -302,12 +335,17 @@ export default function ItineraryPage() {
   return (
     <div>
       <PageHeader
-        title="Smart Itinerary"
-        subtitle={`${res.data!.totals.stops} stops planned · ${res.data!.totals.visited} visited`}
+        title="Itinerary"
+        subtitle={`${res.data!.totals.stops} ${res.data!.totals.stops === 1 ? "activity" : "activities"} planned across ${days.length} days`}
         actions={
-          <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>
-            Add stop
-          </Button>
+          <>
+            <Button variant="secondary" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>
+              Add activity
+            </Button>
+            <Button icon={<Sparkles className="h-4 w-4" />} onClick={() => setPlanning(true)} disabled={planning}>
+              Plan with AI
+            </Button>
+          </>
         }
       />
 
@@ -325,9 +363,9 @@ export default function ItineraryPage() {
                 setSelectedId(d.id);
                 setScheduleIssues(null);
               }}
-              className={clsx("flex min-w-[92px] shrink-0 flex-col items-start rounded-2xl border px-3.5 py-2.5 text-left transition-colors", active ? "border-navy-800 bg-navy-800 text-white" : "border-line bg-white hover:border-navy-300", !d.in_trip && "border-dashed")}
+              className={clsx("flex min-w-[96px] shrink-0 flex-col items-start rounded-xl border px-3.5 py-2.5 text-left transition-colors", active ? "border-navy-900 bg-navy-900 text-white shadow-[var(--shadow-raised)]" : "border-line bg-white hover:border-navy-300 hover:shadow-[var(--shadow-card)]", !d.in_trip && "border-dashed")}
             >
-              <span className={clsx("text-[11px] font-semibold uppercase tracking-wide", active ? "text-peach-200" : "text-muted")}>{d.in_trip ? `Day ${d.index}` : "Outside trip"}</span>
+              <span className={clsx("text-[11px] font-semibold uppercase tracking-wide", active ? "text-navy-200" : "text-muted")}>{d.in_trip ? `Day ${d.index}` : "Outside trip"}</span>
               <span className="text-sm font-semibold">{formatDate(d.date, { weekday: "short", day: "numeric", month: "short" })}</span>
               <span className={clsx("mt-0.5 flex items-center gap-1 text-xs", active ? "text-navy-100/80" : "text-muted")}>
                 {d.stops.length} stop{d.stops.length === 1 ? "" : "s"}
@@ -338,12 +376,24 @@ export default function ItineraryPage() {
         })}
       </div>
 
+      {planning && (
+        <DayPlanner
+          key={day.id}
+          trip={trip}
+          day={day}
+          dayIndex={day.index}
+          initialRequest={params.get("plan") ?? undefined}
+          onApplied={res.reload}
+          onClose={() => setPlanning(false)}
+        />
+      )}
+
       <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
         <Card>
           <CardBody>
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="font-display text-2xl font-semibold text-navy-900">{day.title || `Day ${day.index}`}</h2>
+                <h2 className="text-xl font-semibold text-navy-900">{day.title || `Day ${day.index}`}</h2>
                 <p className="text-sm text-muted">
                   {formatDate(day.date, { weekday: "long", day: "numeric", month: "long" })} · starts {day.day_start.slice(0, 5)}
                   {day.stops.length > 0 && ` · ${visited}/${day.stops.length} visited`}
@@ -390,11 +440,16 @@ export default function ItineraryPage() {
               <EmptyState
                 icon={<CalendarRange className="h-6 w-6" />}
                 title="Nothing planned yet"
-                description="Add places, meals and downtime. Times are optional and Auto-schedule can fill them in."
+                description="Tell TripWise what you'd like to do and get a suggested timeline, or add activities yourself."
                 action={
-                  <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>
-                    Add the first stop
-                  </Button>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Button icon={<Sparkles className="h-4 w-4" />} onClick={() => setPlanning(true)}>
+                      Plan this day with AI
+                    </Button>
+                    <Button variant="secondary" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>
+                      Add activity
+                    </Button>
+                  </div>
                 }
                 className="py-12"
               />
@@ -419,6 +474,27 @@ export default function ItineraryPage() {
                       setMoveTarget(String(days.find((d) => d.id !== day.id)?.id ?? ""));
                       setMoving(s);
                     }}
+                    drag={{
+                      draggable: !s.is_locked && !busy,
+                      over: overId === s.id && dragId !== s.id,
+                      onDragStart: (e) => {
+                        e.dataTransfer.effectAllowed = "move";
+                        setDragId(s.id);
+                      },
+                      onDragOver: (e) => {
+                        if (dragId == null || s.is_locked) return;
+                        e.preventDefault();
+                        setOverId(s.id);
+                      },
+                      onDrop: (e) => {
+                        e.preventDefault();
+                        dropOn(s);
+                      },
+                      onDragEnd: () => {
+                        setDragId(null);
+                        setOverId(null);
+                      },
+                    }}
                   />
                 ))}
               </ol>
@@ -427,6 +503,19 @@ export default function ItineraryPage() {
         </Card>
 
         <div className="flex flex-col gap-6">
+          {!planning && (
+            <Card className="border-navy-200 bg-gradient-to-br from-navy-50 to-white">
+              <CardBody>
+                <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-navy-900">
+                  <Sparkles className="h-4 w-4 text-navy-500" /> Plan Day {day.index} with AI
+                </div>
+                <p className="mb-3 text-[13px] leading-5 text-slate-600">Describe what you&apos;d like to do and TripWise suggests a timeline you can edit before anything is saved.</p>
+                <Button size="sm" onClick={() => setPlanning(true)}>
+                  Start planning
+                </Button>
+              </CardBody>
+            </Card>
+          )}
           <Card>
             <CardBody>
               <h3 className="mb-3 font-semibold text-navy-900">Day at a glance</h3>
@@ -464,9 +553,9 @@ export default function ItineraryPage() {
               )}
             </CardBody>
           </Card>
-          <Notice tone="info" title="How timing checks work">
-            {res.data!.notes} Auto-schedule starts at the first stop&apos;s time (or the day start) and never moves locked stops.
-          </Notice>
+          <p className="px-1 text-xs leading-5 text-muted">
+            {res.data!.notes} Drag activities to reorder them. Auto-schedule starts at the first stop&apos;s time (or the day start) and never moves locked stops.
+          </p>
         </div>
       </div>
 

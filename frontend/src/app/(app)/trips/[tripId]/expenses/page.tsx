@@ -5,7 +5,6 @@ import { useState } from "react";
 import { Plus, Receipt } from "lucide-react";
 import { CategorySplitBar, SpendComparisonChart } from "@/components/charts";
 import { ExpenseFormModal } from "@/components/expenses/expense-form";
-import { ExpenseTabs } from "@/components/expenses/expense-tabs";
 import { BudgetMeter, FinanceStrip, HealthBadge, HealthFlags } from "@/components/finance";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
@@ -45,7 +44,6 @@ export default function ExpenseOverviewPage() {
           </Button>
         }
       />
-      <ExpenseTabs tripId={trip.id} />
       {analytics.loading ? (
         <div className="flex flex-col gap-6" aria-busy="true">
           <Skeleton className="h-24 rounded-[var(--radius-card)]" />
@@ -150,7 +148,7 @@ export default function ExpenseOverviewPage() {
                               <span className="text-xs text-muted">Due {formatDate(e.payment_deadline)}</span>
                             </span>
                             <span className="relative z-10 flex shrink-0 items-center gap-2">
-                              <span className="font-semibold tabular"><Money amount={e.base_amount} currency={cur} /></span>
+                              <span className="font-semibold tabular"><Money amount={e.amount} currency={e.currency} rate={expenseRate(e, cur)} /></span>
                               <Badge tone={STATUS_META[e.effective_status].tone}>{STATUS_META[e.effective_status].label}</Badge>
                             </span>
                         </li>

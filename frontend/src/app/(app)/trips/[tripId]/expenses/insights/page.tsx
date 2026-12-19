@@ -4,7 +4,6 @@ import { clsx } from "clsx";
 import { Lightbulb, Pencil, Plus, Target, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { CategoryMeterList, MemberContributionChart } from "@/components/charts";
-import { ExpenseTabs } from "@/components/expenses/expense-tabs";
 import { HealthFlags } from "@/components/finance";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
@@ -100,7 +99,6 @@ export default function InsightsPage() {
   return (
     <div>
       <PageHeader title="Expenses" subtitle="Observations, goals and who's carrying what." />
-      <ExpenseTabs tripId={trip.id} />
       {res.loading ? (
         <LoadingState />
       ) : res.error || !a ? (

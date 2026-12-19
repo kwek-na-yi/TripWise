@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "./api";
 import { useAuth } from "./auth";
-import type { ReferenceRate } from "./currency-display";
+import type { DisplayMode, ReferenceRate } from "./currency-display";
 
 /**
  * Reference rates into the signed-in user's home currency (default SGD),
@@ -16,9 +16,13 @@ interface RatesValue {
   rates: Record<string, ReferenceRate | null | undefined>;
   request: (code: string) => void;
   invalidate: () => void;
+  /** Global display preference: home currency (SGD) first, or the original/local amount. */
+  mode: DisplayMode;
+  setMode: (mode: DisplayMode) => void;
 }
 
-const RatesContext = createContext<RatesValue>({ home: "SGD", rates: {}, request: () => {}, invalidate: () => {} });
+const MODE_KEY = "tripwise:currency-mode";
+const RatesContext = createContext<RatesValue>({ home: "SGD", rates: {}, request: () => {}, invalidate: () => {}, mode: "home", setMode: () => {} });
 
 export function RatesProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
@@ -28,6 +32,19 @@ export function RatesProvider({ children }: { children: ReactNode }) {
   const requested = useRef(new Set<string>());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const homeRef = useRef(home);
+  const [mode, setModeState] = useState<DisplayMode>("home");
+
+  // Restore the saved preference after mount (localStorage is not available during SSR).
+  useEffect(() => {
+    const saved = window.localStorage.getItem(MODE_KEY);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration of a stored preference
+    if (saved === "home" || saved === "local") setModeState(saved);
+  }, []);
+
+  const setMode = useCallback((m: DisplayMode) => {
+    setModeState(m);
+    window.localStorage.setItem(MODE_KEY, m);
+  }, []);
 
   const flush = useCallback(async () => {
     timer.current = null;
@@ -72,7 +89,7 @@ export function RatesProvider({ children }: { children: ReactNode }) {
     if (timer.current) clearTimeout(timer.current);
   }, []);
 
-  const value = useMemo(() => ({ home, rates, request, invalidate }), [home, rates, request, invalidate]);
+  const value = useMemo(() => ({ home, rates, request, invalidate, mode, setMode }), [home, rates, request, invalidate, mode, setMode]);
   return <RatesContext.Provider value={value}>{children}</RatesContext.Provider>;
 }
 
@@ -91,4 +108,9 @@ export function useReferenceRate(code: string, enabled = true): ReferenceRate | 
     if (enabled && code && code !== home) request(code);
   }, [enabled, code, home, request]);
   return enabled ? rates[code] : undefined;
+}
+
+export function useDisplayMode() {
+  const { mode, setMode, home } = useContext(RatesContext);
+  return { mode, setMode, home };
 }

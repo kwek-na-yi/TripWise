@@ -6,7 +6,6 @@ import { clsx } from "clsx";
 import { Paperclip, Plus, Receipt, Search } from "lucide-react";
 import { ExpenseDetailModal } from "@/components/expenses/expense-detail";
 import { ExpenseFormModal } from "@/components/expenses/expense-form";
-import { ExpenseTabs } from "@/components/expenses/expense-tabs";
 import { Button } from "@/components/ui/button";
 import { Card, PageHeader } from "@/components/ui/card";
 import { Avatar, Badge } from "@/components/ui/data";
@@ -117,7 +116,6 @@ function Transactions() {
           </Button>
         }
       />
-      <ExpenseTabs tripId={trip.id} />
       <div className="mb-5 flex flex-col gap-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="relative flex-1">
@@ -243,7 +241,7 @@ function Transactions() {
                       </div>
                       <div className="relative z-10 shrink-0 text-right">
                         <div className="font-semibold tabular text-navy-900"><Money amount={e.amount} currency={e.currency} rate={expenseRate(e, trip.base_currency)} /></div>
-                        <div className="text-xs tabular text-muted">{share ? <>Your share <Money amount={share.share_amount} currency={e.currency} rate={expenseRate(e, trip.base_currency)} /></> : e.currency !== trip.base_currency ? <Money amount={e.base_amount} currency={trip.base_currency} /> : "Not involved"}</div>
+                        <div className="text-xs tabular text-muted">{share ? <>Your share <Money amount={share.share_amount} currency={e.currency} rate={expenseRate(e, trip.base_currency)} /></> : "Not involved"}</div>
                       </div>
                     </div>
                   );

@@ -171,6 +171,10 @@ export interface Expense {
   rate_source: string;
   rate_as_of: string | null;
   base_amount: Money;
+  home_currency: string;
+  home_rate: string | null;
+  home_rate_source: string;
+  home_rate_as_of: string | null;
   expense_date: string;
   payment_deadline: string | null;
   payment_method: PaymentMethod;
@@ -544,6 +548,67 @@ export interface AIStatus {
   connected: boolean;
   message: string;
   services: { key: AICapability; name: string; description: string; interface: string; connected: boolean }[];
+  usage: { used_today: number; daily_limit: number; remaining_today: number; model: string } | null;
+}
+
+export type PlanItemKind = "ACTIVITY" | "MEAL" | "TRANSPORT" | "REST" | "STAY";
+
+export interface PlanItem {
+  ref: string;
+  source: "ai" | "user" | "existing";
+  start_time: string | null;
+  end_time: string | null;
+  duration_minutes: number;
+  title: string;
+  kind: PlanItemKind;
+  place_name: string;
+  place_id: number | null;
+  existing_stop_id: number | null;
+  reason: string;
+  notes: string;
+  warnings: string[];
+  computed: string[];
+  distance_km: number | null;
+  accepted: boolean;
+}
+
+export interface AIDayPlan {
+  id: number;
+  day: number;
+  date: string;
+  request: string;
+  preferences: { start_time: string; end_time: string; pace: "relaxed" | "balanced" | "packed"; budget: "budget" | "moderate" | "splurge"; include_meals: boolean };
+  status: "DRAFT" | "APPLIED" | "DISCARDED";
+  title: string;
+  summary: string;
+  rationale: string;
+  items: PlanItem[];
+  version: number;
+  model: string;
+  can_undo: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ActivityIdea {
+  title: string;
+  category: LocationCategory;
+  area: string;
+  why: string;
+  best_time: string;
+  duration_minutes: number | null;
+  pairs_with: string;
+  check: string;
+}
+export interface FoodIdeas {
+  intro: string;
+  picks: { restaurant_id: number; name: string; why: string; fits_when: string }[];
+  ideas: { dish: string; why: string; where_to_look: string }[];
+}
+export interface BudgetExplanation {
+  headline: string;
+  points: string[];
+  tips: string[];
 }
 
 export interface AIMessage {
