@@ -55,15 +55,16 @@ export function FormError({ message }: { message?: string | null }) {
   );
 }
 
-export function SegmentedControl<T extends string>({ value, onChange, options, className }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; className?: string }) {
+/** Single-choice picker (radio semantics; there are no tab panels). */
+export function SegmentedControl<T extends string>({ value, onChange, options, className, "aria-label": ariaLabel }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; className?: string; "aria-label"?: string }) {
   return (
-    <div className={clsx("inline-flex rounded-full bg-cream-200 p-1", className)} role="tablist">
+    <div className={clsx("inline-flex rounded-full bg-cream-200 p-1", className)} role="radiogroup" aria-label={ariaLabel}>
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
-          role="tab"
-          aria-selected={value === o.value}
+          role="radio"
+          aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={clsx(
             "rounded-full px-3.5 py-1.5 text-sm font-medium transition",

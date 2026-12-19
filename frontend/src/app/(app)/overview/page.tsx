@@ -103,7 +103,7 @@ export default function OverviewPage() {
             <EmptyState
               icon={<Compass className="h-7 w-7" />}
               title="Plan your first trip"
-              description="Create a trip and invite friends, or join one with a 6-character code someone shared with you."
+              description="Create a trip and invite friends, or join one with an 8-character code someone shared with you."
               action={
                 <div className="flex flex-wrap justify-center gap-2">
                   <Button icon={<Plus className="h-4 w-4" />} onClick={() => setCreating(true)}>

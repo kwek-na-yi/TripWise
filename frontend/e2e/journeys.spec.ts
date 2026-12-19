@@ -1,0 +1,165 @@
+import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { isoDate, login, register, startExpense, uniqueEmail } from "./helpers";
+
+/**
+ * The 12 core journeys, run in order against one fresh trip:
+ * register, login, create trip, invite, join, add expense, split, record
+ * reimbursement, confirm reimbursement, itinerary stops, save restaurant,
+ * view analytics.
+ */
+test.describe.serial("TripWise core journeys", () => {
+  const alex = { name: "Alex E2E", email: uniqueEmail("alex") };
+  const bea = { name: "Bea E2E", email: uniqueEmail("bea") };
+  let ctxA: BrowserContext;
+  let ctxB: BrowserContext;
+  let a: Page;
+  let b: Page;
+  let tripId = "";
+  let inviteCode = "";
+
+  test.beforeAll(async ({ browser }: { browser: Browser }) => {
+    ctxA = await browser.newContext();
+    ctxB = await browser.newContext();
+    a = await ctxA.newPage();
+    b = await ctxB.newPage();
+  });
+
+  test.afterAll(async () => {
+    await ctxA?.close();
+    await ctxB?.close();
+  });
+
+  test("1. register", async () => {
+    await register(a, alex.name, alex.email);
+    await expect(a.getByRole("heading", { name: /Welcome back, Alex/ })).toBeVisible();
+  });
+
+  test("2. login", async () => {
+    await ctxA.clearCookies();
+    await a.goto("/overview");
+    await expect(a).toHaveURL(/\/login/);
+    await login(a, alex.email);
+    await expect(a.getByRole("heading", { name: /Welcome back, Alex/ })).toBeVisible();
+  });
+
+  test("3. create trip", async () => {
+    await a.getByRole("button", { name: "New trip" }).first().click();
+    const dialog = a.getByRole("dialog");
+    await dialog.locator("#trip-name").fill("E2E Seoul Weekend");
+    await dialog.locator("#trip-destination").fill("Seoul, South Korea");
+    await dialog.locator("#trip-start").fill(isoDate(0));
+    await dialog.locator("#trip-end").fill(isoDate(3));
+    // Keep everything in one currency so the amounts below are exact.
+    await dialog.locator("#trip-base").selectOption("SGD");
+    await dialog.locator("#trip-dest-cur").selectOption("SGD");
+    await dialog.locator("#trip-budget").fill("2000");
+    await dialog.getByRole("button", { name: "Create trip" }).click();
+    await expect(a).toHaveURL(/\/trips\/\d+$/);
+    tripId = a.url().match(/\/trips\/(\d+)/)![1];
+    await expect(a.getByText("E2E Seoul Weekend").first()).toBeVisible();
+  });
+
+  test("4. invite with a code", async () => {
+    await a.goto(`/trips/${tripId}/manage`);
+    await a.getByRole("button", { name: "Generate code" }).click();
+    const code = a.getByTestId("invite-code");
+    await expect(code).toHaveText(/^[A-Z0-9]{8}$/);
+    inviteCode = (await code.textContent())!.trim();
+  });
+
+  test("5. join with the code", async () => {
+    await register(b, bea.name, bea.email);
+    await b.getByRole("button", { name: "Join with code" }).first().click();
+    const dialog = b.getByRole("dialog");
+    await dialog.locator("#join-code").fill(inviteCode);
+    await dialog.getByRole("button", { name: "Join trip" }).click();
+    await expect(b).toHaveURL(new RegExp(`/trips/${tripId}$`));
+    await expect(b.getByText("E2E Seoul Weekend").first()).toBeVisible();
+  });
+
+  test("6. add an expense (equal split)", async () => {
+    const dialog = await startExpense(a, tripId, "Korean BBQ dinner", "120");
+    await dialog.getByRole("button", { name: "Review" }).click();
+    await expect(dialog.getByText("Check the details. Nothing is saved until you confirm.")).toBeVisible();
+    await dialog.getByRole("button", { name: "Confirm & save" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(a.getByText("Korean BBQ dinner").first()).toBeVisible();
+  });
+
+  test("7. split by fixed amounts (validated)", async () => {
+    const dialog = await startExpense(a, tripId, "Museum tickets", "100");
+    await dialog.getByRole("radio", { name: "Fixed", exact: true }).click();
+    await dialog.getByLabel(`Amount for ${alex.name}`).fill("30");
+    await dialog.getByLabel(`Amount for ${bea.name}`).fill("60");
+    await dialog.getByRole("button", { name: "Review" }).click();
+    // 30 + 60 ≠ 100: blocked before anything is saved
+    await expect(dialog.getByRole("button", { name: "Confirm & save" })).toBeHidden();
+    await dialog.getByLabel(`Amount for ${bea.name}`).fill("70");
+    await dialog.getByRole("button", { name: "Review" }).click();
+    await dialog.getByRole("button", { name: "Confirm & save" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(a.getByText("Museum tickets").first()).toBeVisible();
+  });
+
+  test("8. member records a reimbursement", async () => {
+    await b.goto(`/trips/${tripId}/settlements`);
+    // Bea owes 60 (half of 120) + 70 = 130
+    await expect(b.getByText(/130\.00/).first()).toBeVisible();
+    await b.getByRole("button", { name: "Pay back" }).first().click();
+    const dialog = b.getByRole("dialog");
+    await dialog.locator("#pay-amount").fill("50");
+    await dialog.getByRole("button", { name: "Submit payment" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(b.getByText(/awaiting confirmation/i).first()).toBeVisible();
+  });
+
+  test("9. recipient confirms the reimbursement", async () => {
+    await a.goto(`/trips/${tripId}/settlements`);
+    await expect(a.getByText(/says they paid you S\$50\.00/)).toBeVisible();
+    await a.getByRole("button", { name: "Confirm receipt" }).click();
+    await expect(a.getByRole("heading", { name: "Needs your confirmation" })).toBeHidden();
+    await expect(a.getByText("Confirmed", { exact: true }).first()).toBeVisible();
+    await expect(a.getByText("Partially paid", { exact: true }).first()).toBeVisible();
+    // 130 − 50 = 80 still outstanding
+    await expect(a.getByText(/80\.00/).first()).toBeVisible();
+  });
+
+  test("10. build an itinerary day", async () => {
+    await a.goto(`/trips/${tripId}/itinerary`);
+    for (const [title, time] of [
+      ["Gyeongbokgung Palace", "09:30"],
+      ["Gwangjang Market lunch", "12:30"],
+    ]) {
+      await a.getByRole("button", { name: "Add stop" }).first().click();
+      const dialog = a.getByRole("dialog");
+      await dialog.locator("#stop-title").fill(title);
+      await dialog.locator("#stop-start").fill(time);
+      await dialog.getByRole("button", { name: "Add stop" }).click();
+      await expect(dialog).toBeHidden();
+      await expect(a.getByText(title).first()).toBeVisible();
+    }
+    // Travel time was never entered, so the engine must say so rather than guess.
+    await expect(a.getByText(/travel time/i).first()).toBeVisible();
+  });
+
+  test("11. save a restaurant", async () => {
+    await a.goto(`/trips/${tripId}/food`);
+    await a.getByRole("button", { name: "Save a place" }).first().click();
+    const dialog = a.getByRole("dialog");
+    await dialog.locator("#f-name").fill("Myeongdong Kyoja");
+    await dialog.locator("#f-cuisine").fill("Kalguksu");
+    await dialog.getByRole("button", { name: "Save place" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(a.getByText("Myeongdong Kyoja").first()).toBeVisible();
+    await a.getByRole("button", { name: "Vote for Myeongdong Kyoja" }).first().click();
+    await expect(a.getByRole("button", { name: "Vote for Myeongdong Kyoja" }).first()).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("12. view analytics", async () => {
+    await a.goto(`/trips/${tripId}/analytics`);
+    await expect(a.getByRole("heading", { name: "Analytics", exact: true })).toBeVisible();
+    await expect(a.getByText("No spending to analyse yet")).toBeHidden();
+    // 120 + 100 spent; the 50 reimbursement is not expenditure
+    await expect(a.getByText(/220(\.00)?/).first()).toBeVisible();
+  });
+});
