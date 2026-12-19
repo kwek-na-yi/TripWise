@@ -51,6 +51,8 @@ class EngineTests(SimpleTestCase):
         times, issues = engine.auto_schedule([S(1, dur=240), S(2, start=10 * 60, locked=True, travel=0)], 9 * 60)
         self.assertEqual(times[2], 600)
         self.assertEqual(issues[0].code, "locked_conflict")
+        times, _ = engine.auto_schedule([S(1, start=8 * 60 + 30, dur=45), S(2, travel=15)], 9 * 60)
+        self.assertEqual(times, {1: 510, 2: 570})
 
 
 class ItineraryApiTests(APITestCase):

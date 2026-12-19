@@ -392,3 +392,56 @@ export interface Overview {
   activity: (ActivityEntry & { trip: { id: number; name: string } })[];
   invitations: InvitationPreview[];
 }
+
+export type StopKind = "ACTIVITY" | "MEAL" | "TRANSPORT" | "REST" | "STAY";
+
+export interface ItineraryStop {
+  id: number;
+  day: number;
+  position: number;
+  title: string;
+  kind: StopKind;
+  location: LocationRef | null;
+  start_time: string | null;
+  duration_minutes: number;
+  travel_minutes: number | null;
+  travel_mode: string;
+  is_locked: boolean;
+  visited: boolean;
+  notes: string;
+  updated_by: UserSummary | null;
+  updated_at: string;
+}
+
+export interface ItineraryIssue {
+  level: "critical" | "warning" | "info";
+  code: string;
+  message: string;
+  stop_ids: number[];
+}
+
+export interface ItineraryDay {
+  id: number;
+  date: string;
+  title: string;
+  notes: string;
+  day_start: string;
+  index: number;
+  in_trip: boolean;
+  stops: ItineraryStop[];
+  analysis: {
+    stops: Record<string, { end: number | null; straight_line_km: number | null; travel_known: boolean }>;
+    issues: ItineraryIssue[];
+    clusters: number[][];
+    free_time: { after_stop: number; from: string; to: string; minutes: number }[];
+    scheduled_minutes: number;
+    packed: boolean;
+  };
+}
+
+export interface Itinerary {
+  days: ItineraryDay[];
+  totals: { stops: number; visited: number; issues: number };
+  notes: string;
+  schedule_issues?: ItineraryIssue[];
+}

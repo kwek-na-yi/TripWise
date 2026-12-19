@@ -1,0 +1,543 @@
+"use client";
+
+import { clsx } from "clsx";
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  BedDouble,
+  CalendarRange,
+  CheckCircle2,
+  Clock,
+  Coffee,
+  Footprints,
+  Info,
+  Lock,
+  MapPin,
+  MoreHorizontal,
+  OctagonAlert,
+  Pencil,
+  Plus,
+  Sparkles,
+  Train,
+  Trash2,
+  Unlock,
+  UtensilsCrossed,
+} from "lucide-react";
+import { useMemo, useState } from "react";
+import { STOP_KINDS, StopFormModal } from "@/components/itinerary/stop-form";
+import { Button } from "@/components/ui/button";
+import { Card, CardBody, PageHeader } from "@/components/ui/card";
+import { Badge } from "@/components/ui/data";
+import { ConfirmDialog, Modal } from "@/components/ui/dialog";
+import { EmptyState, ErrorState, LoadingState, Notice } from "@/components/ui/feedback";
+import { Field, Input, Select } from "@/components/ui/form";
+import { useToast } from "@/components/ui/toast";
+import { api, ApiError } from "@/lib/api";
+import { formatDate, minutesToLabel } from "@/lib/format";
+import { useApi } from "@/lib/hooks";
+import { useTrip } from "@/lib/trip-context";
+import type { Itinerary, ItineraryDay, ItineraryIssue, ItineraryStop, SavedLocation, StopKind } from "@/lib/types";
+
+const KIND_ICON: Record<StopKind, typeof MapPin> = { ACTIVITY: MapPin, MEAL: UtensilsCrossed, TRANSPORT: Train, REST: Coffee, STAY: BedDouble };
+
+const ISSUE_META: Record<ItineraryIssue["level"], { icon: typeof Info; cls: string; label: string }> = {
+  critical: { icon: OctagonAlert, cls: "text-danger", label: "Conflict" },
+  warning: { icon: AlertTriangle, cls: "text-warning", label: "Heads up" },
+  info: { icon: Info, cls: "text-navy-600", label: "Note" },
+};
+
+function hhmm(t: string | null) {
+  return t ? t.slice(0, 5) : null;
+}
+
+function minToHHMM(m: number) {
+  return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+}
+
+function DaySettingsModal({ tripId, day, onClose, onSaved }: { tripId: number; day: ItineraryDay; onClose: () => void; onSaved: () => void }) {
+  const toast = useToast();
+  const [title, setTitle] = useState(day.title);
+  const [start, setStart] = useState(day.day_start.slice(0, 5));
+  const [busy, setBusy] = useState(false);
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      size="sm"
+      title={`Day ${day.index} settings`}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            loading={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await api(`/trips/${tripId}/itinerary/days/${day.id}`, { method: "PATCH", body: { title, day_start: start || "09:00" } });
+                toast("Day updated");
+                onSaved();
+                onClose();
+              } catch (err) {
+                toast(err instanceof ApiError ? err.message : "Could not save", "error");
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Save
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <Field label="Theme or title" htmlFor="day-title">
+          <Input id="day-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="e.g. Old Taipei & temples" />
+        </Field>
+        <Field label="Day starts at" htmlFor="day-start" hint="Auto-schedule starts from this time.">
+          <Input id="day-start" type="time" value={start} onChange={(e) => setStart(e.target.value)} />
+        </Field>
+      </div>
+    </Modal>
+  );
+}
+
+function StopRow({
+  stop,
+  index,
+  count,
+  day,
+  issues,
+  lockedUp,
+  lockedDown,
+  busy,
+  onMove,
+  onToggle,
+  onEdit,
+  onDelete,
+  onMoveDay,
+}: {
+  stop: ItineraryStop;
+  index: number;
+  count: number;
+  day: ItineraryDay;
+  lockedUp: boolean;
+  lockedDown: boolean;
+  issues: ItineraryIssue[];
+  busy: boolean;
+  onMove: (dir: -1 | 1) => void;
+  onToggle: (field: "visited" | "is_locked") => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  onMoveDay: () => void;
+}) {
+  const Icon = KIND_ICON[stop.kind];
+  const info = day.analysis.stops[String(stop.id)];
+  const critical = issues.some((i) => i.level === "critical");
+  const start = hhmm(stop.start_time);
+  const [menu, setMenu] = useState(false);
+  return (
+    <li className="relative" data-testid="itinerary-stop">
+      {index > 0 && (
+        <div className="ml-[37px] flex items-center gap-2 border-l-2 border-dashed border-line py-2 pl-6 text-xs text-muted">
+          {stop.travel_minutes != null ? (
+            <span className="inline-flex items-center gap-1">
+              <Footprints className="h-3 w-3" /> {minutesToLabel(stop.travel_minutes)} travel{stop.travel_mode && ` · ${stop.travel_mode}`}
+            </span>
+          ) : (
+            <span className="italic">Travel time not set</span>
+          )}
+          {info?.straight_line_km != null && <span title="Straight-line distance, not a route">· {info.straight_line_km} km as the crow flies</span>}
+        </div>
+      )}
+      <div className={clsx("flex gap-3 rounded-2xl border bg-white p-3.5 transition-shadow", critical ? "border-danger/40" : "border-line", stop.visited && "opacity-70")}>
+        <div className="flex w-12 shrink-0 flex-col items-center gap-1">
+          <span className={clsx("flex h-10 w-10 items-center justify-center rounded-xl", stop.visited ? "bg-success-soft text-success" : "bg-cream-200 text-navy-700")}>
+            {stop.visited ? <CheckCircle2 className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
+          </span>
+          <span className="text-xs font-semibold tabular text-navy-900">{start ?? "—"}</span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={clsx("font-semibold text-navy-900", stop.visited && "line-through decoration-1")}>{stop.title}</span>
+            {stop.is_locked && (
+              <Badge tone="navy">
+                <Lock className="mr-1 h-3 w-3" /> Locked
+              </Badge>
+            )}
+            {stop.visited && <Badge tone="success">Visited</Badge>}
+          </div>
+          <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted">
+            <span className="inline-flex items-center gap-1">
+              <Clock className="h-3 w-3" />
+              {start && info?.end != null ? `${start}–${minToHHMM(info.end)}` : minutesToLabel(stop.duration_minutes)}
+            </span>
+            <span>{STOP_KINDS.find((k) => k.value === stop.kind)?.label}</span>
+            {stop.location && (
+              <span className="inline-flex items-center gap-1 truncate">
+                <MapPin className="h-3 w-3" /> {stop.location.address || stop.location.name}
+              </span>
+            )}
+          </div>
+          {stop.notes && <p className="mt-1.5 whitespace-pre-line text-sm text-ink">{stop.notes}</p>}
+          {issues.map((i, k) => {
+            const m = ISSUE_META[i.level];
+            const IIcon = m.icon;
+            return (
+              <p key={k} className={clsx("mt-1.5 flex items-start gap-1.5 text-xs", m.cls)}>
+                <IIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {i.message}
+              </p>
+            );
+          })}
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <div className="flex">
+            <button type="button" aria-label={`Move ${stop.title} up`} disabled={busy || index === 0 || lockedUp} title={lockedUp ? "Locked stops stay in place" : undefined} onClick={() => onMove(-1)} className="rounded-lg p-1.5 text-muted hover:bg-cream-200 hover:text-navy-800 disabled:opacity-30">
+              <ArrowUp className="h-4 w-4" />
+            </button>
+            <button type="button" aria-label={`Move ${stop.title} down`} disabled={busy || index === count - 1 || lockedDown} title={lockedDown ? "Locked stops stay in place" : undefined} onClick={() => onMove(1)} className="rounded-lg p-1.5 text-muted hover:bg-cream-200 hover:text-navy-800 disabled:opacity-30">
+              <ArrowDown className="h-4 w-4" />
+            </button>
+            <div className="relative">
+              <button type="button" aria-label={`More actions for ${stop.title}`} aria-expanded={menu} onClick={() => setMenu((m) => !m)} className="rounded-lg p-1.5 text-muted hover:bg-cream-200 hover:text-navy-800">
+                <MoreHorizontal className="h-4 w-4" />
+              </button>
+              {menu && (
+                <>
+                  <button type="button" aria-label="Close menu" className="fixed inset-0 z-10 cursor-default" onClick={() => setMenu(false)} />
+                  <div className="absolute right-0 z-20 mt-1 w-48 overflow-hidden rounded-xl border border-line bg-white py-1 text-sm shadow-[var(--shadow-pop)]" role="menu">
+                    {[
+                      { label: "Edit", icon: Pencil, fn: onEdit },
+                      { label: stop.is_locked ? "Unlock" : "Lock time & position", icon: stop.is_locked ? Unlock : Lock, fn: () => onToggle("is_locked") },
+                      { label: "Move to another day", icon: CalendarRange, fn: onMoveDay },
+                      { label: "Delete", icon: Trash2, fn: onDelete, danger: true },
+                    ].map((a) => (
+                      <button
+                        key={a.label}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setMenu(false);
+                          a.fn();
+                        }}
+                        className={clsx("flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-cream-100", a.danger && "text-danger")}
+                      >
+                        <a.icon className="h-4 w-4" /> {a.label}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+          <label className="mt-auto inline-flex cursor-pointer items-center gap-1.5 text-xs text-muted">
+            <input type="checkbox" className="h-4 w-4 accent-[var(--color-success)]" checked={stop.visited} disabled={busy} onChange={() => onToggle("visited")} />
+            Visited
+          </label>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+export default function ItineraryPage() {
+  const { trip } = useTrip();
+  const toast = useToast();
+  const res = useApi<Itinerary>(`/trips/${trip.id}/itinerary`);
+  const locations = useApi<SavedLocation[]>(`/trips/${trip.id}/locations`);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<ItineraryStop | null>(null);
+  const [deleting, setDeleting] = useState<ItineraryStop | null>(null);
+  const [moving, setMoving] = useState<ItineraryStop | null>(null);
+  const [moveTarget, setMoveTarget] = useState("");
+  const [daySettings, setDaySettings] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [scheduleIssues, setScheduleIssues] = useState<ItineraryIssue[] | null>(null);
+
+  const days = useMemo(() => res.data?.days ?? [], [res.data]);
+  const today = new Date().toISOString().slice(0, 10);
+  const day = days.find((d) => d.id === selectedId) ?? days.find((d) => d.date === today) ?? days[0];
+
+  const issuesByStop = useMemo(() => {
+    const map = new Map<number, ItineraryIssue[]>();
+    for (const i of day?.analysis.issues ?? []) {
+      if (i.code === "packed" || i.code === "outside_trip") continue;
+      const target = i.code === "split_cluster" ? i.stop_ids[0] : i.stop_ids[i.stop_ids.length - 1];
+      map.set(target, [...(map.get(target) ?? []), i]);
+    }
+    return map;
+  }, [day]);
+
+  async function run(fn: () => Promise<Itinerary | unknown>, ok?: string) {
+    setBusy(true);
+    try {
+      const data = await fn();
+      if (data && typeof data === "object" && "days" in (data as Itinerary)) res.setData(data as Itinerary);
+      else await res.reload();
+      if (ok) toast(ok);
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : "Something went wrong", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function moveWithin(stop: ItineraryStop, dir: -1 | 1) {
+    if (!day) return;
+    const ids = day.stops.map((s) => s.id);
+    const i = ids.indexOf(stop.id);
+    [ids[i], ids[i + dir]] = [ids[i + dir], ids[i]];
+    run(() => api<Itinerary>(`/trips/${trip.id}/itinerary/days/${day.id}/reorder`, { body: { order: ids } }));
+  }
+
+  if (res.loading) return <LoadingState label="Loading itinerary…" />;
+  if (res.error || !day) return <ErrorState message={res.error?.message} onRetry={res.reload} />;
+
+  const dayLevel = day.analysis.issues.filter((i) => i.code === "packed" || i.code === "outside_trip");
+  const visited = day.stops.filter((s) => s.visited).length;
+
+  return (
+    <div>
+      <PageHeader
+        title="Smart Itinerary"
+        subtitle={`${res.data!.totals.stops} stops planned · ${res.data!.totals.visited} visited`}
+        actions={
+          <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>
+            Add stop
+          </Button>
+        }
+      />
+
+      <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none sm:mx-0 sm:px-0" role="tablist" aria-label="Trip days">
+        {days.map((d) => {
+          const crit = d.analysis.issues.some((i) => i.level === "critical");
+          const active = d.id === day.id;
+          return (
+            <button
+              key={d.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setSelectedId(d.id);
+                setScheduleIssues(null);
+              }}
+              className={clsx("flex min-w-[92px] shrink-0 flex-col items-start rounded-2xl border px-3.5 py-2.5 text-left transition-colors", active ? "border-navy-800 bg-navy-800 text-white" : "border-line bg-white hover:border-navy-300", !d.in_trip && "border-dashed")}
+            >
+              <span className={clsx("text-[11px] font-semibold uppercase tracking-wide", active ? "text-peach-200" : "text-muted")}>{d.in_trip ? `Day ${d.index}` : "Outside trip"}</span>
+              <span className="text-sm font-semibold">{formatDate(d.date, { weekday: "short", day: "numeric", month: "short" })}</span>
+              <span className={clsx("mt-0.5 flex items-center gap-1 text-xs", active ? "text-cream-100/80" : "text-muted")}>
+                {d.stops.length} stop{d.stops.length === 1 ? "" : "s"}
+                {crit && <OctagonAlert className={clsx("h-3.5 w-3.5", active ? "text-peach-300" : "text-danger")} aria-label="Has conflicts" />}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
+        <Card>
+          <CardBody>
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="font-display text-2xl font-semibold text-navy-900">{day.title || `Day ${day.index}`}</h2>
+                <p className="text-sm text-muted">
+                  {formatDate(day.date, { weekday: "long", day: "numeric", month: "long" })} · starts {day.day_start.slice(0, 5)}
+                  {day.stops.length > 0 && ` · ${visited}/${day.stops.length} visited`}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="ghost" size="sm" onClick={() => setDaySettings(true)}>
+                  Day settings
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<Sparkles className="h-4 w-4" />}
+                  disabled={busy || day.stops.length === 0}
+                  onClick={() =>
+                    run(async () => {
+                      const data = await api<Itinerary>(`/trips/${trip.id}/itinerary/days/${day.id}/auto-schedule`, { method: "POST" });
+                      setScheduleIssues(data.schedule_issues ?? []);
+                      if (!(data.schedule_issues ?? []).some((i) => i.level === "critical")) toast("Times filled in");
+                      return data;
+                    })
+                  }
+                >
+                  Auto-schedule
+                </Button>
+              </div>
+            </div>
+
+            {dayLevel.map((i, k) => (
+              <Notice key={k} tone={i.level === "critical" ? "danger" : "warning"} className="mb-4">
+                {i.message}
+              </Notice>
+            ))}
+            {scheduleIssues && scheduleIssues.some((i) => i.level === "critical") && (
+              <Notice tone="danger" title="Auto-schedule couldn't fit everything" className="mb-4">
+                {scheduleIssues
+                  .filter((i) => i.level === "critical")
+                  .map((i) => i.message)
+                  .join(" ")}
+              </Notice>
+            )}
+
+            {day.stops.length === 0 ? (
+              <EmptyState
+                icon={<CalendarRange className="h-6 w-6" />}
+                title="Nothing planned yet"
+                description="Add places, meals and downtime. Times are optional and Auto-schedule can fill them in."
+                action={
+                  <Button icon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>
+                    Add the first stop
+                  </Button>
+                }
+                className="py-12"
+              />
+            ) : (
+              <ol>
+                {day.stops.map((s, i) => (
+                  <StopRow
+                    key={s.id}
+                    stop={s}
+                    index={i}
+                    count={day.stops.length}
+                    day={day}
+                    issues={issuesByStop.get(s.id) ?? []}
+                    lockedUp={s.is_locked || !!day.stops[i - 1]?.is_locked}
+                    lockedDown={s.is_locked || !!day.stops[i + 1]?.is_locked}
+                    busy={busy}
+                    onMove={(dir) => moveWithin(s, dir)}
+                    onToggle={(field) => run(() => api(`/trips/${trip.id}/itinerary/stops/${s.id}`, { method: "PATCH", body: { [field]: !s[field] } }))}
+                    onEdit={() => setEditing(s)}
+                    onDelete={() => setDeleting(s)}
+                    onMoveDay={() => {
+                      setMoveTarget(String(days.find((d) => d.id !== day.id)?.id ?? ""));
+                      setMoving(s);
+                    }}
+                  />
+                ))}
+              </ol>
+            )}
+          </CardBody>
+        </Card>
+
+        <div className="flex flex-col gap-6">
+          <Card>
+            <CardBody>
+              <h3 className="mb-3 font-semibold text-navy-900">Day at a glance</h3>
+              <dl className="grid grid-cols-2 gap-3 text-sm">
+                <div>
+                  <dt className="text-muted">Planned time</dt>
+                  <dd className="font-semibold">{minutesToLabel(day.analysis.scheduled_minutes)}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted">Pace</dt>
+                  <dd className="font-semibold">{day.analysis.packed ? "Packed" : day.stops.length ? "Comfortable" : "—"}</dd>
+                </div>
+              </dl>
+              {day.analysis.free_time.length > 0 && (
+                <div className="mt-4">
+                  <div className="text-sm font-medium text-navy-900">Free time</div>
+                  <ul className="mt-1 text-sm text-muted">
+                    {day.analysis.free_time.map((f, i) => (
+                      <li key={i}>
+                        {f.from}–{f.to} ({minutesToLabel(f.minutes)})
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {day.analysis.clusters.length > 0 && (
+                <div className="mt-4">
+                  <div className="text-sm font-medium text-navy-900">Close together</div>
+                  <ul className="mt-1 text-sm text-muted">
+                    {day.analysis.clusters.map((c, i) => (
+                      <li key={i}>{c.map((id) => day.stops.find((s) => s.id === id)?.title).join(" · ")}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </CardBody>
+          </Card>
+          <Notice tone="info" title="How timing checks work">
+            {res.data!.notes} Auto-schedule starts at the first stop&apos;s time (or the day start) and never moves locked stops.
+          </Notice>
+        </div>
+      </div>
+
+      {(adding || editing) && (
+        <StopFormModal
+          tripId={trip.id}
+          days={days}
+          dayId={day.id}
+          stop={editing ?? undefined}
+          locations={locations.data ?? []}
+          onClose={() => {
+            setAdding(false);
+            setEditing(null);
+          }}
+          onSaved={() => {
+            toast(editing ? "Stop updated" : "Stop added");
+            res.reload();
+          }}
+        />
+      )}
+      {daySettings && <DaySettingsModal tripId={trip.id} day={day} onClose={() => setDaySettings(false)} onSaved={res.reload} />}
+      {moving && (
+        <Modal
+          open
+          size="sm"
+          onClose={() => setMoving(null)}
+          title={`Move “${moving.title}”`}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setMoving(null)}>
+                Cancel
+              </Button>
+              <Button
+                loading={busy}
+                disabled={!moveTarget}
+                onClick={async () => {
+                  await run(() => api<Itinerary>(`/trips/${trip.id}/itinerary/stops/${moving.id}/move`, { body: { day: Number(moveTarget) } }), "Stop moved");
+                  setMoving(null);
+                }}
+              >
+                Move
+              </Button>
+            </>
+          }
+        >
+          <Field label="To day" htmlFor="move-day" hint="It's added at the end of that day.">
+            <Select id="move-day" value={moveTarget} onChange={(e) => setMoveTarget(e.target.value)}>
+              {days
+                .filter((d) => d.id !== day.id)
+                .map((d) => (
+                  <option key={d.id} value={d.id}>
+                    Day {d.index} · {formatDate(d.date, { weekday: "short", day: "numeric", month: "short" })}
+                  </option>
+                ))}
+            </Select>
+          </Field>
+        </Modal>
+      )}
+      <ConfirmDialog
+        open={!!deleting}
+        title={`Remove “${deleting?.title ?? ""}”?`}
+        message="It will be removed from the itinerary. A saved place stays saved."
+        confirmLabel="Remove stop"
+        onClose={() => setDeleting(null)}
+        onConfirm={async () => {
+          if (!deleting) return;
+          await api(`/trips/${trip.id}/itinerary/stops/${deleting.id}`, { method: "DELETE" });
+          toast("Stop removed");
+          await res.reload();
+        }}
+      />
+    </div>
+  );
+}

@@ -150,11 +150,15 @@ def analyse_day(stops: list[StopIn]) -> dict:
 def auto_schedule(stops: list[StopIn], day_start: int) -> tuple[dict[int, int], list[Issue]]:
     """Assign start times in list order, keeping locked stops fixed.
 
+    Scheduling begins at the first stop's existing time when it has one,
+    otherwise at the day's start time.
+
     Unlocked stops are placed back-to-back after the previous stop plus its
     entered travel time (0 when unknown, which is reported). A locked stop that
     can't be reached in time is reported, never moved.
     """
-    cursor = day_start
+    # Respect a time the group already gave the first stop; otherwise use the day start.
+    cursor = stops[0].start if stops and stops[0].start is not None else day_start
     result: dict[int, int] = {}
     issues: list[Issue] = []
     prev = None

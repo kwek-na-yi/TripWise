@@ -96,4 +96,24 @@ class Command(BaseCommand):
         ok(as_("bella").post(f"/api/trips/{tid}/reimbursements/{r['id']}/confirm/"))
         ok(as_("dina").post(f"/api/trips/{tid}/reimbursements/", {"payer": users["dina"].id, "recipient": users["alex"].id, "amount": "1000", "method": "CASH", "note": "Cash at the hostel"}, format="json"))
 
+        # Saved places (user-entered demo data; coordinates for map display only).
+        places = {}
+        for name, addr, lat, lng, cat, dur in [
+            ("Taipei 101", "No. 7, Section 5, Xinyi Rd", "25.033964", "121.564468", "ATTRACTION", 90),
+            ("Elephant Mountain trailhead", "Lane 150, Section 5, Xinyi Rd", "25.027220", "121.570790", "ATTRACTION", 75),
+            ("National Palace Museum", "No. 221, Sec 2, Zhishan Rd", "25.102355", "121.548493", "ATTRACTION", 180),
+            ("Shilin Night Market", "No. 101, Jihe Rd", "25.088030", "121.524090", "NIGHT_MARKET", 120),
+            ("Raohe Night Market", "Raohe St", "25.050960", "121.577580", "NIGHT_MARKET", 90),
+        ]:
+            places[name] = ok(as_("bella").post(f"/api/trips/{tid}/locations/", {"name": name, "address": addr, "latitude": lat, "longitude": lng, "category": cat, "estimated_duration_minutes": dur}, format="json"))["id"]
+        days = ok(as_("alex").get(f"/api/trips/{tid}/itinerary/"))["days"]
+        d = days[2]["id"]
+        it = f"/api/trips/{tid}/itinerary/stops/"
+        ok(as_("alex").post(it, {"day": d, "title": "Breakfast at Fu Hang Dou Jiang", "kind": "MEAL", "duration_minutes": 45, "start_time": "08:30"}, format="json"))
+        ok(as_("alex").post(it, {"day": d, "location": places["Taipei 101"], "start_time": "10:00", "travel_minutes": 25, "travel_mode": "MRT", "is_locked": True, "notes": "Observatory tickets booked for 10:00"}, format="json"))
+        ok(as_("bella").post(it, {"day": d, "location": places["National Palace Museum"], "travel_minutes": 40, "travel_mode": "Bus"}, format="json"))
+        ok(as_("chen").post(it, {"day": d, "location": places["Elephant Mountain trailhead"], "start_time": "16:30"}, format="json"))
+        ok(as_("dina").post(it, {"day": d, "location": places["Raohe Night Market"], "start_time": "18:30", "travel_minutes": 20, "travel_mode": "Taxi"}, format="json"))
+        ok(as_("alex").post(it, {"day": days[3]["id"], "location": places["Shilin Night Market"], "start_time": "19:00"}, format="json"))
+
         self.stdout.write(self.style.SUCCESS(f"Demo trip #{tid} ready. Log in as alex@demo.tripwise.local / {PASSWORD} (also bella, chen, dina)."))
