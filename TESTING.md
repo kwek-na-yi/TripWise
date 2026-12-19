@@ -4,7 +4,7 @@
 |---|---|---|---|
 | Backend unit + API | Django test runner (DRF `APITestCase`, Channels `WebsocketCommunicator`) | 152 | `cd backend && python manage.py test apps` |
 | Frontend static checks | TypeScript, ESLint | n/a | `cd frontend && npm run typecheck && npm run lint` |
-| End-to-end journeys | Playwright (installed Google Chrome) | 12 | `cd frontend && npm run test:e2e` |
+| End-to-end journeys | Playwright (installed Google Chrome) | 16 | `cd frontend && npm run test:e2e` |
 
 ## Backend
 
@@ -16,11 +16,11 @@ Tests live in `backend/apps/<app>/tests/` and use a throwaway PostgreSQL test da
 | accounts | 17 | Registration, login/refresh rotation, password reset, verification, profile |
 | currencies | 11 | Sample vs manual rates, USD crossing, conversion, batch rates |
 | trips | 22 | Roles, last-admin protection, invitation codes (30-min expiry, rotation), email invitations, access isolation, activity feed |
-| locations | 19 | Coordinate validation; Geoapify search (exact vs approximate results, no invented coordinates, cache, key never returned, friendly 401/429/500, daily cap counted in credits incl. route waypoint pairs and long-route surcharge); coordinate provenance; places follow itinerary stop changes; routes in stop order, cached, never estimated; Open-Meteo forecast, rain flag, 16-day window, failures; map starting point; trip scoping. All with the network mocked |
+| locations | 27 | Coordinate validation; Geoapify search (exact vs approximate results, no invented coordinates, cache, key never returned, friendly 401/429/500, daily cap counted in credits incl. route waypoint pairs and long-route surcharge); coordinate provenance; places follow itinerary stop changes; routes in stop order, cached, never estimated; Open-Meteo forecast, rain flag, 16-day window, failures; map starting point; trip scoping. All with the network mocked; Discovery Board: duplicates by provider id or same name within 200 m (also for restaurants), `allow_duplicate`, keen toggles per member, restaurant keen = up-vote, comments notify the suggester, author/admin delete, outsiders get 404 |
 | expenses | 34 | Exact Decimal splits (equal, fixed, percentage, remainders), lifecycle, overdue, receipts, parser, goals, historical SGD rate recorded once and never recalculated |
 | settlements | 12 | Netting, partial and multiple payments, confirm/reject/cancel, overpayment, reimbursements ≠ spending |
 | analytics | 9 | Budget/forecast before, during and after a trip, insights never naming a "biggest spender", dashboard "next up" never shows another trip |
-| itinerary | 11 | Conflicts, unknown travel time, packed days, clusters, locked stops, auto-schedule |
+| itinerary | 16 | Conflicts, unknown travel time, packed days, clusters, locked stops, auto-schedule; overnight stops with real start/end dates, after-midnight starts, clashes with the next morning flagged on both days |
 | restaurants | 7 | Votes, wishlists, filters, collaborative fields, no invented ratings |
 | chat | 8 | Pagination/polling, edit/delete permissions, announcements, a real WebSocket round-trip, origin and token checks |
 | notifications | 11 | Isolation, read state, pagination, deadline reminders (idempotent, moved deadlines) |
@@ -38,7 +38,7 @@ python manage.py check --deploy                   # with DJANGO_DEBUG=false
 Frontend unit tests (`npm run test:unit`) cover the currency display rules, including SGD-first mode
 (historical rate first, reference rate otherwise, original amount when no rate exists).
 
-**Total: 209 backend tests.**
+**Total: 221 backend tests.**
 
 ## End-to-end (Playwright)
 
