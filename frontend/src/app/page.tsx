@@ -1,10 +1,20 @@
-import { Logo } from "@/components/brand";
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { LoadingState } from "@/components/ui/feedback";
+import { useAuth } from "@/lib/auth";
 
 export default function Home() {
+  const { status } = useAuth();
+  const router = useRouter();
+  useEffect(() => {
+    if (status === "authenticated") router.replace("/overview");
+    if (status === "anonymous") router.replace("/login");
+  }, [status, router]);
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-8 text-center">
-      <Logo />
-      <p className="text-muted">Plan together. Spend smarter. Travel better.</p>
-    </main>
+    <div className="flex min-h-screen items-center justify-center">
+      <LoadingState />
+    </div>
   );
 }

@@ -5,6 +5,7 @@ from django.contrib.auth import authenticate, password_validation
 from django.db import transaction
 from rest_framework import serializers
 
+from apps.core.fields import RelativeImageField
 from apps.core.uploads import validate_image
 
 from .models import User, UserProfile
@@ -12,11 +13,10 @@ from .models import User, UserProfile
 CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
 
 
-def avatar_url(user, request=None):
+def avatar_url(user):
     profile = getattr(user, "profile", None)
     if profile and profile.avatar:
-        url = profile.avatar.url
-        return request.build_absolute_uri(url) if request else url
+        return profile.avatar.url
     return None
 
 
@@ -35,7 +35,7 @@ class UserSummarySerializer(serializers.ModelSerializer):
 
 
 class ProfileSerializer(serializers.ModelSerializer):
-    avatar = serializers.ImageField(required=False, allow_null=True, validators=[validate_image])
+    avatar = RelativeImageField(required=False, allow_null=True, validators=[validate_image])
 
     class Meta:
         model = UserProfile

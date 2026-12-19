@@ -1,0 +1,115 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { api, onUnauthorized, refreshAccess, setAccessToken } from "./api";
+import type { Me } from "./types";
+
+interface AuthState {
+  user: Me | null;
+  status: "loading" | "authenticated" | "anonymous";
+  login: (email: string, password: string) => Promise<Me>;
+  register: (data: { email: string; password: string; display_name: string; home_currency?: string }) => Promise<Me>;
+  logout: () => Promise<void>;
+  refreshUser: () => Promise<void>;
+  setUser: (user: Me) => void;
+}
+
+const AuthContext = createContext<AuthState | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<Me | null>(null);
+  const [status, setStatus] = useState<AuthState["status"]>("loading");
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const token = await refreshAccess();
+      if (cancelled) return;
+      if (!token) {
+        setStatus("anonymous");
+        return;
+      }
+      try {
+        const me = await api<Me>("/auth/me");
+        if (!cancelled) {
+          setUser(me);
+          setStatus("authenticated");
+        }
+      } catch {
+        if (!cancelled) setStatus("anonymous");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    onUnauthorized(() => {
+      setAccessToken(null);
+      setUser(null);
+      setStatus("anonymous");
+    });
+    return () => onUnauthorized(null);
+  }, []);
+
+  const login = useCallback(async (email: string, password: string) => {
+    const res = await api<{ access: string; user: Me }>("/auth/login", { body: { email, password }, auth: false });
+    setAccessToken(res.access);
+    setUser(res.user);
+    setStatus("authenticated");
+    return res.user;
+  }, []);
+
+  const register = useCallback(async (data: { email: string; password: string; display_name: string; home_currency?: string }) => {
+    const res = await api<{ access: string; user: Me }>("/auth/register", { body: data, auth: false });
+    setAccessToken(res.access);
+    setUser(res.user);
+    setStatus("authenticated");
+    return res.user;
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await api("/auth/logout", { method: "POST", auth: false });
+    } finally {
+      setAccessToken(null);
+      setUser(null);
+      setStatus("anonymous");
+    }
+  }, []);
+
+  const refreshUser = useCallback(async () => {
+    setUser(await api<Me>("/auth/me"));
+  }, []);
+
+  const value = useMemo(() => ({ user, status, login, register, logout, refreshUser, setUser }), [user, status, login, register, logout, refreshUser]);
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
+  return ctx;
+}
+
+/** Redirects anonymous visitors to /login, preserving where they were going. */
+export function useRequireAuth() {
+  const { status } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  useEffect(() => {
+    if (status === "anonymous") {
+      const search = typeof window !== "undefined" ? window.location.search : "";
+      router.replace(`/login?next=${encodeURIComponent(pathname + search)}`);
+    }
+  }, [status, router, pathname]);
+  return status;
+}
+
+/** Only allow same-site relative redirects after login. */
+export function safeNext(next: string | null | undefined, fallback = "/overview") {
+  if (!next || !next.startsWith("/") || next.startsWith("//")) return fallback;
+  return next;
+}
