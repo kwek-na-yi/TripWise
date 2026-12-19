@@ -55,8 +55,11 @@ def api_exception_handler(exc, context):
     else:
         details = None
         message = detail.get("detail", str(detail)) if isinstance(detail, dict) else str(detail)
-        if isinstance(detail, dict) and "code" in detail and isinstance(detail.get("code"), str):
-            code = detail["code"]
+        exc_detail = getattr(exc, "detail", None)
+        if isinstance(exc_detail, exceptions.ErrorDetail) and exc_detail.code:
+            code = exc_detail.code
+        elif isinstance(exc_detail, dict) and isinstance(exc_detail.get("detail"), exceptions.ErrorDetail):
+            code = exc_detail["detail"].code or code
     response.data = {"error": {"code": str(code), "message": str(message), "details": details}}
     return response
 

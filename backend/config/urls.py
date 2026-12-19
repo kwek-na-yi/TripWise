@@ -9,6 +9,7 @@ api_patterns = [
     path("health/", health, name="health"),
     path("auth/", include("apps.accounts.urls")),
     path("currencies/", include("apps.currencies.urls")),
+    path("", include("apps.trips.urls")),
 ]
 
 urlpatterns = [
