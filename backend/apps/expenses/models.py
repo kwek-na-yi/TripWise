@@ -51,6 +51,7 @@ class Expense(TimeStampedModel):
     currency = models.ForeignKey("currencies.Currency", on_delete=models.PROTECT, related_name="+")
     exchange_rate = models.DecimalField(max_digits=20, decimal_places=10, help_text="1 unit of `currency` in the trip base currency at recording time.")
     rate_source = models.CharField(max_length=10, default="IDENTITY")
+    rate_as_of = models.DateTimeField(null=True, blank=True, help_text="When the stored exchange rate was valid (provider/sample timestamp, or entry time for manual rates).")
     base_amount = models.DecimalField(max_digits=14, decimal_places=2, help_text="Amount converted to the trip base currency.")
 
     expense_date = models.DateField(default=timezone.localdate)

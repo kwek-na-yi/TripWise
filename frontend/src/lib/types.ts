@@ -169,6 +169,7 @@ export interface Expense {
   currency: string;
   exchange_rate: string;
   rate_source: string;
+  rate_as_of: string | null;
   base_amount: Money;
   expense_date: string;
   payment_deadline: string | null;

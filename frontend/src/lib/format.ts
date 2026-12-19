@@ -29,13 +29,21 @@ export function toNumber(value: string | number | null | undefined): number {
   return typeof value === "number" ? value : Number(value);
 }
 
+/** Currencies without minor units in everyday use (ISO 4217 exponent 0). */
+const ZERO_DECIMAL = new Set(["JPY", "KRW", "VND", "IDR", "CLP", "ISK", "HUF"]);
+
+export function currencyDecimals(code: string) {
+  return ZERO_DECIMAL.has(code) ? 0 : 2;
+}
+
 /** Format a money value. Values arrive from the API as decimal strings. */
 export function money(value: string | number | null | undefined, currency = "SGD", opts: { compact?: boolean; sign?: boolean } = {}) {
   const n = toNumber(value);
   const abs = Math.abs(n);
+  const digits = currencyDecimals(currency);
   const formatted = opts.compact && abs >= 10000
     ? new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(abs)
-    : abs.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    : abs.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const sign = n < 0 ? "−" : opts.sign && n > 0 ? "+" : "";
   return `${sign}${currencySymbol(currency)}${formatted}`;
 }

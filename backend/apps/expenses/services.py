@@ -32,16 +32,17 @@ def _delete_file(field) -> None:
         logger.warning("Could not delete stored file %s", field.name, exc_info=True)
 
 
-def _resolve_rate(trip: Trip, currency_code: str, user, manual_rate) -> tuple[Decimal, str]:
+def _resolve_rate(trip: Trip, currency_code: str, user, manual_rate) -> tuple[Decimal, str, object]:
+    """Returns (rate into the trip base currency, source, when the rate was valid)."""
     if currency_code == trip.base_currency_id:
-        return Decimal(1), "IDENTITY"
+        return Decimal(1), "IDENTITY", None
     if manual_rate is not None:
-        return Decimal(manual_rate), "MANUAL"
+        return Decimal(manual_rate), "MANUAL", timezone.now()
     try:
         r = resolve_rate(currency_code, trip.base_currency_id, user)
     except RateUnavailable as exc:
         raise serializers.ValidationError({"exchange_rate": [str(exc) + " Enter the rate manually."]})
-    return r.rate.quantize(RATE_PLACES), r.source
+    return r.rate.quantize(RATE_PLACES), r.source, r.as_of or timezone.now()
 
 
 def _apply_splits(expense: Expense, method: str, entries: list[dict]) -> None:
@@ -83,9 +84,9 @@ def create_expense(trip: Trip, actor, data: dict) -> Expense:
     entries = data.pop("splits")
     manual_rate = data.pop("exchange_rate", None)
     currency = data["currency"]
-    rate, source = _resolve_rate(trip, currency.code, actor, manual_rate)
+    rate, source, rate_as_of = _resolve_rate(trip, currency.code, actor, manual_rate)
 
-    expense = Expense(trip=trip, created_by=actor, modified_by=actor, exchange_rate=rate, rate_source=source, **data)
+    expense = Expense(trip=trip, created_by=actor, modified_by=actor, exchange_rate=rate, rate_source=source, rate_as_of=rate_as_of, **data)
     expense.amount = q(expense.amount)
     expense.base_amount = q(expense.amount * rate)
     if expense.status == Expense.Status.PAID and not expense.paid_at:
@@ -137,7 +138,7 @@ def update_expense(expense: Expense, actor, data: dict) -> Expense:
 
     # Historical rate is kept unless the currency changes or a new rate is supplied.
     if manual_rate is not None or currency_changed:
-        expense.exchange_rate, expense.rate_source = _resolve_rate(trip, expense.currency_id, actor, manual_rate)
+        expense.exchange_rate, expense.rate_source, expense.rate_as_of = _resolve_rate(trip, expense.currency_id, actor, manual_rate)
     expense.amount = q(expense.amount)
     expense.base_amount = q(expense.amount * expense.exchange_rate)
 

@@ -84,6 +84,13 @@ class ExpenseApiTests(APITestCase):
         self.assertEqual(Decimal(res.data["base_amount"]), (Decimal("100") * rate).quantize(Decimal("0.01")))
         base_shares = sum(Decimal(s["base_share_amount"]) for s in res.data["splits"])
         self.assertEqual(base_shares, Decimal(res.data["base_amount"]))
+        # The sample rate's own timestamp is stored with the expense.
+        self.assertTrue(res.data["rate_as_of"].startswith("2026-01-01"))
+
+    def test_same_currency_has_identity_rate_without_timestamp(self):
+        res = self.create(amount="100", currency="TWD")
+        self.assertEqual(res.data["rate_source"], "IDENTITY")
+        self.assertIsNone(res.data["rate_as_of"])
 
     def test_manual_rate_and_historical_rate_preserved_on_edit(self):
         res = self.create(amount="100", currency="SGD", exchange_rate="24.000000")
@@ -91,9 +98,12 @@ class ExpenseApiTests(APITestCase):
         self.assertEqual(res.data["base_amount"], "2400.00")
         eid = res.data["id"]
         # Changing an unrelated field never re-fetches today's rate.
+        recorded_at = res.data["rate_as_of"]
+        self.assertIsNotNone(recorded_at)
         upd = self.client.patch(f"{self.url}{eid}/", {"description": "Taxi to airport"}, format="json")
         self.assertEqual(upd.status_code, 200, upd.content)
         self.assertEqual(upd.data["exchange_rate"], "24.0000000000")
+        self.assertEqual(upd.data["rate_as_of"], recorded_at)
         # Changing the amount reuses the stored rate.
         upd = self.client.patch(f"{self.url}{eid}/", {"amount": "50"}, format="json")
         self.assertEqual(upd.data["base_amount"], "1200.00")
