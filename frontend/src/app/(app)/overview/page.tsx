@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, CalendarClock, CalendarDays, Compass, Mail, MapPin, Plus, Ticket } from "lucide-react";
+import { ArrowRight, CalendarClock, CalendarDays, CalendarRange, Compass, Mail, MapPin, Plus, Receipt, Sparkles, Ticket, Wallet } from "lucide-react";
+import { CurrencyToggle } from "@/components/currency-toggle";
 import { JoinTripModal, TripFormModal } from "@/components/trips/trip-form";
 import { STATUS_BADGE, TripCard, TripCover } from "@/components/trips/trip-card";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
 import { Avatar, Badge, ProgressBar, Stat } from "@/components/ui/data";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
+import { Disclosure } from "@/components/ui/form";
 import { useAuth } from "@/lib/auth";
 import { formatDate, formatDateRange, timeAgo, toNumber } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
@@ -61,6 +63,88 @@ function NextTripHero({ row }: { row: OverviewTripRow }) {
   );
 }
 
+function NextUp({ o }: { o: Overview }) {
+  const row = o.next_trip!;
+  const n = o.next_up;
+  const base = `/trips/${row.trip.id}`;
+  return (
+    <Card>
+      <CardHeader
+        icon={<CalendarRange className="h-4 w-4" />}
+        title={n ? (n.is_today ? "Today's plan" : `Next up · ${formatDate(n.date, { weekday: "long", day: "numeric", month: "short" })}`) : "Itinerary"}
+        subtitle={row.trip.name}
+        action={
+          <Link href={`${base}/itinerary`} className="flex items-center gap-1 text-[13px] font-semibold text-navy-700 hover:underline">
+            Open itinerary <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        }
+      />
+      <CardBody className="pt-0">
+        {n && n.stops.length > 0 ? (
+          <ol className="relative flex flex-col">
+            {n.stops.map((s, i) => (
+              <li key={s.id} className="relative flex gap-3 pb-3 last:pb-0">
+                {i < n.stops.length - 1 && <span className="absolute left-[27px] top-7 h-[calc(100%-20px)] w-px bg-line" aria-hidden="true" />}
+                <span className="w-14 shrink-0 pt-0.5 text-right text-xs font-semibold tabular text-navy-900">{s.start_time ?? "—"}</span>
+                <span className="relative mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-navy-600 ring-4 ring-white" aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium text-navy-900">{s.title}</span>
+                  {s.place && <span className="block truncate text-xs text-muted">{s.place}</span>}
+                </span>
+              </li>
+            ))}
+            {n.remaining > n.stops.length && <li className="pl-[84px] pt-1 text-xs text-muted">+ {n.remaining - n.stops.length} more</li>}
+          </ol>
+        ) : (
+          <div className="flex flex-col items-start gap-3 rounded-xl bg-navy-50 p-4">
+            <p className="text-sm text-slate-700">Nothing planned yet. Describe your ideal day and TripWise suggests a timeline you can edit.</p>
+            <ButtonLink size="sm" href={`${base}/itinerary?plan=`} icon={<Sparkles className="h-4 w-4" />}>
+              Plan a day
+            </ButtonLink>
+          </div>
+        )}
+      </CardBody>
+    </Card>
+  );
+}
+
+function QuickActions({ tripId, onCreate, onJoin }: { tripId?: number; onCreate: () => void; onJoin: () => void }) {
+  const tile = "group flex flex-col items-start gap-2 rounded-xl border border-line bg-white p-3.5 text-left transition-[border-color,box-shadow] hover:border-navy-200 hover:shadow-[var(--shadow-card)]";
+  const icon = "flex h-8 w-8 items-center justify-center rounded-lg bg-navy-100 text-navy-800";
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {tripId && (
+        <>
+          <Link href={`/trips/${tripId}/itinerary?plan=`} className={tile}>
+            <span className={icon}>
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <span className="text-sm font-semibold text-navy-900">Plan a day with AI</span>
+          </Link>
+          <Link href={`/trips/${tripId}/expenses/transactions?new=1`} className={tile}>
+            <span className={icon}>
+              <Receipt className="h-4 w-4" />
+            </span>
+            <span className="text-sm font-semibold text-navy-900">Add an expense</span>
+          </Link>
+        </>
+      )}
+      <button type="button" onClick={onCreate} className={tile}>
+        <span className={icon}>
+          <Plus className="h-4 w-4" />
+        </span>
+        <span className="text-sm font-semibold text-navy-900">New trip</span>
+      </button>
+      <button type="button" onClick={onJoin} className={tile}>
+        <span className={icon}>
+          <Ticket className="h-4 w-4" />
+        </span>
+        <span className="text-sm font-semibold text-navy-900">Join with a code</span>
+      </button>
+    </div>
+  );
+}
+
 export default function OverviewPage() {
   const { user } = useAuth();
   const router = useRouter();
@@ -75,17 +159,8 @@ export default function OverviewPage() {
       <PageHeader
         eyebrow={greeting()}
         title={firstName ? `Welcome back, ${firstName}` : "Welcome back"}
-        subtitle="Everything across your trips, at a glance."
-        actions={
-          <>
-            <Button variant="secondary" icon={<Ticket className="h-4 w-4" />} onClick={() => setJoining(true)}>
-              Join with code
-            </Button>
-            <Button icon={<Plus className="h-4 w-4" />} onClick={() => setCreating(true)}>
-              New trip
-            </Button>
-          </>
-        }
+        subtitle={o?.next_trip ? (o.next_trip.trip.status === "ONGOING" ? `You're in ${o.next_trip.trip.destination.split(",")[0]}. Here's what's next.` : "Here's what's coming up.") : "Plan, travel and split costs together."}
+        actions={<CurrencyToggle local={o?.next_trip?.trip.destination_currency} />}
       />
       {res.loading ? (
         <div className="flex flex-col gap-6">
@@ -139,18 +214,14 @@ export default function OverviewPage() {
             </Card>
           )}
 
-          {o.next_trip && <NextTripHero row={o.next_trip} />}
+          {o.next_trip && (
+            <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+              <NextTripHero row={o.next_trip} />
+              <NextUp o={o} />
+            </div>
+          )}
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="You owe" value={<Money amount={o.personal.owe} currency={o.personal.currency} />} tone={toNumber(o.personal.owe) > 0 ? "negative" : "default"} hint="Across all trips" />
-            <Stat label="You're owed" value={<Money amount={o.personal.owed} currency={o.personal.currency} />} tone={toNumber(o.personal.owed) > 0 ? "positive" : "default"} hint="Across all trips" />
-            <Stat label="Your total share" value={<Money amount={o.personal.total_share} currency={o.personal.currency} />} hint="What you've consumed on paid expenses" />
-            <Stat label="Trips" value={o.counts.total} hint={`${o.counts.ongoing} ongoing · ${o.counts.upcoming} upcoming · ${o.counts.completed} completed`} />
-          </div>
-          <p className="-mt-3 text-xs text-muted">
-            {o.personal.rate_note}
-            {o.personal.unconverted_currencies.length > 0 && ` Not included (no rate): ${o.personal.unconverted_currencies.join(", ")}.`}
-          </p>
+          <QuickActions tripId={o.next_trip?.trip.id} onCreate={() => setCreating(true)} onJoin={() => setJoining(true)} />
 
           <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
             <div className="flex flex-col gap-6">
@@ -171,8 +242,63 @@ export default function OverviewPage() {
                     ))}
                 </div>
               </div>
+              <Card>
+                <CardHeader title="Recent activity" />
+                <CardBody className="pt-0">
+                  {o.activity.length === 0 ? (
+                    <p className="text-sm text-muted">No activity yet.</p>
+                  ) : (
+                    <ul className="flex flex-col gap-3">
+                      {o.activity.slice(0, 6).map((a) => (
+                        <li key={a.id} className="flex gap-3 text-sm">
+                          <Avatar id={a.actor?.id} name={a.actor?.name ?? "?"} src={a.actor?.avatar} size={28} />
+                          <div className="min-w-0">
+                            <div>
+                              <span className="font-medium text-navy-900">{a.actor?.name ?? "Someone"}</span> {a.summary}
+                            </div>
+                            <div className="text-xs text-muted">
+                              <Link href={`/trips/${a.trip.id}`} className="hover:underline">
+                                {a.trip.name}
+                              </Link>{" "}
+                              · {timeAgo(a.created_at)}
+                            </div>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </CardBody>
+              </Card>
             </div>
             <div className="flex flex-col gap-6">
+              <Card>
+                <CardHeader icon={<Wallet className="h-4 w-4" />} title="Your money" subtitle="Across all trips" />
+                <CardBody className="flex flex-col gap-4 pt-0">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="rounded-xl bg-navy-50 p-3">
+                      <div className="text-xs font-medium text-muted">You owe</div>
+                      <div className={toNumber(o.personal.owe) > 0 ? "text-lg font-semibold tabular text-danger" : "text-lg font-semibold tabular text-navy-900"}>
+                        <Money amount={o.personal.owe} currency={o.personal.currency} />
+                      </div>
+                    </div>
+                    <div className="rounded-xl bg-navy-50 p-3">
+                      <div className="text-xs font-medium text-muted">You&apos;re owed</div>
+                      <div className={toNumber(o.personal.owed) > 0 ? "text-lg font-semibold tabular text-success" : "text-lg font-semibold tabular text-navy-900"}>
+                        <Money amount={o.personal.owed} currency={o.personal.currency} />
+                      </div>
+                    </div>
+                  </div>
+                  <Disclosure label="More detail">
+                    <div className="flex flex-col gap-3">
+                      <Stat label="Your total share" value={<Money amount={o.personal.total_share} currency={o.personal.currency} />} hint="What you've consumed on paid expenses" />
+                      <p className="text-xs text-muted">
+                        {o.personal.rate_note}
+                        {o.personal.unconverted_currencies.length > 0 && ` Not included (no rate): ${o.personal.unconverted_currencies.join(", ")}.`}
+                      </p>
+                    </div>
+                  </Disclosure>
+                </CardBody>
+              </Card>
               <Card>
                 <CardHeader title="Payment deadlines" subtitle="Vendor payments due in the next two weeks" />
                 <CardBody>
@@ -197,33 +323,6 @@ export default function OverviewPage() {
                               <Badge tone={d.overdue ? "danger" : d.days_left <= 3 ? "warning" : "neutral"}>{d.overdue ? "Overdue" : d.days_left === 0 ? "Due today" : `${d.days_left}d left`}</Badge>
                             </span>
                           </li>
-                      ))}
-                    </ul>
-                  )}
-                </CardBody>
-              </Card>
-              <Card>
-                <CardHeader title="Recent activity" />
-                <CardBody>
-                  {o.activity.length === 0 ? (
-                    <p className="text-sm text-muted">No activity yet.</p>
-                  ) : (
-                    <ul className="flex flex-col gap-3">
-                      {o.activity.map((a) => (
-                        <li key={a.id} className="flex gap-3 text-sm">
-                          <Avatar id={a.actor?.id} name={a.actor?.name ?? "?"} src={a.actor?.avatar} size={28} />
-                          <div className="min-w-0">
-                            <div>
-                              <span className="font-medium text-navy-900">{a.actor?.name ?? "Someone"}</span> {a.summary}
-                            </div>
-                            <div className="text-xs text-muted">
-                              <Link href={`/trips/${a.trip.id}`} className="hover:underline">
-                                {a.trip.name}
-                              </Link>{" "}
-                              · {timeAgo(a.created_at)}
-                            </div>
-                          </div>
-                        </li>
                       ))}
                     </ul>
                   )}

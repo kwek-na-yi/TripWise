@@ -67,7 +67,7 @@ function Transactions() {
   const [debounced, setDebounced] = useState("");
   const [mine, setMine] = useState(false);
   const [sort, setSort] = useState<SortKey>("date_desc");
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(() => params.get("new") === "1");
   const [editing, setEditing] = useState<Expense | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(() => (params.get("expense") ? Number(params.get("expense")) : null));
 

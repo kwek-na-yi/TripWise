@@ -11,11 +11,36 @@ from apps.core.money import ZERO, q
 from apps.core.permissions import TripScopedMixin
 from apps.currencies.services import RateUnavailable, resolve_rate
 from apps.expenses.models import Expense, ExpenseSplit
+from apps.itinerary.models import ItineraryDay
 from apps.trips.models import AuditLog, TripInvitation
 from apps.trips.serializers import AuditLogSerializer, InvitationPreviewSerializer, TripSerializer
 from apps.trips.views import trips_for
 
 from . import services
+
+
+def _next_up(trip_id: int, today, limit: int = 4) -> dict | None:
+    """The next itinerary day with unvisited plans (today first), for the dashboard."""
+    day = (
+        ItineraryDay.objects.filter(trip_id=trip_id, date__gte=today, stops__visited=False)
+        .order_by("date").distinct().first()
+    )
+    if not day:
+        return None
+    stops = day.stops.filter(visited=False).select_related("location").order_by("position")
+    total = stops.count()
+    return {
+        "day_id": day.id,
+        "date": day.date,
+        "is_today": day.date == today,
+        "title": day.title,
+        "remaining": total,
+        "stops": [
+            {"id": s.id, "title": s.title, "kind": s.kind, "start_time": s.start_time.strftime("%H:%M") if s.start_time else None,
+             "duration_minutes": s.duration_minutes, "place": s.location.name if s.location else ""}
+            for s in stops[:limit]
+        ],
+    }
 
 
 def _public(summary: dict) -> dict:
@@ -113,6 +138,7 @@ class OverviewView(APIView):
 
         upcoming = [r for r in trip_rows if r["trip"]["status"] == "UPCOMING"]
         active = [r for r in trip_rows if r["trip"]["status"] == "ONGOING"]
+        next_trip = (active or upcoming or [None])[0]
         return Response(services.jsonable({
             "home_currency": home,
             "counts": {"total": len(trips), "ongoing": len(active), "upcoming": len(upcoming), "completed": len(trip_rows) - len(active) - len(upcoming)},
@@ -122,7 +148,8 @@ class OverviewView(APIView):
                 "rate_note": "Converted to your home currency using the current rate (sample rates unless a provider or your own override is set).",
             },
             "trips": trip_rows,
-            "next_trip": (active or upcoming or [None])[0],
+            "next_trip": next_trip,
+            "next_up": _next_up(next_trip["trip"]["id"], today) if next_trip else None,
             "deadlines": [
                 {
                     "id": e.id, "trip": {"id": e.trip_id, "name": e.trip.name}, "description": e.description, "amount": e.amount, "currency": e.currency_id,

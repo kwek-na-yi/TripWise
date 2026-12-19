@@ -6,6 +6,7 @@ import { Compass, Plus, Ticket } from "lucide-react";
 import { TripCard } from "@/components/trips/trip-card";
 import { JoinTripModal, TripFormModal } from "@/components/trips/trip-form";
 import { Button } from "@/components/ui/button";
+import { CurrencyToggle } from "@/components/currency-toggle";
 import { PageHeader } from "@/components/ui/card";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { SegmentedControl } from "@/components/ui/form";
@@ -30,6 +31,7 @@ export default function MyTripsPage() {
         subtitle="Every trip you're planning, travelling on, or settling up."
         actions={
           <>
+            <CurrencyToggle local={finance.data?.next_trip?.trip.destination_currency} className="mr-1" />
             <Button variant="secondary" icon={<Ticket className="h-4 w-4" />} onClick={() => setJoining(true)}>
               Join trip
             </Button>

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Plus, Receipt } from "lucide-react";
 import { CategorySplitBar, SpendComparisonChart } from "@/components/charts";
 import { ExpenseFormModal } from "@/components/expenses/expense-form";
+import { BudgetExplainer } from "@/components/ai/budget-explainer";
 import { BudgetMeter, FinanceStrip, HealthBadge, HealthFlags } from "@/components/finance";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
@@ -76,6 +77,7 @@ export default function ExpenseOverviewPage() {
               </CardBody>
             </Card>
             <div className="flex flex-col gap-6">
+              <BudgetExplainer tripId={trip.id} />
               <Card>
                 <CardHeader title="Needs attention" />
                 <CardBody>

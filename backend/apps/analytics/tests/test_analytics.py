@@ -132,6 +132,25 @@ class AnalyticsTests(APITestCase):
         self.assertEqual(res.data["deadlines"][0]["days_left"], 3)
         self.assertTrue(res.data["activity"])
         self.assertEqual(res.data["next_trip"]["trip"]["id"], t.id)
+        self.assertIsNone(res.data["next_up"])
+
+    def test_overview_next_up_lists_unvisited_stops_of_the_next_trip_only(self):
+        from apps.itinerary.models import ItineraryDay, ItineraryStop
+
+        t = self.trip()
+        # Someone else's trip starts sooner; it must never leak into Bob's dashboard.
+        other = make_trip(make_user("carol@example.com", "Carol"), name="Not mine", start=self.today + timedelta(days=2))
+        day, _ = ItineraryDay.objects.get_or_create(trip=t, date=t.start_date)
+        ItineraryStop.objects.create(day=day, position=0, title="Breakfast", visited=True)
+        ItineraryStop.objects.create(day=day, position=1, title="Museum", start_time="10:00")
+        ItineraryStop.objects.create(day=day, position=2, title="Night market")
+        other_day, _ = ItineraryDay.objects.get_or_create(trip=other, date=other.start_date)
+        ItineraryStop.objects.create(day=other_day, position=0, title="Secret stop")
+        self.client.force_authenticate(self.bob)
+        nxt = self.client.get("/api/overview/").data["next_up"]
+        self.assertEqual([s["title"] for s in nxt["stops"]], ["Museum", "Night market"])
+        self.assertEqual(nxt["stops"][0]["start_time"], "10:00")
+        self.assertEqual(nxt["remaining"], 2)
 
     def test_analytics_access_control(self):
         t = self.trip()

@@ -383,6 +383,14 @@ export interface Overview {
   personal: { currency: string; owe: Money; owed: Money; net: Money; total_share: Money; unconverted_currencies: string[]; rate_note: string };
   trips: OverviewTripRow[];
   next_trip: OverviewTripRow | null;
+  next_up: {
+    day_id: number;
+    date: string;
+    is_today: boolean;
+    title: string;
+    remaining: number;
+    stops: { id: number; title: string; kind: StopKind; start_time: string | null; duration_minutes: number; place: string }[];
+  } | null;
   deadlines: {
     id: number;
     trip: { id: number; name: string };
