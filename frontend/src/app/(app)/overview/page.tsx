@@ -15,6 +15,7 @@ import { Disclosure } from "@/components/ui/form";
 import { useAuth } from "@/lib/auth";
 import { formatDate, formatDateRange, timeAgo, toNumber } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
+import { formatTime12 } from "@/lib/time-input";
 import type { Overview, OverviewTripRow } from "@/lib/types";
 import { Money } from "@/components/money";
 
@@ -85,7 +86,7 @@ function NextUp({ o }: { o: Overview }) {
             {n.stops.map((s, i) => (
               <li key={s.id} className="relative flex gap-3 pb-3 last:pb-0">
                 {i < n.stops.length - 1 && <span className="absolute left-[27px] top-7 h-[calc(100%-20px)] w-px bg-line" aria-hidden="true" />}
-                <span className="w-14 shrink-0 pt-0.5 text-right text-xs font-semibold tabular text-navy-900">{s.start_time ?? "—"}</span>
+                <span className="w-16 shrink-0 whitespace-nowrap pt-0.5 text-right text-xs font-semibold tabular text-navy-900">{s.start_time ? formatTime12(s.start_time.slice(0, 5)) : "—"}</span>
                 <span className="relative mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-navy-600 ring-4 ring-white" aria-hidden="true" />
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium text-navy-900">{s.title}</span>

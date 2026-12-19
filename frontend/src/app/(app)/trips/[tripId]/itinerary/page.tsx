@@ -30,6 +30,7 @@ import {
 import { useSearchParams } from "next/navigation";
 import { Fragment, Suspense, useMemo, useState, type DragEvent } from "react";
 import { DayPlanner } from "@/components/ai/day-planner";
+import { DayMap } from "@/components/itinerary/day-map";
 import { STOP_KINDS, StopFormModal } from "@/components/itinerary/stop-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, PageHeader } from "@/components/ui/card";
@@ -122,7 +123,11 @@ function StopRow({
   onDelete,
   onMoveDay,
   drag,
+  highlighted = false,
+  onShowOnMap,
 }: {
+  highlighted?: boolean;
+  onShowOnMap?: () => void;
   drag?: { draggable: boolean; onDragStart: (e: DragEvent) => void; onDragOver: (e: DragEvent) => void; onDrop: (e: DragEvent) => void; onDragEnd: () => void; over: boolean };
   stop: ItineraryStop;
   index: number;
@@ -145,7 +150,8 @@ function StopRow({
   const [menu, setMenu] = useState(false);
   return (
     <li
-      className={clsx("relative", drag?.over && "before:absolute before:-top-1 before:left-0 before:right-0 before:h-0.5 before:rounded before:bg-navy-500")}
+      id={`stop-${stop.id}`}
+      className={clsx("relative scroll-mt-24", drag?.over && "before:absolute before:-top-1 before:left-0 before:right-0 before:h-0.5 before:rounded before:bg-navy-500")}
       data-testid="itinerary-stop"
       draggable={drag?.draggable}
       onDragStart={drag?.onDragStart}
@@ -165,7 +171,7 @@ function StopRow({
           {info?.straight_line_km != null && <span title="Straight-line distance, not a route">· {info.straight_line_km} km as the crow flies</span>}
         </div>
       )}
-      <div className={clsx("flex gap-3 rounded-xl border bg-white p-3.5 transition-[box-shadow,border-color] hover:border-navy-200 hover:shadow-[var(--shadow-card)]", critical ? "border-danger/40" : "border-line", stop.visited && "opacity-70", drag?.draggable && "cursor-grab active:cursor-grabbing")}>
+      <div className={clsx("flex gap-3 rounded-xl border bg-white p-3.5 transition-[box-shadow,border-color] hover:border-navy-200 hover:shadow-[var(--shadow-card)]", critical ? "border-danger/40" : "border-line", highlighted && "ring-2 ring-navy-400 ring-offset-1", stop.visited && "opacity-70", drag?.draggable && "cursor-grab active:cursor-grabbing")}>
         <div className="flex w-16 shrink-0 flex-col items-center gap-1">
           <span className={clsx("flex h-10 w-10 items-center justify-center rounded-xl", stop.visited ? "bg-success-soft text-success" : "bg-navy-100 text-navy-700")}>
             {stop.visited ? <CheckCircle2 className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
@@ -188,11 +194,16 @@ function StopRow({
               {start && stop.end_time ? `${formatTime12(start)} – ${formatTime12(stop.end_time)}${stop.ends_at && stop.starts_at && stop.ends_at.slice(0, 10) > stop.starts_at.slice(0, 10) ? " next day" : ""} · ${minutesToLabel(stop.duration_minutes)}` : minutesToLabel(stop.duration_minutes)}
             </span>
             <span>{STOP_KINDS.find((k) => k.value === stop.kind)?.label}</span>
-            {stop.location && (
-              <span className="inline-flex items-center gap-1 truncate">
-                <MapPin className="h-3 w-3" /> {stop.location.address || stop.location.name}
-              </span>
-            )}
+            {stop.location &&
+              (onShowOnMap && stop.location.latitude != null ? (
+                <button type="button" onClick={onShowOnMap} className="inline-flex items-center gap-1 truncate hover:text-navy-900 hover:underline" title="Show on the map">
+                  <MapPin className="h-3 w-3" /> {stop.location.address || stop.location.name}
+                </button>
+              ) : (
+                <span className="inline-flex items-center gap-1 truncate">
+                  <MapPin className="h-3 w-3" /> {stop.location.address || stop.location.name}
+                </span>
+              ))}
           </div>
           {stop.notes && <p className="mt-1.5 whitespace-pre-line text-sm text-ink">{stop.notes}</p>}
           {issues.map((i, k) => {
@@ -287,6 +298,7 @@ function ItineraryInner() {
   const forecast = useMemo(() => new Map((weather.data?.days ?? []).map((w) => [w.date, w])), [weather.data]);
   const locations = useApi<SavedLocation[]>(`/trips/${trip.id}/locations`);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [mapLocation, setMapLocation] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<ItineraryStop | null>(null);
   const [deleting, setDeleting] = useState<ItineraryStop | null>(null);
@@ -376,6 +388,7 @@ function ItineraryInner() {
               aria-selected={active}
               onClick={() => {
                 setSelectedId(d.id);
+                setMapLocation(null);
                 setScheduleIssues(null);
               }}
               className={clsx("flex min-w-[96px] shrink-0 flex-col items-start rounded-xl border px-3.5 py-2.5 text-left transition-colors", active ? "border-navy-900 bg-navy-900 text-white shadow-[var(--shadow-raised)]" : "border-line bg-white hover:border-navy-300 hover:shadow-[var(--shadow-card)]", !d.in_trip && "border-dashed")}
@@ -404,7 +417,7 @@ function ItineraryInner() {
         />
       )}
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Card>
           <CardBody>
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
@@ -498,6 +511,8 @@ function ItineraryInner() {
                     onToggle={(field) => run(() => api(`/trips/${trip.id}/itinerary/stops/${s.id}`, { method: "PATCH", body: { [field]: !s[field] } }))}
                     onEdit={() => setEditing(s)}
                     onDelete={() => setDeleting(s)}
+                    highlighted={mapLocation != null && s.location?.id === mapLocation}
+                    onShowOnMap={() => setMapLocation(s.location?.id ?? null)}
                     onMoveDay={() => {
                       setMoveTarget(String(days.find((d) => d.id !== day.id)?.id ?? ""));
                       setMoving(s);
@@ -532,6 +547,16 @@ function ItineraryInner() {
         </Card>
 
         <div className="flex flex-col gap-6">
+          <DayMap
+            tripId={trip.id}
+            day={day}
+            selectedLocationId={mapLocation}
+            onSelect={(id) => {
+              setMapLocation(id);
+              const stop = id != null ? day.stops.find((s) => s.location?.id === id) : undefined;
+              if (stop) document.getElementById(`stop-${stop.id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }}
+          />
           {!planning && (
             <Card className="border-navy-200 bg-gradient-to-br from-navy-50 to-white">
               <CardBody>
