@@ -2,10 +2,11 @@
 
 **TripWise AI** — *Plan together. Spend smarter. Travel better.*
 
-TripWise AI is a multi-user travel planning and group expense platform: shared trips,
-expense tracking and splitting, reimbursements, financial analytics, collaborative
-itineraries, food discovery, maps, group chat and notifications. The AI layer is
-architected but intentionally **not connected** in v1 (see `EXTERNAL_INTEGRATIONS.md`).
+TripWise AI is a multi-user travel companion: shared trips, collaborative itineraries with an
+AI day planner, discovery of things to do and places to eat, maps, group chat and notifications,
+with group expenses, splits, reimbursements and budgets alongside. Amounts are shown SGD-first
+using each expense's recorded historical rate. AI (Gemini) is optional and off unless a key is
+set on the server; it only suggests, and members decide (see `EXTERNAL_INTEGRATIONS.md`).
 
 ## Repository layout
 
@@ -56,7 +57,7 @@ See `ENVIRONMENT_SETUP.md` for details, `ARCHITECTURE.md` for the design and
 | Map | Leaflet + OpenStreetMap, category filters, pick-on-map, itinerary stop order as straight lines (not routes) |
 | Group chat | WebSocket delivery with a polling fallback, announcements, edit/delete, unread state |
 | Notifications | Expense, payment-deadline, reimbursement, invitation, itinerary and announcement notifications; mark read/unread/all |
-| AI Assistant | **Not connected.** Interfaces for five AI services, private saved questions, and a transparent view of the data an assistant would use. No AI responses are generated |
+| AI (optional, Gemini) | Day planner with keep/skip/edit/refine/undo before anything is saved, Discover ideas, budget guidance and an assistant. Rate-limited, cached, validated, clearly labelled; off without a server key |
 
 ## Demo data
 

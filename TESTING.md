@@ -14,17 +14,17 @@ Tests live in `backend/apps/<app>/tests/` and use a throwaway PostgreSQL test da
 | App | Tests | Highlights |
 |---|---|---|
 | accounts | 17 | Registration, login/refresh rotation, password reset, verification, profile |
-| currencies | 7 | Sample vs manual rates, USD crossing, conversion |
+| currencies | 11 | Sample vs manual rates, USD crossing, conversion, batch rates |
 | trips | 22 | Roles, last-admin protection, invitation codes (30-min expiry, rotation), email invitations, access isolation, activity feed |
 | locations | 4 | Coordinate validation, places-provider status |
-| expenses | 31 | Exact Decimal splits (equal, fixed, percentage, remainders), lifecycle, overdue, receipts, parser, goals |
+| expenses | 34 | Exact Decimal splits (equal, fixed, percentage, remainders), lifecycle, overdue, receipts, parser, goals, historical SGD rate recorded once and never recalculated |
 | settlements | 12 | Netting, partial and multiple payments, confirm/reject/cancel, overpayment, reimbursements ≠ spending |
-| analytics | 8 | Budget/forecast before, during and after a trip, insights never naming a "biggest spender" |
+| analytics | 9 | Budget/forecast before, during and after a trip, insights never naming a "biggest spender", dashboard "next up" never shows another trip |
 | itinerary | 11 | Conflicts, unknown travel time, packed days, clusters, locked stops, auto-schedule |
 | restaurants | 7 | Votes, wishlists, filters, collaborative fields, no invented ratings |
 | chat | 8 | Pagination/polling, edit/delete permissions, announcements, a real WebSocket round-trip, origin and token checks |
 | notifications | 11 | Isolation, read state, pagination, deadline reminders (idempotent, moved deadlines) |
-| ai | 9 | Every placeholder refuses, no fabricated replies, private conversations, context uses backend figures |
+| ai | 27 | Gemini mocked (tests can never reach Google): validated plans, cache, invalid output rejected, 429 cooldown, one retry on 503, timeouts, per-user limit, duplicate-click guard, keep/skip/edit/apply only accepted items, refine + undo, private and trip-scoped plans, no other trip's data or personal data in prompts, food picks limited to saved restaurants |
 | core | 5 | Decimal quantisation and exact allocation (remainders, many small parts) |
 
 Useful variants:
@@ -35,16 +35,22 @@ python manage.py makemigrations --check --dry-run # migrations in sync
 python manage.py check --deploy                   # with DJANGO_DEBUG=false
 ```
 
+Frontend unit tests (`npm run test:unit`) cover the currency display rules, including SGD-first mode
+(historical rate first, reference rate otherwise, original amount when no rate exists).
+
+**Total: 178 backend tests.**
+
 ## End-to-end (Playwright)
 
-`frontend/e2e/journeys.spec.ts` runs the 12 core journeys **in order** against one fresh trip, with
+`frontend/e2e/journeys.spec.ts` runs the core journeys **in order** against one fresh trip, with
 two users in separate browser contexts:
 
 1. Register → 2. Log in → 3. Create trip (SGD) → 4. Generate invitation code → 5. Second user joins
 with the code → 6. Add an equally split expense (review → confirm) → 7. Fixed split, including a
 mismatched split that is blocked → 8. Member pays back part of what they owe → 9. Recipient confirms
 (balance becomes partially paid) → 10. Add itinerary stops (unknown travel time is flagged, never
-guessed) → 11. Save and vote on a restaurant → 12. Analytics totals exclude reimbursements.
+guessed) → 10b. AI day planner and Discover open on request and make **no AI calls** until a button
+is pressed → 11. Save and vote on a restaurant → 12. Analytics totals exclude reimbursements.
 
 ### Running
 

@@ -70,7 +70,7 @@ directly: `http://127.0.0.1:8000/api/...`). All paths end with `/`.
 | Method | Path | Notes |
 |---|---|---|
 | GET/POST | `/trips/<id>/expenses/` | Filters: `status` (incl. `OVERDUE`), `category`, `payer`, `participant`, `mine=1`, `search`, `date_from`, `date_to`, `ordering`. Body: `description, category, status, amount, currency, exchange_rate?, payer, split_method, splits[{user, amount?, percentage?}], payment_deadline?, …` |
-| GET/PATCH/PUT/DELETE | `/trips/<id>/expenses/<exp_id>/` | |
+| GET/PATCH/PUT/DELETE | `/trips/<id>/expenses/<exp_id>/` | Responses include `home_currency` (SGD), `home_rate`, `home_rate_source`, `home_rate_as_of`: the rate into SGD recorded when the expense was created or its currency/rate changed. It is never recalculated later |
 | POST | `/trips/<id>/expenses/<exp_id>/status/` | `{status, payer?}` lifecycle transition |
 | GET/DELETE | `/trips/<id>/expenses/<exp_id>/receipt/` | Member-only download / remove |
 | POST | `/trips/<id>/expenses/parse/` | `{text}` → rule-based draft (never saved) |
@@ -93,7 +93,7 @@ participants must be members; Decimal largest-remainder allocation for equal and
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/trips/<id>/analytics/` | Summary, forecast, categories, daily series, goals, health flags, member contributions, insights, `me` |
-| GET | `/overview/` | Cross-trip overview in your home currency, deadlines, activity, invitations |
+| GET | `/overview/` | Cross-trip overview in your home currency, deadlines, activity, invitations, and `next_up` (the next itinerary day's unvisited stops for your current/next trip) |
 
 ## Itinerary
 
@@ -142,15 +142,29 @@ Send `{"type":"ping"}` to keep alive. Close codes: `4401` unauthenticated, `4403
 | PATCH/DELETE | `/notifications/<n_id>/` | `{is_read}` |
 | POST | `/notifications/read-all/` | `{trip?}` |
 
-## AI (not connected)
+## AI
+
+All AI endpoints are trip-scoped (non-members get 404) and only call Gemini on POST. Errors use the
+normal envelope with codes `ai_not_connected`, `ai_rate_limited` (429), `ai_usage_limit` (429),
+`ai_busy` (409), `ai_invalid_response` (502), `ai_timeout` (504), `ai_unavailable` / `ai_model_unavailable` (503).
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/trips/<id>/ai/status/` | `{provider: "none", connected: false, message, services[5]}` |
-| GET | `/trips/<id>/ai/context/` | Read-only snapshot a future provider would receive |
+| GET | `/trips/<id>/ai/status/` | `{provider, connected, message, services[], usage: {used_today, daily_limit, remaining_today, model}}`. Never calls Gemini |
+| GET | `/trips/<id>/ai/context/` | Exactly the trip facts the assistant is sent (no names, emails or balances) |
+| GET/POST | `/trips/<id>/ai/plans/` | GET `?day=` your draft plans. POST `{day, request, start_time?, end_time?, pace?, budget?, include_meals?, fresh?}` → `AIDayPlan` (201). Nothing is added to the itinerary |
+| GET/PATCH/DELETE | `/trips/<id>/ai/plans/<p_id>/` | Author only. PATCH `{items}`: keep/skip (`accepted`), edit, reorder or add your own items (no AI). DELETE discards |
+| POST | `/…/plans/<p_id>/refine/` | `{instruction, focus?: [ref], fresh?}`. `instruction` may be `relax`, `optimise`, `tighten` or free text; `focus` regenerates just those items. Your own and already-planned items are kept |
+| POST | `/…/plans/<p_id>/undo/` | Restore the version before the last refine |
+| POST | `/…/plans/<p_id>/apply/` | `{refs?}` → adds accepted AI/your items as stops; `{added: Stop[], day}`. Once only |
+| POST | `/trips/<id>/ai/recommend/` | `{kind: activities\|food\|budget, prompt?, fresh?}` → `{kind, result, ai_generated: true}` |
 | GET/POST | `/trips/<id>/ai/conversations/` | Your private conversations |
 | GET/PATCH/DELETE | `/…/conversations/<c_id>/` | |
-| POST | `/…/conversations/<c_id>/messages/` | `{content, capability}` → stored with `status: NOT_SENT`, `reply: null`. No response is generated |
+| POST | `/…/conversations/<c_id>/messages/` | `{content}` → `{message, reply, follow_ups}`; when AI is off the message is stored `NOT_SENT`; on failure `reply: null` and `error {code, message}` |
+
+**Plan item** fields: `ref, source (ai|user|existing), start_time, end_time, duration_minutes, title,
+kind, place_name, place_id, existing_stop_id, reason, notes, warnings[] (from AI), computed[] (TripWise
+timing checks), distance_km (straight-line from the previous saved place), accepted`.
 
 ## Health
 

@@ -103,7 +103,11 @@ Newest first, on `feature/ui-refinement` (the documentation commit that adds thi
   doesn't forward them. Behind a reverse proxy, route `/ws/` to Daphne. Without a socket, chat polls every 4 s.
 * **In-memory channel layer** unless `REDIS_URL` is set, so live chat only spans one backend process.
 * **Deadline reminders** are generated when a user opens the app, or when the command runs; there is no email.
-* **No place search or routing** (by design in v1); places and travel times are entered by members.
+* **No place search or routing** (by design); places and travel times are entered by members. AI
+  plans show straight-line distances only and tell people to check travel times.
+* **AI quality depends on Gemini.** Suggestions can be wrong; they are always labelled and must be
+  accepted by a member. Google sometimes returns 503 when busy; TripWise retries once, then asks
+  people to try again.
 * **Notifications "Mark all as read"** applies to all notifications (or the selected trip), not just the
   current kind filter.
 * **OneDrive-synced checkouts** make Next.js slower to start ("waiting for filesystem to settle").
@@ -170,3 +174,37 @@ merged into `main`.
 * Visual checks at tablet and mobile widths. The dev machine ran out of memory during this
   session, the Next dev worker crashed (Windows 0xC0000142), and the 390px check could not
   be completed.
+
+## Phase 3: smart travel experience (branch `feature/smart-travel-experience`)
+
+TripWise is now a travel companion first, with finance as a supporting feature.
+
+**Gemini smart planning** (see EXTERNAL_INTEGRATIONS.md → AI)
+* Day planner on the itinerary: describe the day, set start/finish, pace and budget feel, get a
+  timeline with reasons, warnings and "why this order". Keep/skip, edit, add your own, regenerate
+  one slot, "relax" / "minimise backtracking" / "fit in more" / free-text changes, undo, regenerate,
+  then add only the accepted items. Saved stops are never touched.
+* Discover page: activity ideas (save as a place, or send to the planner) and food help limited to
+  saved restaurants. Budget guidance on the Expenses summary. Ask TripWise assistant with follow-ups.
+* Five backend services, schema-validated JSON, cache, per-user/global limits, in-flight guard, 429
+  cooldown, one retry on Google 503, usage log, friendly errors that always point to the manual path.
+* Verified live against Gemini (`gemini-3.5-flash-lite`): plan generated with a saved restaurant
+  correctly referenced and "check opening hours" notes, and "relax" refine preserved skipped items.
+
+**SGD-first currency**
+* Each expense records its historical rate into SGD (`home_rate`, source, date) at creation or when
+  its currency/rate changes; existing expenses were backfilled once. Never recalculated afterwards.
+* A global, remembered toggle `S$ SGD | NT$ TWD` (local currency comes from the trip). SGD mode shows
+  "≈ S$…" using the recorded rate, with the original amount in the tooltip; no rate → original amount.
+
+**Simpler navigation and pages**
+* Trip sections: Overview, Itinerary, Discover, Expenses, Group (with sub-tabs for map, food,
+  transactions, settle up, insights, analytics, chat, members).
+* Dashboard: current trip and today's/next activities, quick actions, trips, recent activity and a
+  compact money card. Trip overview: quick actions, next-up timeline, compact budget.
+* Itinerary: drag-and-drop reordering (locked stops stay put), clearer day tabs.
+
+**Tests:** 178 backend tests, 14 frontend unit tests and 13 Playwright journeys pass.
+
+**Still open:** a narrow-screen visual pass of the new pages (dev machine memory made the 390 px
+check unreliable), and further simplification of the Add expense / Create trip forms.

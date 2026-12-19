@@ -58,7 +58,18 @@ unless `DJANGO_DEBUG=true`. Never use these accounts outside local development.
 | `REDIS_URL` | empty | Channels layer for multiple processes; in-memory when empty |
 | `GOOGLE_OAUTH_CLIENT_ID` | empty | Enables "Sign in with Google" |
 | `EXCHANGE_RATE_PROVIDER` | `sample` | Only `sample` ships in v1 |
-| `AI_PROVIDER` | `none` | Only `none` exists; no AI is integrated |
+| `AI_PROVIDER` | `none` | `none` (AI off) or `gemini` |
+| `GEMINI_API_KEY` | empty | Server-side only. Get a free key in Google AI Studio; never commit it or use a `NEXT_PUBLIC_` variable |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Any current Gemini model your key can use. TripWise never changes it by itself |
+| `GEMINI_TIMEOUT_SECONDS` | `45` | Per request |
+| `GEMINI_THINKING_BUDGET` | `512` | Only applied to 2.5-series models |
+| `AI_USER_DAILY_LIMIT` / `AI_GLOBAL_DAILY_LIMIT` / `AI_GLOBAL_PER_MINUTE` | `40` / `200` / `8` | TripWise's own limits; keep them within your Gemini quota |
+| `AI_RATE_LIMIT_COOLDOWN_SECONDS` | `60` | Pause after Google returns 429 |
+| `AI_CACHE_HOURS` | `24` | Identical requests are served from cache |
+| `HOME_CURRENCY` | `SGD` | Currency each expense's historical rate is recorded in, and the default display currency |
+
+**Turning on AI:** add `AI_PROVIDER=gemini` and `GEMINI_API_KEY=…` to `backend/.env`, then restart the
+backend (env is read at start-up). `GET /api/trips/<id>/ai/status/` should report `connected: true`.
 | `PLACES_PROVIDER` | `none` | Place search/geocoding; `none` means manual entry |
 | `THROTTLE_ANON`, `THROTTLE_USER`, `THROTTLE_AUTH`, `THROTTLE_INVITE_CODE` | 60/min, 600/min, 20/min, 20/min | Rate limits |
 | `JWT_COOKIE_SAMESITE` | `Lax` | Refresh cookie |
