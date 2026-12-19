@@ -502,3 +502,36 @@ export interface ChatPage {
   has_more: boolean;
   unread: number;
 }
+
+export type NotificationKind =
+  | "EXPENSE_NEW"
+  | "EXPENSE_ASSIGNED"
+  | "EXPENSE_UPDATED"
+  | "PAYMENT_DUE_SOON"
+  | "PAYMENT_OVERDUE"
+  | "REIMBURSEMENT_SUBMITTED"
+  | "REIMBURSEMENT_CONFIRMED"
+  | "REIMBURSEMENT_REJECTED"
+  | "INVITATION"
+  | "MEMBER_JOINED"
+  | "ITINERARY_UPDATED"
+  | "ANNOUNCEMENT";
+
+export interface AppNotification {
+  id: number;
+  kind: NotificationKind;
+  kind_label: string;
+  title: string;
+  body: string;
+  link: string;
+  is_read: boolean;
+  created_at: string;
+  trip: { id: number; name: string } | null;
+  actor: UserSummary | null;
+}
+
+export interface NotificationPage {
+  results: AppNotification[];
+  has_more: boolean;
+  unread: number;
+}
