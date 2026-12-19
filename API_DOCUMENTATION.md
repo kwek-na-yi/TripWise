@@ -103,11 +103,11 @@ participants must be members; Decimal largest-remainder allocation for equal and
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/trips/<id>/itinerary/` | Days (created for every trip date) with stops and engine `issues` |
+| GET | `/trips/<id>/itinerary/` | Days (created for every trip date) with stops and engine `issues`. Each stop has `starts_at`/`ends_at` (local date-times at the destination; the end may be on a later date), `end_time` and `ends_on_later_day`. Overnight activities are an `info` issue (`overnight`), not an error; a late night running into the next day's first activity is `critical` (`overnight_clash`) on both days |
 | PATCH | `/trips/<id>/itinerary/days/<day_id>/` | `title, notes, day_start` |
 | POST | `/…/days/<day_id>/reorder/` | `{order: [stop ids]}` (locked stops keep their position) |
 | POST | `/…/days/<day_id>/auto-schedule/` | Returns the day plus `schedule_issues` |
-| POST | `/trips/<id>/itinerary/stops/` | `{day, title, kind, location?, start_time?, duration_minutes, travel_minutes?, travel_mode?, is_locked?, notes?}` |
+| POST | `/trips/<id>/itinerary/stops/` | `{day, title, kind, location?, start_time?, starts_next_day?, duration_minutes (5–1440), travel_minutes?, travel_mode?, is_locked?, notes?}`. `starts_next_day` puts an after-midnight start (e.g. 00:30) on the night of `day` |
 | PATCH/DELETE | `/…/stops/<stop_id>/` | |
 | POST | `/…/stops/<stop_id>/move/` | `{day, position}` |
 

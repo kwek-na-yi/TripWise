@@ -28,7 +28,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState, type DragEvent } from "react";
+import { Fragment, Suspense, useMemo, useState, type DragEvent } from "react";
 import { DayPlanner } from "@/components/ai/day-planner";
 import { STOP_KINDS, StopFormModal } from "@/components/itinerary/stop-form";
 import { Button } from "@/components/ui/button";
@@ -41,7 +41,9 @@ import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
 import { formatDate, minutesToLabel } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
+import { formatTime12 } from "@/lib/time-input";
 import { useTrip } from "@/lib/trip-context";
+import { TimeField } from "@/components/ui/time-input";
 import type { Itinerary, ItineraryDay, ItineraryIssue, ItineraryStop, SavedLocation, StopKind, TripWeather } from "@/lib/types";
 
 const KIND_ICON: Record<StopKind, typeof MapPin> = { ACTIVITY: MapPin, MEAL: UtensilsCrossed, TRANSPORT: Train, REST: Coffee, STAY: BedDouble };
@@ -54,10 +56,6 @@ const ISSUE_META: Record<ItineraryIssue["level"], { icon: typeof Info; cls: stri
 
 function hhmm(t: string | null) {
   return t ? t.slice(0, 5) : null;
-}
-
-function minToHHMM(m: number) {
-  return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }
 
 function DaySettingsModal({ tripId, day, onClose, onSaved }: { tripId: number; day: ItineraryDay; onClose: () => void; onSaved: () => void }) {
@@ -102,7 +100,7 @@ function DaySettingsModal({ tripId, day, onClose, onSaved }: { tripId: number; d
           <Input id="day-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="e.g. Old Taipei & temples" />
         </Field>
         <Field label="Day starts at" htmlFor="day-start" hint="Auto-schedule starts from this time.">
-          <Input id="day-start" type="time" value={start} onChange={(e) => setStart(e.target.value)} />
+          <TimeField id="day-start" value={start} onChange={(v, ok) => ok && setStart(v)} placeholder="e.g. 9am" />
         </Field>
       </div>
     </Modal>
@@ -168,11 +166,11 @@ function StopRow({
         </div>
       )}
       <div className={clsx("flex gap-3 rounded-xl border bg-white p-3.5 transition-[box-shadow,border-color] hover:border-navy-200 hover:shadow-[var(--shadow-card)]", critical ? "border-danger/40" : "border-line", stop.visited && "opacity-70", drag?.draggable && "cursor-grab active:cursor-grabbing")}>
-        <div className="flex w-12 shrink-0 flex-col items-center gap-1">
+        <div className="flex w-16 shrink-0 flex-col items-center gap-1">
           <span className={clsx("flex h-10 w-10 items-center justify-center rounded-xl", stop.visited ? "bg-success-soft text-success" : "bg-navy-100 text-navy-700")}>
             {stop.visited ? <CheckCircle2 className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
           </span>
-          <span className="text-xs font-semibold tabular text-navy-900">{start ?? "—"}</span>
+          <span className="whitespace-nowrap text-xs font-semibold tabular text-navy-900">{start ? formatTime12(start) : "—"}</span>
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -187,7 +185,7 @@ function StopRow({
           <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted">
             <span className="inline-flex items-center gap-1">
               <Clock className="h-3 w-3" />
-              {start && info?.end != null ? `${start}–${minToHHMM(info.end)}` : minutesToLabel(stop.duration_minutes)}
+              {start && stop.end_time ? `${formatTime12(start)} – ${formatTime12(stop.end_time)}${stop.ends_at && stop.starts_at && stop.ends_at.slice(0, 10) > stop.starts_at.slice(0, 10) ? " next day" : ""} · ${minutesToLabel(stop.duration_minutes)}` : minutesToLabel(stop.duration_minutes)}
             </span>
             <span>{STOP_KINDS.find((k) => k.value === stop.kind)?.label}</span>
             {stop.location && (
@@ -413,7 +411,7 @@ function ItineraryInner() {
               <div>
                 <h2 className="text-xl font-semibold text-navy-900">{day.title || `Day ${day.index}`}</h2>
                 <p className="text-sm text-muted">
-                  {formatDate(day.date, { weekday: "long", day: "numeric", month: "long" })} · starts {day.day_start.slice(0, 5)}
+                  {formatDate(day.date, { weekday: "long", day: "numeric", month: "long" })} · starts {formatTime12(day.day_start.slice(0, 5))}
                   {day.stops.length > 0 && ` · ${visited}/${day.stops.length} visited`}
                 </p>
               </div>
@@ -479,8 +477,15 @@ function ItineraryInner() {
             ) : (
               <ol>
                 {day.stops.map((s, i) => (
+                  <Fragment key={s.id}>
+                  {s.starts_next_day && !day.stops[i - 1]?.starts_next_day && (
+                    <li className="my-2 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.06em] text-navy-700" aria-label="After midnight">
+                      <span className="h-px flex-1 bg-navy-200" />
+                      After midnight · {formatDate(s.starts_at!.slice(0, 10), { weekday: "short", day: "numeric", month: "short" })}
+                      <span className="h-px flex-1 bg-navy-200" />
+                    </li>
+                  )}
                   <StopRow
-                    key={s.id}
                     stop={s}
                     index={i}
                     count={day.stops.length}
@@ -519,6 +524,7 @@ function ItineraryInner() {
                       },
                     }}
                   />
+                  </Fragment>
                 ))}
               </ol>
             )}

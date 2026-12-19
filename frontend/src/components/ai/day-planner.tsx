@@ -28,6 +28,7 @@ import { Card, CardBody } from "@/components/ui/card";
 import { Badge } from "@/components/ui/data";
 import { Skeleton } from "@/components/ui/feedback";
 import { Checkbox, Disclosure, Field, Input, Select, SegmentedControl, Textarea } from "@/components/ui/form";
+import { TimeField } from "@/components/ui/time-input";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
 import { formatDate, minutesToLabel } from "@/lib/format";
@@ -204,10 +205,10 @@ export function DayPlanner({ trip, day, dayIndex, onApplied, onClose, initialReq
             </div>
             <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto]">
               <Field label="Start around" htmlFor="plan-start">
-                <Input id="plan-start" type="time" value={start} onChange={(e) => setStart(e.target.value)} />
+                <TimeField id="plan-start" value={start} onChange={(v, ok) => ok && v && setStart(v)} placeholder="e.g. 9:30am" />
               </Field>
               <Field label="Finish by" htmlFor="plan-end">
-                <Input id="plan-end" type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
+                <TimeField id="plan-end" value={end} onChange={(v, ok) => ok && v && setEnd(v)} placeholder="e.g. 9:30pm" />
               </Field>
               <Field label="Pace">
                 <SegmentedControl aria-label="Pace" value={pace} onChange={setPace} options={[{ value: "relaxed", label: "Relaxed" }, { value: "balanced", label: "Balanced" }, { value: "packed", label: "Packed" }]} />
@@ -374,7 +375,7 @@ function PlanItemCard({ item, showDistance, disabled, onToggle, onSave, onRemove
                 <Input id={`t-${item.ref}`} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} required />
               </Field>
               <Field label="Start" htmlFor={`s-${item.ref}`}>
-                <Input id={`s-${item.ref}`} type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} required />
+                <TimeField id={`s-${item.ref}`} value={startTime} onChange={(v, ok) => ok && setStartTime(v)} />
               </Field>
               <Field label="Minutes" htmlFor={`d-${item.ref}`}>
                 <Input id={`d-${item.ref}`} type="number" min={5} max={720} step={5} value={duration} onChange={(e) => setDuration(e.target.value)} required />
@@ -504,7 +505,7 @@ function AddOwnItem({ disabled, onAdd }: { disabled: boolean; onAdd: (item: Part
         <Input id="own-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Coffee at the hotel" maxLength={160} required autoFocus />
       </Field>
       <Field label="Start" htmlFor="own-time">
-        <Input id="own-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} required />
+        <TimeField id="own-time" value={time} onChange={(v, ok) => ok && setTime(v)} />
       </Field>
       <Field label="Minutes" htmlFor="own-dur">
         <Input id="own-dur" type="number" min={5} max={720} step={5} value={duration} onChange={(e) => setDuration(e.target.value)} />

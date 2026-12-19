@@ -140,6 +140,19 @@ test.describe.serial("TripWise core journeys", () => {
     }
     // Travel time was never entered, so the engine must say so rather than guess.
     await expect(a.getByText(/travel time/i).first()).toBeVisible();
+
+    // Natural time entry and an overnight activity: 7pm until 2am the next day.
+    await a.getByRole("button", { name: "Add activity" }).first().click();
+    const dialog = a.getByRole("dialog");
+    await dialog.locator("#stop-title").fill("Hongdae night out");
+    await dialog.locator("#stop-start").fill("7pm");
+    await dialog.locator("#stop-end").fill("2am");
+    await expect(dialog.getByTestId("stop-when")).toContainText("7:00 PM");
+    await expect(dialog.getByTestId("stop-when")).toContainText("2:00 AM");
+    await expect(dialog.getByTestId("stop-when")).toContainText("overnight");
+    await dialog.getByRole("button", { name: "Add to day" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(a.getByText("7:00 PM – 2:00 AM next day · 7h")).toBeVisible();
   });
 
   test("10b. AI day planner opens on request and never calls AI by itself", async () => {
@@ -189,9 +202,9 @@ test.describe.serial("TripWise core journeys", () => {
     await expect(details.getByText("Pinned on the map")).toBeVisible();
     await expect(details.getByText("Day 1", { exact: true })).toBeVisible();
 
-    // The day view numbers stops in itinerary order (two earlier stops have no location).
+    // The day view numbers stops in itinerary order (three earlier stops have no location).
     await a.getByRole("tab", { name: "Day 1" }).click();
-    await expect(a.getByRole("button", { name: /Stop 3: N Seoul Tower/ })).toBeVisible();
+    await expect(a.getByRole("button", { name: /Stop 4: N Seoul Tower/ })).toBeVisible();
     await expect(a.getByText(/no location/i).first()).toBeVisible();
 
     // Category filter hides and shows markers.
