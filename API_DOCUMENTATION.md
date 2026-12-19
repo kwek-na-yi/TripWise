@@ -61,7 +61,11 @@ directly: `http://127.0.0.1:8000/api/...`). All paths end with `/`.
 
 | Method | Path | Notes |
 |---|---|---|
-| GET/POST | `/trips/<id>/locations/` | Saved places; `latitude`/`longitude` together or not at all |
+| GET/POST | `/trips/<id>/locations/` | Saved places; `latitude`/`longitude` together or not at all. POST returns **409** `duplicate_place` with `details.existing {id, name, address}` when the trip already has the same provider place or the same name within 200 m; send `allow_duplicate: true` to add it anyway (also applies to `POST /restaurants/`) |
+| GET | `/trips/<id>/board/` | Discovery Board: `{places, members}`; each place adds `keen` (members), `keen_count`, `i_am_keen`, `comment_count` |
+| POST | `/trips/<id>/locations/<loc_id>/keen/` | Toggle “I’m keen”. For a restaurant this is its up-vote. Returns the board place |
+| GET/POST | `/trips/<id>/locations/<loc_id>/comments/` | Comments `{body}` (≤1000 chars). Posting notifies the suggester and earlier commenters |
+| DELETE | `/trips/<id>/locations/<loc_id>/comments/<comment_id>/` | Author or trip admin/co-admin only |
 | GET/PATCH/PUT/DELETE | `/trips/<id>/locations/<loc_id>/` | Includes `visited`, `restaurant_id`, `coordinate_source` (`SEARCH`/`PIN`/`MANUAL`), `approximate`, `provider`, `data_source`, and `days` [{id, index, date, stop_id}] from the itinerary |
 | GET | `/trips/<id>/map/status/` | `{search, routing, provider, attribution, route_modes, setup_hint, credits_today, daily_limit, weather, center}`. Never calls a provider |
 | GET | `/trips/<id>/places/search/?q=` | Geoapify results `{external_id, name, address, latitude, longitude, category, precise, result_type, area_note}`; `enabled: false` with a setup hint when no key. Errors: `provider_limit` (429), `provider_key_rejected` / `provider_unavailable` (503) |

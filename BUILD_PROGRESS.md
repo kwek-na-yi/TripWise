@@ -1,24 +1,45 @@
 # Build progress
 
-_Last updated: 19 December 2026_
+_Last updated: 20 December 2026_
 
-## Status
+## Status (source of truth for resuming)
 
-**v1 feature-complete.** All 25 steps of the build plan are done. The work is on stacked feature
-branches and has **not** been merged into `main`; no pull requests have been opened (by request).
+`main` contains everything merged so far. Work continues one feature branch and pull request at a time.
 
-| Check | Result |
+| PR | Branch | Scope | State |
+|---|---|---|---|
+| #1 | `feature/smart-travel-experience` | Map, Geoapify, weather, AI planning (phase 3 below) | Merged |
+| #2 | `feature/email-smtp` | Gmail SMTP email and branded templates | Merged |
+| #3 | `feature/natural-time-overnight` | Natural time entry ("7pm", "12:30am"), overnight stops with real dates, clash detection across midnight | Merged |
+| #4 | `feature/discovery-board` | Group board: suggestions, keen votes, comments, duplicate detection | In progress |
+
+| Check (latest branch) | Result |
 |---|---|
-| Backend tests (`python manage.py test apps`) | **152 passed** |
-| Migrations in sync (`makemigrations --check`) | Yes |
-| TypeScript (`tsc --noEmit`) and ESLint | Clean |
-| Playwright journeys (`npm run test:e2e`) | **12 / 12 passed** |
-| Docker images (`docker compose --profile full build`) | Backend and frontend images build (incl. production `next build`) |
+| Backend `python manage.py test apps` | **221 passed** |
+| Frontend unit tests, typecheck, lint | 21 passed, clean |
+| Playwright `npx playwright test` | **16 / 16 passed** |
+| `npm run build` | Succeeds |
 
-## Current branch
+### Backlog, in planned order
 
-`feature/ui-refinement` is the tip and contains everything below. To review the whole build, compare
-`main...feature/ui-refinement`.
+1. ~~Natural time entry and overnight scheduling~~ (PR #3)
+2. Discovery Board (PR #4). **Plan my trip with AI** from the board's most-keen places comes with item 3.
+3. AI full-trip planning (Gemini): draft several days from the board and preferences; review before saving; manual flow unchanged without AI.
+4. Itinerary and map side by side on desktop.
+5. Transport comparison between stops (walk, cycle, drive, transit) from Geoapify routing only; nothing estimated without a provider.
+6. Restaurant photos, reviews and menus from a legitimate provider with attribution (needs a provider decision; nothing fabricated).
+7. Navigation, accessibility and mobile pass using real-browser screenshots.
+8. Deployment docs: Vercel frontend, separate backend and PostgreSQL.
+
+### Resuming
+
+1. `git switch main && git pull`, then `git switch <branch in progress>` (table above).
+2. Backend: `cd backend && .venv/Scripts/python.exe manage.py migrate && .venv/Scripts/python.exe manage.py runserver 127.0.0.1:8000`.
+   During automated testing the server ran with `EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend`
+   so no real email is sent; plain `runserver` uses SMTP from `backend/.env`.
+3. Frontend: `cd frontend && npm run dev -- -p 3000`.
+4. Checks: `manage.py test apps`, `npm run typecheck && npm run lint && npm run test:unit && npm run build`,
+   `npx playwright test` (needs both servers running).
 
 ## Branches (each built on the previous one)
 

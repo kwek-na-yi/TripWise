@@ -248,6 +248,44 @@ test.describe.serial("TripWise core journeys", () => {
     await expect(a.getByRole("button", { name: "Vote for Myeongdong Kyoja" }).first()).toHaveAttribute("aria-pressed", "true");
   });
 
+  test("11b. group board: suggest, catch a duplicate, keen and comment across members", async () => {
+    await b.goto(`/trips/${tripId}/board`);
+    await b.getByRole("button", { name: "Suggest a place" }).click();
+    let dialog = b.getByRole("dialog");
+    await dialog.locator("#suggest-name").fill("Bukchon Hanok Village");
+    await dialog.locator("#suggest-address").fill("Jongno-gu");
+    await dialog.getByRole("button", { name: "Suggest", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    const card = b.getByTestId("board-card").filter({ hasText: "Bukchon Hanok Village" });
+    await expect(card).toBeVisible();
+
+    // The restaurant saved in Food is on the board too, with its vote counted as "keen".
+    await expect(b.getByTestId("board-card").filter({ hasText: "Myeongdong Kyoja" }).getByTestId("keen-summary")).toBeVisible();
+
+    // Suggesting the same place again is caught.
+    await b.getByRole("button", { name: "Suggest a place" }).click();
+    dialog = b.getByRole("dialog");
+    await dialog.locator("#suggest-name").fill("bukchon hanok village");
+    await dialog.getByRole("button", { name: "Suggest", exact: true }).click();
+    await expect(dialog.getByText(/already on the board/)).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(b.getByTestId("board-card").filter({ hasText: "Bukchon Hanok Village" })).toHaveCount(1);
+
+    // Another member is keen and asks a question.
+    await a.goto(`/trips/${tripId}/board`);
+    const aCard = a.getByTestId("board-card").filter({ hasText: "Bukchon Hanok Village" });
+    await aCard.getByRole("button", { name: "I'm keen" }).click();
+    await expect(aCard.getByRole("button", { name: "Keen" })).toHaveAttribute("aria-pressed", "true");
+    await expect(aCard.getByTestId("keen-summary")).toContainText("1 of 2");
+    await aCard.getByRole("button", { name: /Comments on Bukchon/ }).click();
+    dialog = a.getByRole("dialog");
+    await dialog.getByLabel("Add a comment").fill("Best early morning before the crowds?");
+    await dialog.getByRole("button", { name: "Post" }).click();
+    await expect(dialog.getByText("Best early morning before the crowds?")).toBeVisible();
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(aCard.getByRole("button", { name: /Comments on Bukchon.*\(1\)/ })).toBeVisible();
+  });
+
   test("12. view analytics", async () => {
     await a.goto(`/trips/${tripId}/analytics`);
     await expect(a.getByRole("heading", { name: "Analytics", exact: true })).toBeVisible();

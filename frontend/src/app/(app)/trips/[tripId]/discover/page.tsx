@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/data";
 import { EmptyState, Skeleton } from "@/components/ui/feedback";
 import { Input } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
-import { api } from "@/lib/api";
+import { api, duplicateOf } from "@/lib/api";
 import { minutesToLabel } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
@@ -71,10 +71,14 @@ export default function DiscoverPage() {
         },
       });
       setSaved((s) => ({ ...s, [idea.title]: true }));
-      toast(`Saved “${idea.title}” to your places`);
+      toast(`Added “${idea.title}” to the group board`);
       places.reload();
-    } catch {
-      toast("Couldn't save that place", "error");
+    } catch (err) {
+      const existing = duplicateOf(err);
+      if (existing) {
+        setSaved((s) => ({ ...s, [idea.title]: true }));
+        toast(`“${existing.name}” is already on the group board`);
+      } else toast("Couldn't save that place", "error");
     }
   }
 

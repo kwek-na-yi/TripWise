@@ -1,7 +1,7 @@
 from django.urls import path
 from rest_framework.routers import SimpleRouter
 
-from . import views
+from . import board, views
 
 router = SimpleRouter()
 router.register(r"trips/(?P<trip_id>\d+)/locations", views.SavedLocationViewSet, basename="trip-location")
@@ -12,5 +12,9 @@ urlpatterns = [
     path("trips/<int:trip_id>/places/search/", views.TripPlaceSearchView.as_view(), name="trip-places-search"),
     path("trips/<int:trip_id>/map/days/<int:pk>/route/", views.DayRouteView.as_view(), name="trip-day-route"),
     path("trips/<int:trip_id>/weather/", views.TripWeatherView.as_view(), name="trip-weather"),
+    path("trips/<int:trip_id>/board/", board.BoardView.as_view(), name="trip-board"),
+    path("trips/<int:trip_id>/locations/<int:pk>/keen/", board.KeenView.as_view(), name="trip-location-keen"),
+    path("trips/<int:trip_id>/locations/<int:pk>/comments/", board.CommentsView.as_view(), name="trip-location-comments"),
+    path("trips/<int:trip_id>/locations/<int:pk>/comments/<int:comment_id>/", board.CommentDetailView.as_view(), name="trip-location-comment"),
     *router.urls,
 ]

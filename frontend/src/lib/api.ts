@@ -153,3 +153,10 @@ export interface Paginated<T> {
   previous: string | null;
   results: T[];
 }
+
+/** The place a create request clashed with (HTTP 409 `duplicate_place`), or null. */
+export function duplicateOf(err: unknown): { id: number; name: string; address: string } | null {
+  if (!(err instanceof ApiError) || err.code !== "duplicate_place") return null;
+  const existing = (err.details as { existing?: { id: number; name: string; address: string } } | null)?.existing;
+  return existing ?? null;
+}
