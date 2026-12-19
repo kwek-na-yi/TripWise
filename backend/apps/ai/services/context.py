@@ -6,6 +6,8 @@ Everything comes from this trip only, so prompts can never mix trips or users.
 
 from __future__ import annotations
 
+from django.db.models import Count
+
 from apps.analytics.services import jsonable, trip_summary
 from apps.itinerary.models import ItineraryDay
 from apps.locations.models import SavedLocation
@@ -35,8 +37,11 @@ def trip_basics(trip) -> dict:
 
 def places(trip, limit: int = 60) -> list[dict]:
     out = []
-    for loc in SavedLocation.objects.filter(trip=trip).order_by("-created_at")[:limit]:
+    qs = SavedLocation.objects.filter(trip=trip).annotate(keen=Count("votes", distinct=True)).order_by("-created_at")[:limit]
+    for loc in qs:
         item = {"id": loc.id, "name": loc.name, "category": loc.get_category_display()}
+        if loc.keen:
+            item["members_keen"] = loc.keen
         if loc.address:
             item["area"] = loc.address[:90]
         if loc.estimated_duration_minutes:

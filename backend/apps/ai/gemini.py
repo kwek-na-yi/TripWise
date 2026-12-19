@@ -145,7 +145,7 @@ def store(key: str, feature: str, payload) -> None:
 # --- Main entry point ----------------------------------------------------------------
 
 
-def generate_json(*, feature: str, user, trip, system: str, prompt: str, schema: dict, validate, cache_parts=None, fresh: bool = False, temperature: float = 0.6):
+def generate_json(*, feature: str, user, trip, system: str, prompt: str, schema: dict, validate, cache_parts=None, fresh: bool = False, temperature: float = 0.6, max_output_tokens: int = 4096):
     """Ask Gemini for JSON matching ``schema``; return ``validate(parsed)``.
 
     ``validate`` must raise :class:`AIInvalidResponse` (or ValueError) for unusable output.
@@ -178,7 +178,7 @@ def generate_json(*, feature: str, user, trip, system: str, prompt: str, schema:
             "temperature": temperature,
             "responseMimeType": "application/json",
             "responseSchema": schema,
-            "maxOutputTokens": 4096,
+            "maxOutputTokens": max_output_tokens,
         },
     }
     if settings.GEMINI_THINKING_BUDGET >= 0 and "2.5" in settings.GEMINI_MODEL:
