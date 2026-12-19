@@ -24,6 +24,7 @@ export function StopFormModal({
   dayId,
   stop,
   locations,
+  initialLocation,
   onClose,
   onSaved,
 }: {
@@ -32,20 +33,25 @@ export function StopFormModal({
   dayId: number;
   stop?: ItineraryStop;
   locations: SavedLocation[];
+  /** Pre-select a saved place when adding a new stop. */
+  initialLocation?: number;
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const [form, setForm] = useState({
+  const [form, setForm] = useState(() => {
+    const pre = !stop && initialLocation ? locations.find((l) => l.id === initialLocation) : undefined;
+    return {
     day: String(stop?.day ?? dayId),
-    title: stop?.title ?? "",
-    kind: stop?.kind ?? ("ACTIVITY" as StopKind),
-    location: stop?.location ? String(stop.location.id) : "",
-    start_time: stop?.start_time?.slice(0, 5) ?? "",
-    duration_minutes: String(stop?.duration_minutes ?? 60),
+    title: stop?.title ?? pre?.name ?? "",
+    kind: stop?.kind ?? (pre && ["RESTAURANT", "CAFE", "NIGHT_MARKET"].includes(pre.category) ? "MEAL" : "ACTIVITY") as StopKind,
+    location: stop?.location ? String(stop.location.id) : pre ? String(pre.id) : "",
+    start_time: stop?.start_time?.slice(0, 5) ?? pre?.preferred_visit_time?.slice(0, 5) ?? "",
+    duration_minutes: String(stop?.duration_minutes ?? pre?.estimated_duration_minutes ?? 60),
     travel_minutes: stop?.travel_minutes == null ? "" : String(stop.travel_minutes),
     travel_mode: stop?.travel_mode ?? "",
     notes: stop?.notes ?? "",
     is_locked: stop?.is_locked ?? false,
+    };
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);

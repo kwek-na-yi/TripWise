@@ -445,3 +445,40 @@ export interface Itinerary {
   notes: string;
   schedule_issues?: ItineraryIssue[];
 }
+
+export type FoodCategory = "RESTAURANT" | "CAFE" | "NIGHT_MARKET";
+export type RestaurantStatus = "IDEA" | "SHORTLIST" | "BOOKED" | "SKIPPED";
+
+export interface Restaurant {
+  id: number;
+  location_id: number;
+  name: string;
+  address: string;
+  latitude: string | null;
+  longitude: string | null;
+  category: FoodCategory;
+  description: string;
+  notes: string;
+  visited: boolean;
+  estimated_duration_minutes: number | null;
+  preferred_visit_time: string | null;
+  cuisine: string;
+  price_level: number | null;
+  price_note: string;
+  hours_note: string;
+  must_try: string;
+  dietary: string;
+  source_url: string;
+  reservation_needed: boolean;
+  status: RestaurantStatus;
+  verified_rating: string | null;
+  verified_source: string;
+  data_source: "USER" | "EXTERNAL";
+  added_by: UserSummary | null;
+  votes: { up: number; down: number; score: number; mine: -1 | 0 | 1 };
+  wishlist: { count: number; mine: boolean };
+  planned_stops: { id: number; date: string }[];
+  can_edit: boolean;
+  created_at: string;
+  updated_at: string;
+}

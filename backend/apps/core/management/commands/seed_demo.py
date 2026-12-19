@@ -116,4 +116,17 @@ class Command(BaseCommand):
         ok(as_("dina").post(it, {"day": d, "location": places["Raohe Night Market"], "start_time": "18:30", "travel_minutes": 20, "travel_mode": "Taxi"}, format="json"))
         ok(as_("alex").post(it, {"day": days[3]["id"], "location": places["Shilin Night Market"], "start_time": "19:00"}, format="json"))
 
+        # Food spots (member-entered details; no ratings are invented).
+        rurl = f"/api/trips/{tid}/restaurants/"
+        food = [
+            ok(as_("bella").post(rurl, {"name": "Fu Hang Dou Jiang", "category": "RESTAURANT", "cuisine": "Taiwanese breakfast", "price_level": 1, "price_note": "About NT$100 per person", "hours_note": "Tue–Sun mornings (per a blog post)", "must_try": "Thick egg pancake, salty soy milk", "address": "Huashan Market, Zhongxiao E Rd", "latitude": "25.044230", "longitude": "121.525050", "status": "SHORTLIST"}, format="json")),
+            ok(as_("chen").post(rurl, {"name": "Chun Shui Tang", "category": "CAFE", "cuisine": "Tea house", "price_level": 2, "must_try": "The original pearl milk tea", "dietary": "Vegetarian snacks"}, format="json")),
+            ok(as_("dina").post(rurl, {"name": "Lin Dong Fang Beef Noodles", "category": "RESTAURANT", "cuisine": "Beef noodle soup", "price_level": 2, "reservation_needed": False, "must_try": "Half-tendon beef noodles", "address": "Bade Rd Sec 2"}, format="json")),
+        ]
+        for key, votes in (("alex", [1, 1, 0]), ("bella", [1, 0, 1]), ("chen", [1, 1, -1]), ("dina", [0, 1, 1])):
+            for r, v in zip(food, votes):
+                if v:
+                    ok(as_(key).post(f"{rurl}{r['id']}/vote/", {"value": v}, format="json"))
+        ok(as_("alex").post(f"{rurl}{food[2]['id']}/wishlist/"))
+
         self.stdout.write(self.style.SUCCESS(f"Demo trip #{tid} ready. Log in as alex@demo.tripwise.local / {PASSWORD} (also bella, chen, dina)."))
