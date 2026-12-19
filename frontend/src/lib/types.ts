@@ -226,3 +226,54 @@ export interface SpendingGoal {
   amount: Money;
   created_at: string;
 }
+
+export type PairStatus = "UNPAID" | "PARTIALLY_PAID" | "AWAITING_CONFIRMATION" | "SETTLED" | "REJECTED";
+export type ReimbursementStatus = "AWAITING_CONFIRMATION" | "CONFIRMED" | "REJECTED" | "CANCELLED";
+export type ReimbursementMethod = "CASH" | "BANK_TRANSFER" | "E_WALLET" | "CARD" | "OTHER";
+
+export interface PairBalance {
+  debtor: UserSummary;
+  creditor: UserSummary;
+  owed: Money;
+  paid: Money;
+  awaiting: Money;
+  remaining: Money;
+  available_to_pay: Money;
+  status: PairStatus;
+  involves_me: boolean;
+}
+
+export interface MemberBalance {
+  user: UserSummary;
+  is_member: boolean;
+  paid_for_group: Money;
+  personal_share: Money;
+  net: Money;
+}
+
+export interface Balances {
+  currency: string;
+  pairs: PairBalance[];
+  members: MemberBalance[];
+  suggestions: { from: UserSummary; to: UserSummary; amount: Money }[];
+  totals: { outstanding: Money; awaiting: Money };
+  me: { net: Money; owe: Money; owed: Money; to_confirm: number };
+}
+
+export interface Reimbursement {
+  id: number;
+  payer: UserSummary;
+  recipient: UserSummary;
+  amount: Money;
+  method: ReimbursementMethod;
+  method_label: string;
+  is_digital: boolean;
+  reference: string;
+  note: string;
+  status: ReimbursementStatus;
+  rejection_reason: string;
+  created_by: UserSummary | null;
+  created_at: string;
+  responded_at: string | null;
+  history: { id: number; action: string; note: string; actor: UserSummary | null; created_at: string }[];
+}
