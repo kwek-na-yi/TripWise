@@ -94,7 +94,7 @@ class DeadlineReminderTests(APITestCase):
         n = Notification.objects.get(kind="PAYMENT_DUE_SOON")
         self.assertEqual(n.user, self.bob)
         self.assertIn("tomorrow", n.title)
-        self.assertEqual(n.link, f"/trips/{self.trip.id}/expenses/{eid}")
+        self.assertEqual(n.link, f"/trips/{self.trip.id}/expenses/transactions?expense={eid}")
 
     def test_overdue_and_moved_deadline_remind_again(self):
         eid = self.expense(self.today - timedelta(days=2), payer=self.alice)

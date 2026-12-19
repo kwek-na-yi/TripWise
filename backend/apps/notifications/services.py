@@ -79,5 +79,5 @@ def deadline_reminders(user=None, today=None) -> int:
         when = "today" if days == 0 else "tomorrow" if days == 1 else f"in {days} days" if days > 0 else f"{-days} day{'s' if days < -1 else ''} ago"
         title = f"Payment overdue: {exp.description}" if overdue else f"Payment due {when}: {exp.description}"
         body = f"{q(exp.amount):,} {exp.currency_id} · deadline {exp.payment_deadline:%d %b %Y}" + (f" ({when})" if overdue else "") + (" · no payer assigned yet" if not exp.payer_id else "")
-        notify(recipients, kind, title, body=body, trip=exp.trip, link=f"/trips/{exp.trip_id}/expenses/{exp.id}", dedupe_key=f"deadline:{exp.id}:{kind}:{exp.payment_deadline:%Y%m%d}")
+        notify(recipients, kind, title, body=body, trip=exp.trip, link=f"/trips/{exp.trip_id}/expenses/transactions?expense={exp.id}", dedupe_key=f"deadline:{exp.id}:{kind}:{exp.payment_deadline:%Y%m%d}")
     return reminders.count() - before
