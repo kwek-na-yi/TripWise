@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 from django.conf import settings
-from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
 
 from apps.core import audit
+from apps.core.email import send_email
 from apps.core.exceptions import BusinessRuleError
 from apps.notifications.models import Notification
 from apps.notifications.services import notify, trip_members
@@ -82,12 +82,15 @@ def invite_by_email(trip: Trip, actor, email: str) -> TripInvitation:
         TripInvitation.objects.filter(trip=trip, kind=TripInvitation.Kind.EMAIL, email__iexact=email, status=TripInvitation.Status.PENDING).update(status=TripInvitation.Status.REVOKED)
         invite = TripInvitation.objects.create(trip=trip, kind=TripInvitation.Kind.EMAIL, email=email, created_by=actor, expires_at=timezone.now() + EMAIL_INVITE_TTL)
     link = f"{settings.FRONTEND_URL}/invite/{invite.token}"
-    send_mail(
-        subject=f"{actor.name} invited you to {trip.name} on TripWise AI",
-        message=f"{actor.name} invited you to join the trip \"{trip.name}\" to {trip.destination}.\n\nAccept the invitation: {link}\n\nThis invitation expires in 7 days.",
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[email],
-        fail_silently=True,
+    days = EMAIL_INVITE_TTL.days
+    send_email(
+        "trip_invitation", email,
+        {
+            "inviter": actor.name, "trip_name": trip.name, "destination": trip.destination, "email": email,
+            "dates": f"{trip.start_date:%d %b} – {trip.end_date:%d %b %Y}" if trip.start_date and trip.end_date else "",
+            "action_url": link, "action_label": "View invitation", "valid_for": f"{days} day{'' if days == 1 else 's'}",
+        },
+        subject=f"{actor.name} invited you to {trip.name} on TripWise",
     )
     from apps.accounts.models import User
 

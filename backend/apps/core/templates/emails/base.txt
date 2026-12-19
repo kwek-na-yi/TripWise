@@ -1,0 +1,11 @@
+{% autoescape off %}TRIPWISE
+========
+
+{% block content %}{% endblock %}{% if action_url %}
+{{ action_label }}:
+{{ action_url }}
+{% endif %}{% block after %}{% endblock %}
+--
+{% block footer %}You're receiving this email because of activity on your TripWise account.{% endblock %}
+TripWise · Plan trips, share costs, travel together.
+{% endautoescape %}

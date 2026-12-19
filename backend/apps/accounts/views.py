@@ -29,7 +29,7 @@ from .serializers import (
     RegisterSerializer,
     UidTokenSerializer,
 )
-from .tokens import email_verification_token, password_reset_token, send_password_reset_email, send_verification_email
+from .tokens import email_verification_token, password_reset_token, send_password_changed_email, send_password_reset_email, send_verification_email
 
 logger = logging.getLogger(__name__)
 
@@ -157,6 +157,7 @@ class ChangePasswordView(APIView):
         serializer.is_valid(raise_exception=True)
         request.user.set_password(serializer.validated_data["new_password"])
         request.user.save(update_fields=["password"])
+        send_password_changed_email(request.user, how="from your account settings")
         return Response({"detail": "Password updated."})
 
 
@@ -192,6 +193,7 @@ class PasswordResetConfirmView(AuthThrottleMixin, APIView):
             return error_response(" ".join(getattr(exc, "messages", [str(exc)])), "validation_error", details={"new_password": getattr(exc, "messages", [])})
         user.set_password(serializer.validated_data["new_password"])
         user.save(update_fields=["password"])
+        send_password_changed_email(user, how="using a password reset link")
         return Response({"detail": "Your password has been reset. You can now sign in."})
 
 

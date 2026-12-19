@@ -1,0 +1,8 @@
+{% extends "emails/base.txt" %}
+{% block content %}Hi {{ name }},
+
+Welcome to TripWise. Please confirm that {{ email }} is your email address, so we can send you trip invitations and help you get back into your account.
+
+This link works for {{ valid_for }}.
+{% endblock %}
+{% block footer %}If you didn't create a TripWise account, you can safely ignore this email.{% endblock %}
