@@ -277,3 +277,118 @@ export interface Reimbursement {
   responded_at: string | null;
   history: { id: number; action: string; note: string; actor: UserSummary | null; created_at: string }[];
 }
+
+export interface CategoryTotal {
+  category: ExpenseCategory;
+  label: string;
+  actual: Money;
+  expected: Money;
+  count: number;
+  share: Money | null;
+}
+
+export interface GoalProgress {
+  id: number;
+  category: ExpenseCategory | "";
+  label: string;
+  target: Money;
+  current: Money;
+  expected: Money;
+  remaining: Money;
+  utilisation: Money | null;
+  on_track: boolean;
+}
+
+export interface HealthFlag {
+  level: "critical" | "serious" | "warning" | "info";
+  message: string;
+}
+
+export interface MemberContribution {
+  user: UserSummary;
+  paid_for_group: Money;
+  personal_share: Money;
+  paid_on_behalf_of_others: Money;
+  net_balance: Money;
+}
+
+export interface DailyPoint {
+  date: string | null;
+  label: string;
+  amount: Money;
+  cumulative: Money;
+  is_future?: boolean;
+}
+
+export interface TripAnalytics {
+  currency: string;
+  timeline: { today: string; total_days: number; elapsed_days: number; remaining_days: number; days_until_start: number };
+  budget: Money;
+  actual: Money;
+  pending: Money;
+  pending_count: number;
+  overdue: Money;
+  overdue_count: number;
+  planned: Money;
+  expected: Money;
+  forecast: Money;
+  forecast_method: string;
+  daily_run_rate: Money | null;
+  projected_additional: Money;
+  remaining_budget: Money;
+  remaining_after_expected: Money;
+  forecast_overrun: Money;
+  budget_utilisation: Money | null;
+  expected_utilisation: Money | null;
+  forecast_utilisation: Money | null;
+  outstanding_reimbursements: Money;
+  awaiting_confirmation: Money;
+  average_daily: Money | null;
+  recommended_daily_allowance: Money | null;
+  categories: CategoryTotal[];
+  health: { state: "no_budget" | "over" | "watch" | "on_track"; label: string; flags: HealthFlag[] };
+  goals: GoalProgress[];
+  daily: DailyPoint[];
+  members: MemberContribution[];
+  insights: { kind: string; title: string; detail: string }[];
+  me: { personal_share: Money; paid_for_group: Money; owe: Money; owed: Money; upcoming_share: Money };
+}
+
+export interface OverviewTripRow {
+  trip: Trip;
+  finance: {
+    currency: string;
+    budget: Money;
+    actual: Money;
+    expected: Money;
+    pending: Money;
+    outstanding: Money;
+    my_owe: Money;
+    my_owed: Money;
+    my_share: Money;
+    budget_utilisation: Money | null;
+  };
+}
+
+export interface Overview {
+  home_currency: string;
+  counts: { total: number; ongoing: number; upcoming: number; completed: number };
+  personal: { currency: string; owe: Money; owed: Money; net: Money; total_share: Money; unconverted_currencies: string[]; rate_note: string };
+  trips: OverviewTripRow[];
+  next_trip: OverviewTripRow | null;
+  deadlines: {
+    id: number;
+    trip: { id: number; name: string };
+    description: string;
+    amount: Money;
+    currency: string;
+    base_amount: Money;
+    base_currency: string;
+    payment_deadline: string;
+    overdue: boolean;
+    days_left: number;
+    payer: UserSummary | null;
+  }[];
+  activity: (ActivityEntry & { trip: { id: number; name: string } })[];
+  invitations: InvitationPreview[];
+}

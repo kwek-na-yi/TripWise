@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/ui/card";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { SegmentedControl } from "@/components/ui/form";
 import { useApi } from "@/lib/hooks";
-import type { Trip, TripStatus } from "@/lib/types";
+import type { Overview, Trip, TripStatus } from "@/lib/types";
 
 type Filter = "ALL" | TripStatus;
 
@@ -18,10 +18,10 @@ export default function MyTripsPage() {
   const router = useRouter();
   const [filter, setFilter] = useState<Filter>("ALL");
   const trips = useApi<Trip[]>("/trips", filter === "ALL" ? undefined : { status: filter });
-  const finance = useApi<{ trips: { id: number; actual: string; outstanding: string }[] }>("/overview");
+  const finance = useApi<Overview>("/overview");
   const [creating, setCreating] = useState(false);
   const [joining, setJoining] = useState(false);
-  const financeById = new Map((finance.data?.trips ?? []).map((t) => [t.id, t]));
+  const financeById = new Map((finance.data?.trips ?? []).map((r) => [r.trip.id, r.finance]));
 
   return (
     <div>

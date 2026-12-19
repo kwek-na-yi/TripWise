@@ -1,21 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarDays, MapPin, UserPlus } from "lucide-react";
+import { ArrowRight, CalendarDays, HandCoins, MapPin, UserPlus, Wallet } from "lucide-react";
+import { BudgetMeter, HealthBadge, HealthFlags } from "@/components/finance";
 import { TripCover } from "@/components/trips/trip-card";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { Avatar } from "@/components/ui/data";
-import { EmptyState, LoadingState } from "@/components/ui/feedback";
-import { formatDateRange, money, timeAgo } from "@/lib/format";
+import { Avatar, Badge, Stat } from "@/components/ui/data";
+import { EmptyState, LoadingState, Skeleton } from "@/components/ui/feedback";
+import { formatDateRange, money, timeAgo, toNumber } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
 import type { Paginated } from "@/lib/api";
-import type { ActivityEntry } from "@/lib/types";
+import type { ActivityEntry, TripAnalytics } from "@/lib/types";
 
 export default function TripOverviewPage() {
   const { trip, isManager } = useTrip();
   const activity = useApi<Paginated<ActivityEntry>>(`/trips/${trip.id}/activity`, { page_size: 8 });
+  const analytics = useApi<TripAnalytics>(`/trips/${trip.id}/analytics`);
+  const a = analytics.data;
+  const cur = trip.base_currency;
+  const tl = a?.timeline;
 
   return (
     <div className="flex flex-col gap-6">
@@ -33,9 +38,42 @@ export default function TripOverviewPage() {
             <span className="flex items-center gap-1.5">
               <CalendarDays className="h-4 w-4" /> {formatDateRange(trip.start_date, trip.end_date)} · {trip.duration_days} days
             </span>
+            {tl && (
+              <Badge tone="peach">
+                {tl.elapsed_days === 0 ? `Starts in ${tl.days_until_start} day${tl.days_until_start === 1 ? "" : "s"}` : tl.remaining_days === 0 ? "Trip complete" : `Day ${tl.elapsed_days} of ${tl.total_days}`}
+              </Badge>
+            )}
           </div>
         </div>
       </div>
+      {analytics.loading ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-28" />
+          ))}
+        </div>
+      ) : a ? (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Stat label="Actual spent" value={money(a.actual, cur)} icon={<Wallet className="h-4 w-4" />} hint={a.budget_utilisation ? `${a.budget_utilisation}% of budget` : "Paid to vendors"} />
+            <Stat label="Expected" value={money(a.expected, cur)} hint={`Forecast ${money(a.forecast, cur)}`} />
+            <Stat label="You owe" value={money(a.me.owe, cur)} tone={toNumber(a.me.owe) > 0 ? "negative" : "default"} icon={<HandCoins className="h-4 w-4" />} hint={toNumber(a.me.owed) > 0 ? `You're owed ${money(a.me.owed, cur)}` : "Settle up in Settlements"} />
+            <Stat label="Daily allowance" value={a.recommended_daily_allowance ? money(a.recommended_daily_allowance, cur) : "—"} hint="Group budget per remaining day" />
+          </div>
+          <Card>
+            <CardHeader title="Trip finances" action={<HealthBadge health={a.health} />} />
+            <CardBody className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+              <BudgetMeter a={a} />
+              <div>
+                <HealthFlags flags={a.health.flags} />
+                <Link href={`/trips/${trip.id}/expenses`} className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-navy-700 hover:underline">
+                  Open expenses <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </CardBody>
+          </Card>
+        </>
+      ) : null}
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <Card>
           <CardHeader title="Recent activity" />
