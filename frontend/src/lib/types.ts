@@ -486,3 +486,19 @@ export interface Restaurant {
 }
 
 export type LocationCategory = "ATTRACTION" | "RESTAURANT" | "CAFE" | "NIGHT_MARKET" | "SHOPPING" | "ENTERTAINMENT" | "ACCOMMODATION" | "TRANSPORT" | "OTHER";
+
+export interface ChatMessage {
+  id: number;
+  kind: "MESSAGE" | "ANNOUNCEMENT";
+  body: string;
+  author: UserSummary | null;
+  created_at: string;
+  edited_at: string | null;
+  is_deleted: boolean;
+}
+
+export interface ChatPage {
+  results: ChatMessage[];
+  has_more: boolean;
+  unread: number;
+}

@@ -68,8 +68,10 @@ export function formatDateTime(value: string | null | undefined) {
   return new Date(value).toLocaleString("en-SG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 }
 
+/** Accepts a clock time ("08:30" / "08:30:00") or a full ISO datetime. */
 export function formatTime(value: string | null | undefined) {
   if (!value) return "";
+  if (value.includes("T")) return new Date(value).toLocaleTimeString("en-SG", { hour: "numeric", minute: "2-digit" });
   const [h, m] = value.split(":").map(Number);
   const d = new Date();
   d.setHours(h, m, 0, 0);
