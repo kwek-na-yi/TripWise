@@ -346,7 +346,7 @@ export function ExpenseFormModal({ trip, expense, open, onClose, onSaved }: { tr
           {!expense && (
             <div className="rounded-2xl border border-dashed border-line-strong bg-navy-50 p-4">
               <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-navy-900">
-                <Wand2 className="h-4 w-4 text-peach-600" /> Quick entry
+                <Wand2 className="h-4 w-4 text-navy-500" /> Quick entry
                 <Badge tone="beige">Rule-based · not AI</Badge>
               </div>
               <div className="flex gap-2">

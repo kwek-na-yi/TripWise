@@ -59,7 +59,7 @@ export default function InvitePage() {
           <TripCover trip={{ id: inv.trip.id, cover_image: inv.trip.cover_image, destination: inv.trip.destination }} />
         </div>
         <div className="p-6 sm:p-8">
-          <div className="text-xs font-semibold uppercase tracking-[0.14em] text-peach-600">You&apos;re invited</div>
+          <div className="text-xs font-semibold uppercase tracking-[0.14em] text-navy-500">You&apos;re invited</div>
           <h1 className="mt-1 font-display text-3xl font-semibold text-navy-900">{inv.trip.name}</h1>
           <p className="mt-1 text-sm text-muted">{inv.created_by?.name ?? "A trip admin"} invited you to plan this trip together.</p>
           <div className="mt-5 flex flex-col gap-2 text-sm text-navy-800">

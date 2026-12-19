@@ -83,7 +83,7 @@ export default function RestaurantDetailPage() {
           <div className="flex flex-wrap gap-1.5">
             <Badge tone={R_STATUS[r.status].tone}>{R_STATUS[r.status].label}</Badge>
             {r.visited && <Badge tone="success">Visited</Badge>}
-            {r.reservation_needed && <Badge tone="peach">Reserve ahead</Badge>}
+            {r.reservation_needed && <Badge tone="warning">Reserve ahead</Badge>}
           </div>
           <h1 className="mt-2 font-display text-3xl font-semibold text-navy-900">{r.name}</h1>
           <p className="mt-1 text-sm text-muted">{[cat?.label, r.cuisine, priceLabel(r.price_level)].filter(Boolean).join(" · ")}</p>

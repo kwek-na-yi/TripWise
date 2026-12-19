@@ -124,7 +124,7 @@ export default function InsightsPage() {
                   <ul className="flex flex-col gap-3">
                     {a.insights.map((i, idx) => (
                       <li key={idx} className="flex gap-3 rounded-2xl bg-navy-50 p-3.5">
-                        <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-peach-600" />
+                        <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-navy-500" />
                         <div className="text-sm">
                           <div className="font-semibold text-navy-900">{i.title}</div>
                           <div className="text-muted">{i.detail}</div>

@@ -19,12 +19,12 @@ import { useTrip } from "@/lib/trip-context";
 import type { Balances, PairBalance, PairStatus, Reimbursement, ReimbursementMethod, ReimbursementStatus, UserSummary } from "@/lib/types";
 import { Money } from "@/components/money";
 
-const PAIR_STATUS: Record<PairStatus, { label: string; tone: "danger" | "warning" | "navy" | "success" | "peach" }> = {
+const PAIR_STATUS: Record<PairStatus, { label: string; tone: "danger" | "warning" | "navy" | "success" }> = {
   UNPAID: { label: "Unpaid", tone: "danger" },
   PARTIALLY_PAID: { label: "Partially paid", tone: "warning" },
   AWAITING_CONFIRMATION: { label: "Awaiting confirmation", tone: "navy" },
   SETTLED: { label: "Settled", tone: "success" },
-  REJECTED: { label: "Payment rejected", tone: "peach" },
+  REJECTED: { label: "Payment rejected", tone: "danger" },
 };
 
 const R_STATUS: Record<ReimbursementStatus, { label: string; tone: "navy" | "success" | "danger" | "neutral" }> = {
@@ -357,7 +357,7 @@ export default function SettlementsPage() {
                     <ul className="flex flex-col gap-2">
                       {b.suggestions.map((s, i) => (
                         <li key={i} className="flex items-center gap-2 text-sm">
-                          <Lightbulb className="h-4 w-4 text-peach-600" />
+                          <Lightbulb className="h-4 w-4 text-navy-500" />
                           <span className="font-medium">{s.from.name}</span>
                           <ArrowRight className="h-3.5 w-3.5 text-muted" />
                           <span className="font-medium">{s.to.name}</span>

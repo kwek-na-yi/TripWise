@@ -70,7 +70,7 @@ function InviteCodeCard({ tripId }: { tripId: number }) {
             </div>
             <div className="flex gap-2">
               <Button
-                variant="peach"
+                variant="accent"
                 size="sm"
                 icon={<Copy className="h-4 w-4" />}
                 onClick={() => {

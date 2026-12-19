@@ -40,7 +40,7 @@ export default function TripOverviewPage() {
               <CalendarDays className="h-4 w-4" /> {formatDateRange(trip.start_date, trip.end_date)} · {trip.duration_days} days
             </span>
             {tl && (
-              <Badge tone="peach">
+              <Badge tone="navy">
                 {tl.elapsed_days === 0 ? `Starts in ${tl.days_until_start} day${tl.days_until_start === 1 ? "" : "s"}` : tl.remaining_days === 0 ? "Trip complete" : `Day ${tl.elapsed_days} of ${tl.total_days}`}
               </Badge>
             )}

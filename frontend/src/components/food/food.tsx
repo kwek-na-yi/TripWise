@@ -87,7 +87,7 @@ export function RestaurantCard({ r, tripId, selected, onSelect, onChange }: { r:
   return (
     <article className={clsx("flex flex-col rounded-[var(--radius-card)] border bg-white p-5 shadow-[var(--shadow-card)] transition-colors", selected ? "border-navy-500 ring-2 ring-navy-200" : "border-line")} data-testid="restaurant-card">
       <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-peach-50 text-peach-600">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-navy-50 text-navy-600">
           <Icon className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
@@ -103,7 +103,7 @@ export function RestaurantCard({ r, tripId, selected, onSelect, onChange }: { r:
       <div className="mt-3 flex flex-wrap gap-1.5">
         <Badge tone={st.tone}>{st.label}</Badge>
         {r.visited && <Badge tone="success">Visited</Badge>}
-        {r.reservation_needed && <Badge tone="peach">Reserve ahead</Badge>}
+        {r.reservation_needed && <Badge tone="warning">Reserve ahead</Badge>}
         {r.planned_stops.length > 0 && <Badge tone="navy">In itinerary</Badge>}
       </div>
       {r.must_try && (

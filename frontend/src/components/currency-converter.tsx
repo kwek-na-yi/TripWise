@@ -106,7 +106,7 @@ export function CurrencyConverter({ compact = false, defaultTo = "TWD", onConver
             1 {from} = {Number(result.rate).toLocaleString("en", { maximumFractionDigits: 6 })} {to} · 1 {to} = {Number(result.inverse_rate).toLocaleString("en", { maximumFractionDigits: 6 })} {from}
           </div>
         )}
-        {error && <div className="mt-2 text-xs text-peach-300">{error}</div>}
+        {error && <div className="mt-2 text-xs text-danger-soft">{error}</div>}
       </div>
       {result && label && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">

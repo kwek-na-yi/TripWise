@@ -226,7 +226,7 @@ export default function FoodPage() {
         <div className="fixed inset-x-0 bottom-20 z-30 flex justify-center px-4 lg:bottom-6">
           <div className={clsx("flex items-center gap-3 rounded-full bg-navy-900 py-2 pl-5 pr-2 text-sm text-white shadow-[var(--shadow-pop)]")}>
             <span>{compare.length} selected</span>
-            <Button size="sm" variant="peach" icon={<Columns3 className="h-4 w-4" />} disabled={compared.length < 2} onClick={() => setShowCompare(true)}>
+            <Button size="sm" variant="accent" icon={<Columns3 className="h-4 w-4" />} disabled={compared.length < 2} onClick={() => setShowCompare(true)}>
               Compare
             </Button>
             <button type="button" aria-label="Clear comparison" onClick={() => setCompare([])} className="rounded-full p-2 hover:bg-white/10">

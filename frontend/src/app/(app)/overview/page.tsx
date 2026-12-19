@@ -53,7 +53,7 @@ function NextTripHero({ row }: { row: OverviewTripRow }) {
                 <Money amount={finance.expected} currency={finance.currency} compact /> / <Money amount={budget} currency={finance.currency} compact />
               </span>
             </div>
-            <ProgressBar value={toNumber(finance.expected)} max={budget} tone="peach" className="mt-2 bg-white/20" />
+            <ProgressBar value={toNumber(finance.expected)} max={budget} tone="accent" className="mt-2 bg-white/20" />
           </div>
         )}
       </div>
@@ -122,15 +122,15 @@ export default function OverviewPage() {
       ) : (
         <div className="flex flex-col gap-6">
           {o.invitations.length > 0 && (
-            <Card className="border-peach-200 bg-peach-50">
+            <Card className="border-navy-200 bg-navy-50">
               <CardBody className="flex flex-col gap-3">
                 {o.invitations.map((inv) => (
                   <div key={inv.token} className="flex flex-wrap items-center gap-3 text-sm">
-                    <Mail className="h-4 w-4 text-peach-600" />
+                    <Mail className="h-4 w-4 text-navy-600" />
                     <span className="flex-1">
                       <span className="font-semibold">{inv.created_by?.name ?? "Someone"}</span> invited you to <span className="font-semibold">{inv.trip.name}</span> · {inv.trip.destination}
                     </span>
-                    <ButtonLink href={`/invite/${inv.token}`} size="sm" variant="peach">
+                    <ButtonLink href={`/invite/${inv.token}`} size="sm" variant="primary">
                       View invitation
                     </ButtonLink>
                   </div>

@@ -179,7 +179,7 @@ function MapView() {
         subtitle={`${places.length} saved place${places.length === 1 ? "" : "s"}`}
         actions={
           <>
-            <Button variant={picking ? "peach" : "secondary"} icon={picking ? <X className="h-4 w-4" /> : <Crosshair className="h-4 w-4" />} onClick={() => setPicking((v) => !v)}>
+            <Button variant={picking ? "accent" : "secondary"} icon={picking ? <X className="h-4 w-4" /> : <Crosshair className="h-4 w-4" />} onClick={() => setPicking((v) => !v)}>
               {picking ? "Cancel picking" : "Pick on map"}
             </Button>
             <Button icon={<Plus className="h-4 w-4" />} onClick={() => setCreating(true)}>

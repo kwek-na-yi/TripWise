@@ -21,13 +21,13 @@ const KIND_META: Record<NotificationKind, { icon: LucideIcon; tone: string }> = 
   EXPENSE_UPDATED: { icon: Receipt, tone: "bg-navy-50 text-navy-700" },
   PAYMENT_DUE_SOON: { icon: AlarmClock, tone: "bg-warning-soft text-warning" },
   PAYMENT_OVERDUE: { icon: CircleAlert, tone: "bg-danger-soft text-danger" },
-  REIMBURSEMENT_SUBMITTED: { icon: HandCoins, tone: "bg-peach-50 text-peach-600" },
+  REIMBURSEMENT_SUBMITTED: { icon: HandCoins, tone: "bg-navy-100 text-navy-700" },
   REIMBURSEMENT_CONFIRMED: { icon: CircleCheck, tone: "bg-success-soft text-success" },
   REIMBURSEMENT_REJECTED: { icon: CircleX, tone: "bg-danger-soft text-danger" },
-  INVITATION: { icon: Mail, tone: "bg-peach-50 text-peach-600" },
+  INVITATION: { icon: Mail, tone: "bg-navy-100 text-navy-700" },
   MEMBER_JOINED: { icon: UserPlus, tone: "bg-navy-100 text-ink" },
   ITINERARY_UPDATED: { icon: Route, tone: "bg-navy-100 text-ink" },
-  ANNOUNCEMENT: { icon: Megaphone, tone: "bg-peach-50 text-peach-600" },
+  ANNOUNCEMENT: { icon: Megaphone, tone: "bg-navy-100 text-navy-700" },
 };
 
 const FILTERS = {
@@ -228,7 +228,7 @@ export default function NotificationsPage() {
                         </div>
                       </button>
                       <div className="flex shrink-0 items-center gap-1">
-                        {!n.is_read && <span className="mr-1 h-2 w-2 rounded-full bg-peach-400" aria-label="Unread" />}
+                        {!n.is_read && <span className="mr-1 h-2 w-2 rounded-full bg-navy-500" aria-label="Unread" />}
                         <button
                           type="button"
                           onClick={() => setRead(n, !n.is_read)}

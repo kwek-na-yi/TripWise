@@ -18,10 +18,10 @@ export interface TripFinance {
 }
 
 const COVER_GRADIENTS = [
-  "from-navy-800 via-navy-700 to-peach-400",
+  "from-navy-900 via-navy-700 to-navy-400",
   "from-navy-900 via-navy-600 to-line-strong",
-  "from-peach-400 via-peach-300 to-navy-200",
-  "from-navy-700 via-navy-400 to-peach-200",
+  "from-navy-800 via-navy-600 to-navy-300",
+  "from-navy-700 via-navy-500 to-navy-200",
 ];
 
 export function TripCover({ trip, className }: { trip: Pick<Trip, "id" | "cover_image" | "destination">; className?: string }) {

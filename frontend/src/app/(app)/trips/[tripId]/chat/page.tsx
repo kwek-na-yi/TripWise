@@ -195,8 +195,8 @@ export default function ChatPage() {
                       <div className="my-3 text-center text-xs font-medium text-muted">{formatDate(m.created_at, { weekday: "long", day: "numeric", month: "long" })}</div>
                     )}
                     {m.kind === "ANNOUNCEMENT" ? (
-                      <div className="my-2 rounded-2xl border border-peach-200 bg-peach-50 p-4">
-                        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-peach-600">
+                      <div className="my-2 rounded-2xl border border-navy-200 bg-navy-50 p-4">
+                        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-navy-700">
                           <Megaphone className="h-3.5 w-3.5" /> Announcement · {m.author?.name ?? "Someone"} · {formatTime(m.created_at)}
                         </div>
                         <p className={clsx("mt-1.5 whitespace-pre-wrap break-words text-sm", m.is_deleted ? "italic text-muted" : "text-ink")}>{m.is_deleted ? "Announcement deleted" : m.body}</p>
@@ -301,7 +301,7 @@ export default function ChatPage() {
               placeholder={announce ? "Write an announcement for everyone…" : "Message the group… (Enter to send, Shift+Enter for a new line)"}
               maxLength={MAX_LEN}
               rows={1}
-              className={clsx("min-h-[44px] flex-1 resize-none", announce && "border-peach-300 bg-peach-50")}
+              className={clsx("min-h-[44px] flex-1 resize-none", announce && "border-navy-400 bg-navy-50")}
             />
             <Button type="submit" loading={sending} disabled={!draft.trim()} icon={<SendHorizontal className="h-4 w-4" />} aria-label={editing ? "Save edit" : "Send message"}>
               {editing ? "Save" : "Send"}
@@ -309,7 +309,7 @@ export default function ChatPage() {
           </div>
           {isManager && !editing && (
             <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-xs text-muted">
-              <input type="checkbox" checked={announce} onChange={(e) => setAnnounce(e.target.checked)} className="h-3.5 w-3.5 accent-[var(--color-peach-600)]" />
+              <input type="checkbox" checked={announce} onChange={(e) => setAnnounce(e.target.checked)} className="h-3.5 w-3.5 accent-navy-700" />
               <Megaphone className="h-3.5 w-3.5" /> Post as announcement (notifies everyone)
             </label>
           )}

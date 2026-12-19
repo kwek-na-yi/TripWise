@@ -39,7 +39,7 @@ function Verify() {
 
   return (
     <div className="animate-fade-up text-center">
-      <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-peach-100 text-peach-600">
+      <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-navy-100 text-navy-600">
         {state === "pending" ? <Spinner /> : state === "ok" ? <CheckCircle2 className="h-6 w-6 text-success" /> : <XCircle className="h-6 w-6 text-danger" />}
       </div>
       <h1 className="font-display text-3xl font-semibold text-navy-900">{state === "pending" ? "Verifying…" : state === "ok" ? "Email verified" : "Verification failed"}</h1>
