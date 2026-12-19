@@ -139,7 +139,44 @@ class TripPlaceSearchView(TripScopedMixin, APIView):
 
 
 class DayRouteRequest(serializers.Serializer):
-    mode = serializers.ChoiceField(choices=list(geoapify.ROUTE_MODES), default="walk")
+    mode = serializers.ChoiceField(choices=list(geoapify.DAY_ROUTE_MODES), default="walk")
+
+
+class LegCompareRequest(serializers.Serializer):
+    from_stop = serializers.IntegerField()
+    to_stop = serializers.IntegerField()
+    modes = serializers.ListField(child=serializers.ChoiceField(choices=list(geoapify.COMPARE_MODES)), required=False, max_length=4)
+
+
+class LegCompareView(TripScopedMixin, APIView):
+    """Real routes between two stops for several ways of travelling, from Geoapify only.
+
+    Each mode is a separate two-point route (1 credit, cached). A mode that fails is reported on its own;
+    nothing is ever estimated here.
+    """
+
+    def post(self, request, trip_id):
+        s = LegCompareRequest(data=request.data)
+        s.is_valid(raise_exception=True)
+        qs = ItineraryStop.objects.select_related("location").filter(day__trip=self.trip)
+        a = get_object_or_404(qs, pk=s.validated_data["from_stop"])
+        b = get_object_or_404(qs, pk=s.validated_data["to_stop"])
+        base = {"from_stop": a.id, "to_stop": b.id, "provider": "geoapify", "attribution": geoapify.ATTRIBUTION}
+        if not geoapify.configured():
+            return Response({**base, "available": False, "reason": "not_configured", "message": SETUP_HINT, "options": []})
+        if not (a.location and b.location and a.location.latitude is not None and b.location.latitude is not None):
+            return Response({**base, "available": False, "reason": "missing_location", "message": "Both activities need a place with a location to compare routes.", "options": []})
+        pts = [(a.location.latitude, a.location.longitude), (b.location.latitude, b.location.longitude)]
+        options = []
+        for mode in s.validated_data.get("modes") or geoapify.COMPARE_MODES:
+            try:
+                r = geoapify.route(pts, mode, user=request.user)
+                options.append({"mode": mode, "available": True, "distance_m": r["distance_m"], "duration_s": r["duration_s"], "approximate": mode == "transit", "cached": r["cached"]})
+            except external.ProviderError as exc:
+                options.append({"mode": mode, "available": False, "message": str(exc.detail)})
+                if isinstance(exc, external.ProviderLimit):
+                    break  # the daily allowance is used up: don't try the remaining modes
+        return Response({**base, "available": True, "options": options})
 
 
 class DayRouteView(TripScopedMixin, APIView):

@@ -34,7 +34,11 @@ AREA_LABELS = {
     "country": "a country",
 }
 
-ROUTE_MODES = {"walk": "walk", "drive": "drive"}  # Geoapify's transit mode is approximate, so it isn't offered.
+ROUTE_MODES = {"walk": "walk", "bicycle": "bicycle", "drive": "drive", "transit": "transit"}
+# Geoapify's transit uses official GTFS feeds where they exist and approximations elsewhere, and takes no
+# departure time: its times are shown as approximate, never as a timetable.
+DAY_ROUTE_MODES = ("walk", "drive")
+COMPARE_MODES = ("walk", "bicycle", "transit", "drive")
 MAX_ROUTE_POINTS = 25
 LONG_ROUTE_M = 500_000  # Geoapify charges an extra credit per 500 km of route
 

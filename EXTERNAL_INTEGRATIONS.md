@@ -9,7 +9,7 @@ free/open service or an explicit "not connected" implementation. Nothing fabrica
 | Exchange rates | `sample`: fixed development rates, always labelled SAMPLE in the UI and API | `apps/currencies/providers.py` → `ExchangeRateProvider` | No |
 | Map rendering | MapLibre GL with OpenStreetMap raster tiles; optional Geoapify vector style | `frontend/src/lib/map-provider.ts`, `components/map/trip-map.tsx` | Optional browser key, domain-restricted |
 | Place search / geocoding | Geoapify when `GEOAPIFY_API_KEY` is set; otherwise pin or type coordinates | `apps/locations/providers.py`, `apps/locations/geoapify.py` | Optional `GEOAPIFY_API_KEY` (server only) |
-| Routing | Geoapify walk/drive routes on request when the key is set; otherwise order lines only | `apps/locations/geoapify.route()` | Same key |
+| Routing | Geoapify walk/drive day routes and walk/cycle/transit/drive comparisons between two stops, on request when the key is set; otherwise order lines only | `apps/locations/geoapify.route()` | Same key |
 | Weather | Open-Meteo daily forecast (keyless, non-commercial) | `apps/locations/weather.py` | No |
 | AI | `none` (off). `gemini` enables the day planner, Discover ideas, budget guidance and the assistant | `apps/ai/gemini.py`, `apps/ai/services/`, `apps/ai/registry.py` | Optional `GEMINI_API_KEY` (server only) |
 | Email | Console backend unless SMTP host, user and password are set | `apps/core/email.py`: branded HTML + plain-text templates, never raises, log-safe errors | Optional SMTP (e.g. Gmail with an App Password) |
@@ -48,7 +48,13 @@ contributors, shown under search results, under routes and in the map's attribut
   `approximate`.
 * Routes: `POST /api/trips/<id>/map/days/<day>/route/` with `walk` or `drive` runs only when someone
   asks, through the day's located stops in itinerary order (up to 25), and is cached for 7 days.
-  Distances and times are Geoapify's. Public transport isn't offered: Geoapify's transit mode is approximate.
+  Distances and times are Geoapify's.
+* Comparing ways to travel: `POST /api/trips/<id>/map/legs/compare/` asks Geoapify for a two-point route
+  per mode (walk, bicycle, transit, drive): 1 credit each, cached for 7 days, only when someone opens
+  “Compare ways to get here”. Geoapify's `transit` uses official GTFS feeds where they exist and an
+  approximation elsewhere, and takes no departure time, so TripWise labels it **Approximate** and tells
+  people to check local timetables. The walking-pace setting (relaxed ×1.25, brisk ×0.85) scales only the
+  walking time and is labelled as an adjustment. Nothing is estimated without the provider.
 * Limits and failures: TripWise caps its own use at `GEOAPIFY_DAILY_LIMIT` **credits** per rolling 24
   hours, counting each route's waypoint pairs (and long-route surcharge) the way Geoapify bills them.
   A call that would exceed the cap is refused before it is sent. A rejected key, 429, timeout or outage
