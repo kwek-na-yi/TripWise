@@ -15,6 +15,7 @@ api_patterns = [
     path("", include("apps.settlements.urls")),
     path("", include("apps.analytics.urls")),
     path("", include("apps.itinerary.urls")),
+    path("", include("apps.restaurants.urls")),
 ]
 
 urlpatterns = [

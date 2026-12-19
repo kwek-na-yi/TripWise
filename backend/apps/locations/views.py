@@ -15,7 +15,7 @@ class SavedLocationViewSet(TripScopedMixin, viewsets.ModelViewSet):
     filterset_fields = ["category", "visited"]
 
     def get_queryset(self):
-        qs = SavedLocation.objects.filter(trip=self.trip).select_related("added_by__profile")
+        qs = SavedLocation.objects.filter(trip=self.trip).select_related("added_by__profile", "restaurant")
         search = self.request.query_params.get("search")
         if search:
             qs = qs.filter(name__icontains=search)
