@@ -1,9 +1,8 @@
 from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
 
-from apps.core.views import health
+from apps.core.views import health, public_media
 
 api_patterns = [
     path("health/", health, name="health"),
@@ -26,6 +25,8 @@ urlpatterns = [
     path("api/", include(api_patterns)),
 ]
 
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL + "covers/", document_root=settings.MEDIA_ROOT / "covers")
-    urlpatterns += static(settings.MEDIA_URL + "avatars/", document_root=settings.MEDIA_ROOT / "avatars")
+if settings.SERVE_PUBLIC_MEDIA:
+    # static() only works with DEBUG on, so the public folders get explicit routes.
+    urlpatterns += [
+        re_path(r"^media/(?P<path>.+)$", public_media),
+    ]

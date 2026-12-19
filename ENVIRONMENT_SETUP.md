@@ -132,9 +132,5 @@ production build of the frontend on :3000. `BACKEND_URL` and `NEXT_PUBLIC_WS_URL
 
 ## Production notes
 
-* Set `DJANGO_DEBUG=false`, a strong `DJANGO_SECRET_KEY`, real `DJANGO_ALLOWED_HOSTS` and HTTPS origins.
-  Secure cookies, `nosniff` and the forwarded-proto SSL header turn on automatically when DEBUG is off.
-  Configure HSTS and HTTPS redirects at your reverse proxy (or via Django's `SECURE_HSTS_*` settings).
-* Use `REDIS_URL` when running more than one backend process, so chat broadcasts reach every socket.
-* Schedule `send_deadline_reminders` daily if users may not open the app before deadlines.
-* Serve `/media/receipts/` only through the API (it is never exposed as static files).
+See [`DEPLOYMENT.md`](DEPLOYMENT.md) for deploying the frontend to Vercel and the backend and
+database separately: environment variables, WebSockets, uploads, HTTPS settings and checks.

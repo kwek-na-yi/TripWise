@@ -10,4 +10,5 @@ COPY . .
 RUN DJANGO_SECRET_KEY=build-only python manage.py collectstatic --noinput
 
 EXPOSE 8000
-CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed_currencies && daphne -b 0.0.0.0 -p 8000 config.asgi:application"]
+# Hosting platforms pass the port in $PORT; locally it is 8000.
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed_currencies && daphne -b 0.0.0.0 -p ${PORT:-8000} config.asgi:application"]
