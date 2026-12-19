@@ -36,6 +36,7 @@ import { api, ApiError, duplicateOf } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDate, minutesToLabel } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
+import { formatTime12 } from "@/lib/time-input";
 import { useTrip } from "@/lib/trip-context";
 import type { DayRoute, Itinerary, ItineraryDay, LocationCategory, MapStatus, PlaceSearchResult, SavedLocation } from "@/lib/types";
 
@@ -209,7 +210,7 @@ function MapView() {
   const itinerary = useApi<Itinerary>(`/trips/${trip.id}/itinerary`);
 
   const [view, setView] = useState<"map" | "list">("map");
-  const [dayId, setDayId] = useState<number | null>(null);
+  const [dayId, setDayId] = useState<number | null>(() => (params.get("day") ? Number(params.get("day")) : null));
   const [hidden, setHidden] = useState<Set<MarkerGroup>>(new Set());
   const [selectedId, setSelectedId] = useState<number | null>(() => (params.get("focus") ? Number(params.get("focus")) : null));
 
@@ -584,7 +585,7 @@ function MapView() {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-navy-900">{s.title}</span>
                       <span className="block truncate text-xs text-muted">
-                        {s.start_time ? `${s.start_time.slice(0, 5)} · ` : ""}
+                        {s.start_time ? `${formatTime12(s.start_time.slice(0, 5))} · ` : ""}
                         {placed ? s.location!.name : "No location"}
                       </span>
                     </span>

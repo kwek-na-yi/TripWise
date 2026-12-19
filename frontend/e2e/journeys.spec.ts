@@ -214,9 +214,13 @@ test.describe.serial("TripWise core journeys", () => {
     await expect(a.getByRole("button", { name: "N Seoul Tower", exact: true })).toBeHidden();
     await a.getByRole("button", { name: /^Sights/ }).click();
 
-    // The itinerary shares the same data.
+    // The itinerary shares the same data, with the day's map beside the list.
     await a.goto(`/trips/${tripId}/itinerary`);
     await expect(a.getByText("N Seoul Tower").first()).toBeVisible();
+    const dayMap = a.getByTestId("day-map");
+    await dayMap.getByRole("button", { name: /Stop 4: N Seoul Tower/ }).click();
+    await expect(a.getByTestId("itinerary-stop").filter({ hasText: "N Seoul Tower" }).locator(".ring-2")).toBeVisible();
+    await expect(dayMap.getByRole("link", { name: /Full map and routes/ })).toHaveAttribute("href", /\/map\?day=\d+/);
     expect(outbound).toEqual([]);
   });
 
