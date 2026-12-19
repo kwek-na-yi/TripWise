@@ -212,7 +212,7 @@ AI_PROVIDER = os.environ.get("AI_PROVIDER", "none")
 # AI is only called on an explicit user action. Limits keep usage inside the free tier;
 # nothing here enables billing or switches model automatically.
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 GEMINI_TIMEOUT_SECONDS = int(os.environ.get("GEMINI_TIMEOUT_SECONDS", 45))
 GEMINI_THINKING_BUDGET = int(os.environ.get("GEMINI_THINKING_BUDGET", 512))
 AI_USER_DAILY_LIMIT = int(os.environ.get("AI_USER_DAILY_LIMIT", 40))

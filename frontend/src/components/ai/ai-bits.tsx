@@ -37,7 +37,8 @@ const FRIENDLY: Record<string, { title: string; tone: "warning" | "danger" | "in
 export function AIErrorNotice({ error, manualHint, className }: { error: unknown; manualHint?: React.ReactNode; className?: string }) {
   if (!error) return null;
   const code = error instanceof ApiError ? error.code : "ai_unavailable";
-  const message = error instanceof ApiError ? error.message : "Something went wrong.";
+  // Backend messages already end with "You can keep planning manually."; show the specific hint instead.
+  const message = (error instanceof ApiError ? error.message : "Something went wrong.").replace(/\s*You can (still )?keep planning manually\.?$/i, "");
   const meta = FRIENDLY[code] ?? { title: "Couldn't get a suggestion", tone: "danger" as const };
   return (
     <Notice tone={meta.tone} title={meta.title} className={className}>

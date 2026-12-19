@@ -25,6 +25,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.exceptions import APIException
@@ -34,6 +35,7 @@ from .models import AIResponseCache, AIUsage
 logger = logging.getLogger(__name__)
 
 API_ROOT = "https://generativelanguage.googleapis.com/v1beta/models"
+RETRY_DELAY_SECONDS = 2
 
 
 # --- Errors (all rendered through the standard error envelope) ----------------------
@@ -117,7 +119,7 @@ def _guard(user, feature: str) -> None:
         raise AIRateLimited()
     if calls.filter(user=user, feature=feature, status=AIUsage.Status.PENDING, created_at__gte=now - timedelta(seconds=settings.GEMINI_TIMEOUT_SECONDS + 5)).exists():
         raise AIBusy()
-    if calls.filter(user=user, created_at__gte=since_day).count() >= settings.AI_USER_DAILY_LIMIT:
+    if _charged(user, since_day) >= settings.AI_USER_DAILY_LIMIT:
         raise AIUsageLimit()
     if calls.filter(created_at__gte=since_day).count() >= settings.AI_GLOBAL_DAILY_LIMIT:
         raise AIRateLimited("AI assistance has reached today's shared limit. Try again tomorrow, or keep planning manually.", "ai_rate_limited")
@@ -186,7 +188,15 @@ def generate_json(*, feature: str, user, trip, system: str, prompt: str, schema:
     url = f"{API_ROOT}/{settings.GEMINI_MODEL}:generateContent"
     try:
         try:
-            data = _post(url, body, settings.GEMINI_TIMEOUT_SECONDS)
+            try:
+                data = _post(url, body, settings.GEMINI_TIMEOUT_SECONDS)
+            except urllib.error.HTTPError as exc:
+                # Google's "overloaded" responses are usually momentary: one short retry, never for 429.
+                if exc.code not in (500, 503):
+                    raise
+                logger.warning("Gemini HTTP %s, retrying once", exc.code)
+                time.sleep(RETRY_DELAY_SECONDS)
+                data = _post(url, body, settings.GEMINI_TIMEOUT_SECONDS)
         except urllib.error.HTTPError as exc:
             if exc.code == 429:
                 raise AIRateLimited() from None
@@ -194,9 +204,11 @@ def generate_json(*, feature: str, user, trip, system: str, prompt: str, schema:
                 logger.error("Gemini rejected the API key (HTTP %s)", exc.code)
                 raise AINotConfigured("AI assistance isn't available: the server's AI key was rejected. You can keep planning manually.", "ai_not_connected") from None
             if exc.code == 404:
-                logger.error("Gemini model %s is not available", settings.GEMINI_MODEL)
+                logger.error("Gemini model %s is not available (set GEMINI_MODEL to a current model)", settings.GEMINI_MODEL)
                 raise AIError("The configured AI model isn't available right now. You can keep planning manually.", "ai_model_unavailable") from None
             logger.warning("Gemini HTTP %s", exc.code)
+            if exc.code in (500, 503):
+                raise AIError("Google's AI service is busy right now. Try again in a minute. You can keep planning manually.", "ai_unavailable") from None
             raise AIError() from None
         except (TimeoutError, socket.timeout):
             raise AITimeout() from None
@@ -239,7 +251,17 @@ def generate_json(*, feature: str, user, trip, system: str, prompt: str, schema:
     return result
 
 
+def _charged(user, since) -> int:
+    """Requests that count against a person's daily allowance: ones Google may have worked on.
+    Outages, rejected models and Google rate limits don't use up anyone's allowance
+    (the global limits still count every attempt, to protect the shared quota)."""
+    S = AIUsage.Status
+    return AIUsage.objects.filter(user=user, created_at__gte=since).filter(
+        Q(status__in=[S.OK, S.INVALID, S.PENDING]) | Q(status=S.ERROR, error_code="ai_timeout")
+    ).count()
+
+
 def usage_summary(user) -> dict:
     since = timezone.now() - timedelta(days=1)
-    used = AIUsage.objects.filter(user=user, created_at__gte=since).exclude(status__in=[AIUsage.Status.CACHED, AIUsage.Status.BLOCKED]).count()
+    used = _charged(user, since)
     return {"used_today": used, "daily_limit": settings.AI_USER_DAILY_LIMIT, "remaining_today": max(0, settings.AI_USER_DAILY_LIMIT - used), "model": settings.GEMINI_MODEL}

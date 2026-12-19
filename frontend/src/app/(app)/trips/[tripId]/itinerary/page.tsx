@@ -265,7 +265,7 @@ export default function ItineraryPage() {
 function ItineraryInner() {
   const { trip } = useTrip();
   const params = useSearchParams();
-  const [planning, setPlanning] = useState(() => !!params.get("plan"));
+  const [planning, setPlanning] = useState(() => params.has("plan"));
   const [dragId, setDragId] = useState<number | null>(null);
   const [overId, setOverId] = useState<number | null>(null);
   const toast = useToast();
@@ -382,7 +382,7 @@ function ItineraryInner() {
           trip={trip}
           day={day}
           dayIndex={day.index}
-          initialRequest={params.get("plan") ?? undefined}
+          initialRequest={params.get("plan") || undefined}
           onApplied={res.reload}
           onClose={() => setPlanning(false)}
         />

@@ -112,6 +112,21 @@ class DayPlannerTests(APITestCase):
                 res = self.client.post(self.url, {"day": self.day.id, "request": f"plan {code}"}, format="json")
             self.assertEqual(res.data["error"]["code"], code)
 
+    @mock.patch("apps.ai.gemini.RETRY_DELAY_SECONDS", 0)
+    def test_momentary_google_overload_is_retried_once(self):
+        busy = urllib.error.HTTPError("u", 503, "Unavailable", {}, io.BytesIO(b""))
+        with mock.patch("apps.ai.gemini._post", side_effect=[busy, reply(plan_payload())]) as post:
+            res = self.client.post(self.url, {"day": self.day.id, "request": "retry me"}, format="json")
+        self.assertEqual(res.status_code, 201, res.content)
+        self.assertEqual(post.call_count, 2)
+        with mock.patch("apps.ai.gemini._post", side_effect=[busy, busy]) as post:
+            res = self.client.post(self.url, {"day": self.day.id, "request": "still busy"}, format="json")
+        self.assertEqual(res.status_code, 503)
+        self.assertEqual(post.call_count, 2)  # never more than one retry
+        self.assertIn("busy", res.data["error"]["message"])
+        status = self.client.get(f"/api/trips/{self.trip.id}/ai/status/").data
+        self.assertEqual(status["usage"]["used_today"], 1)  # the outage didn't use up the allowance
+
     @override_settings(AI_USER_DAILY_LIMIT=1)
     def test_per_user_daily_limit(self):
         self.create()
@@ -226,6 +241,7 @@ class RecommendationAndAssistantTests(APITestCase):
         self.assertNotIn("Alice", prompt)
         self.assertNotIn("alice@example.com", prompt)
 
+    @mock.patch("apps.ai.gemini.RETRY_DELAY_SECONDS", 0)
     def test_assistant_reply_and_failure(self):
         conv = self.client.post(f"/api/trips/{self.trip.id}/ai/conversations/", {}, format="json").data
         url = f"/api/trips/{self.trip.id}/ai/conversations/{conv['id']}/messages/"
