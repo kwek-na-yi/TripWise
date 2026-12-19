@@ -1,0 +1,69 @@
+# Testing
+
+| Layer | Tool | Count | Command |
+|---|---|---|---|
+| Backend unit + API | Django test runner (DRF `APITestCase`, Channels `WebsocketCommunicator`) | 152 | `cd backend && python manage.py test apps` |
+| Frontend static checks | TypeScript, ESLint | n/a | `cd frontend && npm run typecheck && npm run lint` |
+| End-to-end journeys | Playwright (installed Google Chrome) | 12 | `cd frontend && npm run test:e2e` |
+
+## Backend
+
+Tests live in `backend/apps/<app>/tests/` and use a throwaway PostgreSQL test database (the
+`tripwise` role needs `CREATEDB`, which the Docker image grants). Factories are in `apps/core/testing.py`.
+
+| App | Tests | Highlights |
+|---|---|---|
+| accounts | 17 | Registration, login/refresh rotation, password reset, verification, profile |
+| currencies | 7 | Sample vs manual rates, USD crossing, conversion |
+| trips | 22 | Roles, last-admin protection, invitation codes (30-min expiry, rotation), email invitations, access isolation, activity feed |
+| locations | 4 | Coordinate validation, places-provider status |
+| expenses | 31 | Exact Decimal splits (equal, fixed, percentage, remainders), lifecycle, overdue, receipts, parser, goals |
+| settlements | 12 | Netting, partial and multiple payments, confirm/reject/cancel, overpayment, reimbursements ≠ spending |
+| analytics | 8 | Budget/forecast before, during and after a trip, insights never naming a "biggest spender" |
+| itinerary | 11 | Conflicts, unknown travel time, packed days, clusters, locked stops, auto-schedule |
+| restaurants | 7 | Votes, wishlists, filters, collaborative fields, no invented ratings |
+| chat | 8 | Pagination/polling, edit/delete permissions, announcements, a real WebSocket round-trip, origin and token checks |
+| notifications | 11 | Isolation, read state, pagination, deadline reminders (idempotent, moved deadlines) |
+| ai | 9 | Every placeholder refuses, no fabricated replies, private conversations, context uses backend figures |
+| core | 5 | Decimal quantisation and exact allocation (remainders, many small parts) |
+
+Useful variants:
+
+```bash
+python manage.py test apps.settlements -v 2       # one app
+python manage.py makemigrations --check --dry-run # migrations in sync
+python manage.py check --deploy                   # with DJANGO_DEBUG=false
+```
+
+## End-to-end (Playwright)
+
+`frontend/e2e/journeys.spec.ts` runs the 12 core journeys **in order** against one fresh trip, with
+two users in separate browser contexts:
+
+1. Register → 2. Log in → 3. Create trip (SGD) → 4. Generate invitation code → 5. Second user joins
+with the code → 6. Add an equally split expense (review → confirm) → 7. Fixed split, including a
+mismatched split that is blocked → 8. Member pays back part of what they owe → 9. Recipient confirms
+(balance becomes partially paid) → 10. Add itinerary stops (unknown travel time is flagged, never
+guessed) → 11. Save and vote on a restaurant → 12. Analytics totals exclude reimbursements.
+
+### Running
+
+1. Start PostgreSQL, the backend (`python manage.py runserver`) and the frontend (`npm run dev`).
+2. `cd frontend && npm run test:e2e`.
+   * Uses the locally installed Google Chrome (`channel: "chrome"`). To use Playwright's bundled
+     Chromium instead: `npx playwright install chromium` and `PW_CHANNEL=chromium npm run test:e2e`.
+   * `E2E_BASE_URL` points the suite at another frontend URL.
+3. On failure, see `frontend/playwright-report/` and `frontend/test-results/` (traces and screenshots;
+   both are git-ignored). `npx playwright show-trace <trace.zip>` replays a failure.
+
+Each run registers two new users (`e2e-…@example.test`) and one trip in the **development** database.
+Registration and login are throttled (`THROTTLE_AUTH`, 20/min by default), so avoid looping the
+suite rapidly or raise the limit locally.
+
+## Manual checks worth doing before a release
+
+* Two browsers in the same trip: chat shows "Live" and messages appear instantly; stop Daphne and
+  confirm the page falls back to polling and recovers.
+* Overview converts personal totals into your home currency and labels sample rates.
+* Map: pick a place on the map, then toggle the itinerary overlay (straight-line disclaimer shown).
+* Keyboard-only pass through modals, confirm dialogs and the expense form.
