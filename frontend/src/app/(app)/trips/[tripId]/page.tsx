@@ -128,7 +128,7 @@ export default function TripOverviewPage() {
                       of <Money amount={a.budget} currency={cur} /> spent
                     </span>
                   </div>
-                  {toNumber(a.budget) > 0 && <ProgressBar value={toNumber(a.actual)} max={toNumber(a.budget)} className="mt-2" />}
+                  {toNumber(a.budget) > 0 && <ProgressBar value={toNumber(a.actual)} max={toNumber(a.budget)} className="mt-2" label="Spent against the budget" />}
                 </div>
                 <div className="grid grid-cols-2 gap-3 text-sm">
                   <div className="rounded-xl bg-navy-50 p-3">

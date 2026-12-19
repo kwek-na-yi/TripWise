@@ -248,9 +248,10 @@ function PlaceCard({ place: p, members, tripId, busy, onKeen, onTalk, onPlan }: 
           {p.i_am_keen ? "Keen" : "I'm keen"}
         </button>
         <span className="ml-auto flex shrink-0 items-center">
-          <button type="button" onClick={onTalk} className={ICON_BTN} aria-label={`Comments on ${p.name} (${p.comment_count})`} title="Comments">
-            <MessageCircle className="h-4 w-4" />
-            {p.comment_count > 0 && <span className="text-xs font-semibold">{p.comment_count}</span>}
+          <button type="button" onClick={onTalk} className={ICON_BTN} title="Comments">
+            <MessageCircle className="h-4 w-4" aria-hidden />
+            <span className="sr-only">Comments on {p.name}:</span>
+            <span className={clsx("text-xs font-semibold", p.comment_count === 0 && "sr-only")}>{p.comment_count}</span>
           </button>
           {p.latitude != null && (
             <Link href={`/trips/${tripId}/map?focus=${p.id}`} className={ICON_BTN} aria-label={`Show ${p.name} on the map`} title="Show on map">

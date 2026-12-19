@@ -46,10 +46,10 @@ export function VoteButtons({ r, tripId, onChange, size = "md" }: { r: Restauran
   const btn = size === "sm" ? "h-8 px-2.5 text-xs" : "h-9 px-3 text-sm";
   return (
     <div className="inline-flex items-center gap-1" role="group" aria-label="Vote">
-      <button type="button" disabled={busy} aria-pressed={r.votes.mine === 1} aria-label={`Vote for ${r.name}`} onClick={() => vote(1)} className={clsx("inline-flex items-center gap-1 rounded-full border font-medium transition-colors", btn, r.votes.mine === 1 ? "border-success bg-success-soft text-success" : "border-line text-muted hover:border-navy-300")}>
+      <button type="button" disabled={busy} aria-pressed={r.votes.mine === 1} aria-label={`Vote for ${r.name}: ${r.votes.up}`} onClick={() => vote(1)} className={clsx("inline-flex items-center gap-1 rounded-full border font-medium transition-colors", btn, r.votes.mine === 1 ? "border-success bg-success-soft text-success" : "border-line text-muted hover:border-navy-300")}>
         <ThumbsUp className="h-3.5 w-3.5" /> {r.votes.up}
       </button>
-      <button type="button" disabled={busy} aria-pressed={r.votes.mine === -1} aria-label={`Vote against ${r.name}`} onClick={() => vote(-1)} className={clsx("inline-flex items-center gap-1 rounded-full border font-medium transition-colors", btn, r.votes.mine === -1 ? "border-danger bg-danger-soft text-danger" : "border-line text-muted hover:border-navy-300")}>
+      <button type="button" disabled={busy} aria-pressed={r.votes.mine === -1} aria-label={`Vote against ${r.name}: ${r.votes.down}`} onClick={() => vote(-1)} className={clsx("inline-flex items-center gap-1 rounded-full border font-medium transition-colors", btn, r.votes.mine === -1 ? "border-danger bg-danger-soft text-danger" : "border-line text-muted hover:border-navy-300")}>
         <ThumbsDown className="h-3.5 w-3.5" /> {r.votes.down}
       </button>
     </div>

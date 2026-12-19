@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { isoDate, login, register, startExpense, uniqueEmail } from "./helpers";
 
@@ -287,7 +288,7 @@ test.describe.serial("TripWise core journeys", () => {
     await dialog.getByRole("button", { name: "Post" }).click();
     await expect(dialog.getByText("Best early morning before the crowds?")).toBeVisible();
     await dialog.getByRole("button", { name: "Close" }).click();
-    await expect(aCard.getByRole("button", { name: /Comments on Bukchon.*\(1\)/ })).toBeVisible();
+    await expect(aCard.getByRole("button", { name: /Comments on Bukchon.*: 1$/ })).toBeVisible();
   });
 
   test("11c. plan several days with AI from the board, review and add only what you choose", async () => {
@@ -337,5 +338,37 @@ test.describe.serial("TripWise core journeys", () => {
     await expect(a.getByText("No spending to analyse yet")).toBeHidden();
     // 120 + 100 spent; the 50 reimbursement is not expenditure
     await expect(a.getByText(/220(\.00)?/).first()).toBeVisible();
+  });
+
+  test("13. accessibility: no WCAG 2.1 A/AA violations on the main pages, desktop and phone", async () => {
+    test.setTimeout(240_000); // 18 full-page scans
+    const pages = ["/overview", `/trips/${tripId}`, `/trips/${tripId}/itinerary`, `/trips/${tripId}/map`, `/trips/${tripId}/board`, `/trips/${tripId}/plan`, `/trips/${tripId}/food`, `/trips/${tripId}/expenses`, `/trips/${tripId}/chat`];
+    const phone = await ctxA.newPage();
+    await phone.setViewportSize({ width: 390, height: 844 });
+    const found: string[] = [];
+    for (const page of [a, phone]) {
+      for (const path of pages) {
+        await page.goto(path);
+        await page.waitForLoadState("networkidle").catch(() => {});
+        const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+        for (const v of violations) found.push(`${page === a ? "desktop" : "phone"} ${path}: ${v.id} (${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")})`);
+        if (page === phone) {
+          // Elements sticking out past the screen edge, ignoring those inside their own horizontal scroller.
+          const wide = await page.evaluate(() =>
+            [...document.querySelectorAll("body *")]
+              .filter((el) => {
+                if (el.getBoundingClientRect().right <= window.innerWidth + 1) return false;
+                for (let p = el.parentElement; p; p = p.parentElement) if (["auto", "scroll", "hidden"].includes(getComputedStyle(p).overflowX)) return false;
+                return true;
+              })
+              .slice(0, 3)
+              .map((el) => `${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 40)}"`),
+          );
+          if (wide.length) found.push(`phone ${path}: wider than the screen: ${wide.join("; ")}`);
+        }
+      }
+    }
+    await phone.close();
+    expect(found).toEqual([]);
   });
 });

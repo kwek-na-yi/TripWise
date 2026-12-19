@@ -143,7 +143,7 @@ function SidebarContent({ trip, pathname, unread, onNavigate }: { trip: Trip | n
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-16 shrink-0 items-center px-5">
-        <Link href="/overview" aria-label="TripWise home" onClick={onNavigate}>
+        <Link href="/overview" aria-label="TripWise AI home" onClick={onNavigate}>
           <Logo light />
         </Link>
       </div>
@@ -215,7 +215,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button type="button" onClick={() => setDrawer(true)} className="-ml-2 rounded-lg p-2 text-navy-100 hover:bg-white/10" aria-label="Open navigation" aria-expanded={drawer}>
             <Menu className="h-5 w-5" />
           </button>
-          <Link href="/overview" aria-label="TripWise home">
+          <Link href="/overview" aria-label="TripWise AI home">
             <Logo light className="[&_svg]:h-7 [&_svg]:w-7" />
           </Link>
           <Link href="/notifications" className="relative -mr-2 rounded-lg p-2 text-navy-100 hover:bg-white/10" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>

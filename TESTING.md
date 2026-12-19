@@ -4,7 +4,7 @@
 |---|---|---|---|
 | Backend unit + API | Django test runner (DRF `APITestCase`, Channels `WebsocketCommunicator`) | 152 | `cd backend && python manage.py test apps` |
 | Frontend static checks | TypeScript, ESLint | n/a | `cd frontend && npm run typecheck && npm run lint` |
-| End-to-end journeys | Playwright (installed Google Chrome) | 17 | `cd frontend && npm run test:e2e` |
+| End-to-end journeys | Playwright (installed Google Chrome) | 18 | `cd frontend && npm run test:e2e` |
 
 ## Backend
 
@@ -52,7 +52,7 @@ mismatched split that is blocked → 8. Member pays back part of what they owe �
 guessed) → 10b. AI day planner and Discover open on request and make **no AI calls** until a button
 is pressed → 10c. Map: zoom/pan, drop a pin, confirm, add to Day 1, see it as stop 4, category filter,
 same data on the itinerary, no provider calls without a key → 10d. Map on a 390 px phone: list/map
-toggle and large (≥36 px) controls → 11. Save and vote on a restaurant → 12. Analytics totals exclude reimbursements.
+toggle and large (≥36 px) controls → 11. Save and vote on a restaurant → 11b. Group board → 11c. AI trip planner (mocked) → 12. Analytics totals exclude reimbursements → 13. Accessibility: axe-core (WCAG 2.1 A/AA) finds no violations on nine main pages at desktop and 390 px phone widths, and nothing on the phone sticks out past the screen edge.
 
 ### Running
 
