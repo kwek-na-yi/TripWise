@@ -2,8 +2,9 @@ import Link from "next/link";
 import { clsx } from "clsx";
 import { CalendarDays, MapPin } from "lucide-react";
 import { AvatarStack, Badge, ProgressBar } from "@/components/ui/data";
-import { formatDateRange, money, toNumber } from "@/lib/format";
+import { formatDateRange, toNumber } from "@/lib/format";
 import type { Trip, TripStatus } from "@/lib/types";
+import { Money } from "@/components/money";
 
 export const STATUS_BADGE: Record<TripStatus, { label: string; tone: "navy" | "success" | "neutral" }> = {
   UPCOMING: { label: "Upcoming", tone: "navy" },
@@ -75,14 +76,14 @@ export function TripCard({ trip, finance }: { trip: Trip; finance?: TripFinance 
             <div className="flex items-baseline justify-between text-sm">
               <span className="text-muted">Spent</span>
               <span className="font-semibold tabular text-navy-900">
-                {money(actual, trip.base_currency, { compact: true })}
-                {budget > 0 && <span className="font-normal text-muted"> / {money(budget, trip.base_currency, { compact: true })}</span>}
+                <Money amount={actual} currency={trip.base_currency} compact />
+                {budget > 0 && <span className="font-normal text-muted"> / <Money amount={budget} currency={trip.base_currency} compact /></span>}
               </span>
             </div>
             {budget > 0 && <ProgressBar value={actual} max={budget} className="mt-2" />}
             <div className="mt-2 flex items-baseline justify-between text-xs">
               <span className="text-muted">Outstanding payments</span>
-              <span className={clsx("font-semibold tabular", toNumber(finance.outstanding) > 0 ? "text-peach-600" : "text-success")}>{money(finance.outstanding, trip.base_currency, { compact: true })}</span>
+              <span className={clsx("font-semibold tabular", toNumber(finance.outstanding) > 0 ? "text-warning" : "text-success")}><Money amount={finance.outstanding} currency={trip.base_currency} compact /></span>
             </div>
           </div>
         )}

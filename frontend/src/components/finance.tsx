@@ -4,6 +4,7 @@ import { clsx } from "clsx";
 import { AlertOctagon, AlertTriangle, CheckCircle2, Info, OctagonAlert } from "lucide-react";
 import { money, toNumber } from "@/lib/format";
 import type { HealthFlag, TripAnalytics } from "@/lib/types";
+import { Money } from "@/components/money";
 
 const FLAG_META: Record<HealthFlag["level"], { icon: typeof Info; cls: string; label: string }> = {
   critical: { icon: OctagonAlert, cls: "bg-danger-soft text-danger", label: "Critical" },
@@ -63,7 +64,7 @@ export function BudgetMeter({ a }: { a: TripAnalytics }) {
       <div className="flex items-end justify-between gap-3">
         <div>
           <div className="text-[13px] font-medium text-muted">Remaining budget</div>
-          <div className={clsx("text-3xl font-semibold tracking-tight", toNumber(a.remaining_budget) < 0 ? "text-danger" : "text-navy-900")}>{budget ? money(a.remaining_budget, cur) : "—"}</div>
+          <div className={clsx("text-3xl font-semibold tracking-tight", toNumber(a.remaining_budget) < 0 ? "text-danger" : "text-navy-900")}>{budget ? <Money amount={a.remaining_budget} currency={cur} /> : "—"}</div>
           <div className="text-xs text-muted">{budget ? `of ${money(budget, cur)} budget · ${money(a.remaining_after_expected, cur)} after everything expected` : "Set a budget in trip settings to track it."}</div>
         </div>
       </div>
@@ -76,9 +77,9 @@ export function BudgetMeter({ a }: { a: TripAnalytics }) {
         {forecast > expected && <div className="absolute -top-1.5 h-6 w-0 border-l-[1.5px] border-dashed border-muted" style={{ left: `${(forecast / scale) * 100}%` }} title={`Forecast ${money(forecast, cur)}`} />}
       </div>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-navy-700" />Paid {money(actual, cur)}</span>
-        <span className="inline-flex items-center gap-1.5"><span className={clsx("h-2.5 w-2.5 rounded-sm", over ? "bg-danger/60" : "bg-navy-300")} />Still to pay {money(expected - actual, cur)}</span>
-        {forecast > expected && <span className="inline-flex items-center gap-1.5"><span className="w-3 border-t-[1.5px] border-dashed border-muted" />Forecast {money(forecast, cur)}</span>}
+        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-navy-700" />Paid <Money amount={actual} currency={cur} /></span>
+        <span className="inline-flex items-center gap-1.5"><span className={clsx("h-2.5 w-2.5 rounded-sm", over ? "bg-danger/60" : "bg-navy-300")} />Still to pay <Money amount={expected - actual} currency={cur} /></span>
+        {forecast > expected && <span className="inline-flex items-center gap-1.5"><span className="w-3 border-t-[1.5px] border-dashed border-muted" />Forecast <Money amount={forecast} currency={cur} /></span>}
       </div>
     </div>
   );

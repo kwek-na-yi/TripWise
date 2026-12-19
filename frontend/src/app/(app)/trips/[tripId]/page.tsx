@@ -13,6 +13,7 @@ import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
 import type { Paginated } from "@/lib/api";
 import type { ActivityEntry, TripAnalytics } from "@/lib/types";
+import { Money } from "@/components/money";
 
 export default function TripOverviewPage() {
   const { trip, isManager } = useTrip();
@@ -55,10 +56,10 @@ export default function TripOverviewPage() {
       ) : a ? (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Actual spent" value={money(a.actual, cur)} icon={<Wallet className="h-4 w-4" />} hint={a.budget_utilisation ? `${a.budget_utilisation}% of budget` : "Paid to vendors"} />
-            <Stat label="Expected" value={money(a.expected, cur)} hint={`Forecast ${money(a.forecast, cur)}`} />
-            <Stat label="You owe" value={money(a.me.owe, cur)} tone={toNumber(a.me.owe) > 0 ? "negative" : "default"} icon={<HandCoins className="h-4 w-4" />} hint={toNumber(a.me.owed) > 0 ? `You're owed ${money(a.me.owed, cur)}` : "Settle up in Settlements"} />
-            <Stat label="Daily allowance" value={a.recommended_daily_allowance != null ? money(a.recommended_daily_allowance, cur) : "—"} hint="Group budget per remaining day" />
+            <Stat label="Actual spent" value=<Money amount={a.actual} currency={cur} /> icon={<Wallet className="h-4 w-4" />} hint={a.budget_utilisation ? `${a.budget_utilisation}% of budget` : "Paid to vendors"} />
+            <Stat label="Expected" value=<Money amount={a.expected} currency={cur} /> hint={`Forecast ${money(a.forecast, cur)}`} />
+            <Stat label="You owe" value=<Money amount={a.me.owe} currency={cur} /> tone={toNumber(a.me.owe) > 0 ? "negative" : "default"} icon={<HandCoins className="h-4 w-4" />} hint={toNumber(a.me.owed) > 0 ? `You're owed ${money(a.me.owed, cur)}` : "Settle up in Settlements"} />
+            <Stat label="Daily allowance" value={a.recommended_daily_allowance != null ? <Money amount={a.recommended_daily_allowance} currency={cur} /> : "—"} hint="Group budget per remaining day" />
           </div>
           <Card>
             <CardHeader title="Trip finances" action={<HealthBadge health={a.health} />} />

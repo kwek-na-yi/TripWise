@@ -59,3 +59,37 @@ class CurrencyConversionTests(APITestCase):
     def test_requires_auth(self):
         self.client.force_authenticate(None)
         self.assertEqual(self.client.get("/api/currencies/").status_code, 401)
+
+
+class BatchRatesTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(email="r@example.com", password="Wander!ng2026")
+        self.client.force_authenticate(self.user)
+
+    def test_batch_reference_rates(self):
+        res = self.client.get("/api/currencies/rates/", {"to": "SGD", "from": "TWD,JPY,twd"})
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertEqual(res.data["to"], "SGD")
+        self.assertEqual(set(res.data["rates"]), {"TWD", "JPY"})
+        twd = res.data["rates"]["TWD"]
+        self.assertEqual(twd["source"], "SAMPLE")
+        self.assertTrue(twd["is_sample"])
+        self.assertIsNotNone(twd["as_of"])
+        self.assertAlmostEqual(float(twd["rate"]), 1.34 / 32.10, places=5)
+
+    def test_unknown_currency_is_null_not_invented(self):
+        res = self.client.get("/api/currencies/rates/", {"to": "SGD", "from": "TWD,XYZ,12"})
+        self.assertEqual(res.status_code, 200)
+        self.assertIsNone(res.data["rates"]["XYZ"])
+        self.assertIsNone(res.data["rates"]["12"])
+        self.assertIsNotNone(res.data["rates"]["TWD"])
+
+    def test_manual_override_applies_per_user(self):
+        self.client.post("/api/currencies/overrides/", {"base": "TWD", "quote": "SGD", "rate": "0.05"})
+        res = self.client.get("/api/currencies/rates/", {"to": "SGD", "from": "TWD"})
+        self.assertEqual(res.data["rates"]["TWD"]["source"], "MANUAL")
+        self.assertEqual(res.data["rates"]["TWD"]["rate"], "0.050000")
+
+    def test_validation(self):
+        self.assertEqual(self.client.get("/api/currencies/rates/", {"to": "SGD"}).status_code, 400)
+        self.assertEqual(self.client.get("/api/currencies/rates/", {"to": "ZZZ", "from": "TWD"}).status_code, 400)

@@ -11,6 +11,7 @@ import { money, toNumber } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
 import type { TripAnalytics } from "@/lib/types";
+import { Money } from "@/components/money";
 
 export default function AnalyticsPage() {
   const { trip } = useTrip();
@@ -55,10 +56,10 @@ export default function AnalyticsPage() {
       ) : (
         <div className="flex flex-col gap-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Planned budget" value={toNumber(a.budget) ? money(a.budget, cur) : "—"} />
-            <Stat label="Actual" value={money(a.actual, cur)} hint={a.budget_utilisation ? `${a.budget_utilisation}% of budget` : "Paid to vendors"} />
-            <Stat label="Expected" value={money(a.expected, cur)} hint={`${money(a.pending, cur)} pending · ${money(a.planned, cur)} planned`} />
-            <Stat label="Forecast" value={money(a.forecast, cur)} tone={toNumber(a.forecast_overrun) > 0 ? "negative" : "default"} hint={toNumber(a.forecast_overrun) > 0 ? `${money(a.forecast_overrun, cur)} over budget` : a.daily_run_rate ? `Run rate ${money(a.daily_run_rate, cur)}/day` : "Equals expected until the trip starts"} />
+            <Stat label="Planned budget" value={toNumber(a.budget) ? <Money amount={a.budget} currency={cur} /> : "—"} />
+            <Stat label="Actual" value=<Money amount={a.actual} currency={cur} /> hint={a.budget_utilisation ? `${a.budget_utilisation}% of budget` : "Paid to vendors"} />
+            <Stat label="Expected" value=<Money amount={a.expected} currency={cur} /> hint={`${money(a.pending, cur)} pending · ${money(a.planned, cur)} planned`} />
+            <Stat label="Forecast" value=<Money amount={a.forecast} currency={cur} /> tone={toNumber(a.forecast_overrun) > 0 ? "negative" : "default"} hint={toNumber(a.forecast_overrun) > 0 ? `${money(a.forecast_overrun, cur)} over budget` : a.daily_run_rate ? `Run rate ${money(a.daily_run_rate, cur)}/day` : "Equals expected until the trip starts"} />
           </div>
 
           <div className="grid gap-6 xl:grid-cols-2">
@@ -76,19 +77,19 @@ export default function AnalyticsPage() {
                 <dl className="mt-6 grid grid-cols-2 gap-4 text-sm">
                   <div>
                     <dt className="text-muted">Pending vendor payments</dt>
-                    <dd className="font-semibold tabular">{money(a.pending, cur)}</dd>
+                    <dd className="font-semibold tabular"><Money amount={a.pending} currency={cur} /></dd>
                   </div>
                   <div>
                     <dt className="text-muted">Overdue</dt>
-                    <dd className={toNumber(a.overdue) > 0 ? "font-semibold tabular text-danger" : "font-semibold tabular"}>{money(a.overdue, cur)}</dd>
+                    <dd className={toNumber(a.overdue) > 0 ? "font-semibold tabular text-danger" : "font-semibold tabular"}><Money amount={a.overdue} currency={cur} /></dd>
                   </div>
                   <div>
                     <dt className="text-muted">Outstanding reimbursements</dt>
-                    <dd className="font-semibold tabular">{money(a.outstanding_reimbursements, cur)}</dd>
+                    <dd className="font-semibold tabular"><Money amount={a.outstanding_reimbursements} currency={cur} /></dd>
                   </div>
                   <div>
                     <dt className="text-muted">Awaiting confirmation</dt>
-                    <dd className="font-semibold tabular">{money(a.awaiting_confirmation, cur)}</dd>
+                    <dd className="font-semibold tabular"><Money amount={a.awaiting_confirmation} currency={cur} /></dd>
                   </div>
                 </dl>
               </CardBody>

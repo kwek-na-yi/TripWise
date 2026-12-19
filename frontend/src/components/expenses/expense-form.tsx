@@ -15,6 +15,7 @@ import { CATEGORIES, CATEGORY_MAP, PAYMENT_METHODS, STATUS_META } from "@/lib/ex
 import { formatDate, money, todayISO } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import type { Conversion, Expense, ExpenseCategory, ExpenseStatus, ParsedExpense, PaymentMethod, SavedLocation, SplitMethod, Trip } from "@/lib/types";
+import { Money } from "@/components/money";
 
 interface Participant {
   included: boolean;
@@ -294,8 +295,8 @@ export function ExpenseFormModal({ trip, expense, open, onClose, onSaved }: { tr
               </div>
             </div>
             <div className="text-right">
-              <div className="text-2xl font-semibold tabular text-navy-900">{money(amountNum, form.currency)}</div>
-              {needsRate && <div className="text-xs text-muted tabular">≈ {money(baseEstimate, trip.base_currency)} at {effectiveRate.toFixed(4)}</div>}
+              <div className="text-2xl font-semibold tabular text-navy-900"><Money amount={amountNum} currency={form.currency} /></div>
+              {needsRate && <div className="text-xs text-muted tabular">≈ <Money amount={baseEstimate} currency={trip.base_currency} /> at {effectiveRate.toFixed(4)}</div>}
             </div>
           </div>
           <div className="grid gap-4 text-sm sm:grid-cols-3">
@@ -324,7 +325,7 @@ export function ExpenseFormModal({ trip, expense, open, onClose, onSaved }: { tr
                       <Avatar id={m.user.id} name={m.user.name} src={m.user.avatar} size={24} /> {m.user.name}
                     </span>
                     <span className="tabular font-medium text-navy-900">
-                      {form.split_method === "PERCENTAGE" && <span className="mr-2 text-muted">{p.percentage}%</span>}≈ {money(est, form.currency)}
+                      {form.split_method === "PERCENTAGE" && <span className="mr-2 text-muted">{p.percentage}%</span>}≈ <Money amount={est} currency={form.currency} />
                     </span>
                   </li>
                 );
@@ -384,7 +385,7 @@ export function ExpenseFormModal({ trip, expense, open, onClose, onSaved }: { tr
             <div className="flex flex-col gap-3 rounded-2xl bg-navy-50 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="font-medium text-navy-900 tabular">
-                  ≈ {money(baseEstimate, trip.base_currency)} <span className="font-normal text-muted">in trip currency</span>
+                  ≈ <Money amount={baseEstimate} currency={trip.base_currency} /> <span className="font-normal text-muted">in trip currency</span>
                 </div>
                 <div className="text-xs text-muted">
                   {form.manual_rate
@@ -482,7 +483,7 @@ export function ExpenseFormModal({ trip, expense, open, onClose, onSaved }: { tr
                       onChange={(e) => setParts((all) => ({ ...all, [m.user.id]: { ...all[m.user.id], included: e.target.checked } }))}
                       className="flex-1"
                     />
-                    {p.included && form.split_method === "EQUAL" && <span className="text-sm tabular text-muted">{included.length ? money(amountNum / included.length, form.currency) : "—"}</span>}
+                    {p.included && form.split_method === "EQUAL" && <span className="text-sm tabular text-muted">{included.length ? <Money amount={amountNum / included.length} currency={form.currency} /> : "—"}</span>}
                     {p.included && form.split_method === "FIXED" && (
                       <Input aria-label={`Amount for ${m.user.name}`} inputMode="decimal" className="w-32 tabular" value={p.amount} onChange={(e) => setParts((all) => ({ ...all, [m.user.id]: { ...all[m.user.id], amount: e.target.value.replace(/[^0-9.]/g, "") } }))} placeholder="0.00" />
                     )}

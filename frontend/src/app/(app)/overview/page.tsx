@@ -11,9 +11,10 @@ import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
 import { Avatar, Badge, ProgressBar, Stat } from "@/components/ui/data";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { useAuth } from "@/lib/auth";
-import { formatDate, formatDateRange, money, timeAgo, toNumber } from "@/lib/format";
+import { formatDate, formatDateRange, timeAgo, toNumber } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import type { Overview, OverviewTripRow } from "@/lib/types";
+import { Money } from "@/components/money";
 
 function greeting() {
   const h = new Date().getHours();
@@ -49,7 +50,7 @@ function NextTripHero({ row }: { row: OverviewTripRow }) {
             <div className="flex justify-between text-xs text-navy-100/90">
               <span>Expected</span>
               <span className="tabular">
-                {money(finance.expected, finance.currency, { compact: true })} / {money(budget, finance.currency, { compact: true })}
+                <Money amount={finance.expected} currency={finance.currency} compact /> / <Money amount={budget} currency={finance.currency} compact />
               </span>
             </div>
             <ProgressBar value={toNumber(finance.expected)} max={budget} tone="peach" className="mt-2 bg-white/20" />
@@ -141,9 +142,9 @@ export default function OverviewPage() {
           {o.next_trip && <NextTripHero row={o.next_trip} />}
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="You owe" value={money(o.personal.owe, o.personal.currency)} tone={toNumber(o.personal.owe) > 0 ? "negative" : "default"} hint="Across all trips" />
-            <Stat label="You're owed" value={money(o.personal.owed, o.personal.currency)} tone={toNumber(o.personal.owed) > 0 ? "positive" : "default"} hint="Across all trips" />
-            <Stat label="Your total share" value={money(o.personal.total_share, o.personal.currency)} hint="What you've consumed on paid expenses" />
+            <Stat label="You owe" value=<Money amount={o.personal.owe} currency={o.personal.currency} /> tone={toNumber(o.personal.owe) > 0 ? "negative" : "default"} hint="Across all trips" />
+            <Stat label="You're owed" value=<Money amount={o.personal.owed} currency={o.personal.currency} /> tone={toNumber(o.personal.owed) > 0 ? "positive" : "default"} hint="Across all trips" />
+            <Stat label="Your total share" value=<Money amount={o.personal.total_share} currency={o.personal.currency} /> hint="What you've consumed on paid expenses" />
             <Stat label="Trips" value={o.counts.total} hint={`${o.counts.ongoing} ongoing · ${o.counts.upcoming} upcoming · ${o.counts.completed} completed`} />
           </div>
           <p className="-mt-3 text-xs text-muted">
@@ -191,7 +192,7 @@ export default function OverviewPage() {
                               </span>
                             </span>
                             <span className="flex shrink-0 flex-col items-end">
-                              <span className="font-semibold tabular">{money(d.amount, d.currency)}</span>
+                              <span className="font-semibold tabular"><Money amount={d.amount} currency={d.currency} /></span>
                               <Badge tone={d.overdue ? "danger" : d.days_left <= 3 ? "warning" : "neutral"}>{d.overdue ? "Overdue" : d.days_left === 0 ? "Due today" : `${d.days_left}d left`}</Badge>
                             </span>
                           </Link>

@@ -19,6 +19,7 @@ import { money, toNumber } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
 import type { GoalProgress, TripAnalytics } from "@/lib/types";
+import { Money } from "@/components/money";
 
 function GoalModal({ tripId, goal, taken, currency, onClose, onSaved }: { tripId: number; goal: GoalProgress | null; taken: string[]; currency: string; onClose: () => void; onSaved: () => void }) {
   const toast = useToast();
@@ -107,9 +108,9 @@ export default function InsightsPage() {
       ) : (
         <div className="flex flex-col gap-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Forecast final spend" value={money(a.forecast, cur)} hint={toNumber(a.forecast_overrun) > 0 ? `${money(a.forecast_overrun, cur)} over budget` : toNumber(a.budget) > 0 ? "Within budget" : "No budget set"} tone={toNumber(a.forecast_overrun) > 0 ? "negative" : "default"} />
-            <Stat label="Average per day" value={a.average_daily != null ? money(a.average_daily, cur) : "—"} hint={a.timeline.elapsed_days ? `Over ${a.timeline.elapsed_days} day(s) so far` : `Trip starts in ${a.timeline.days_until_start} day(s)`} />
-            <Stat label="Recommended per day" value={a.recommended_daily_allowance != null ? money(a.recommended_daily_allowance, cur) : "—"} hint={a.recommended_daily_allowance == null ? "Needs a budget" : toNumber(a.recommended_daily_allowance) === 0 ? "Nothing left after expected spending" : `For the remaining ${a.timeline.elapsed_days ? a.timeline.remaining_days : a.timeline.total_days} day(s)`} />
+            <Stat label="Forecast final spend" value=<Money amount={a.forecast} currency={cur} /> hint={toNumber(a.forecast_overrun) > 0 ? `${money(a.forecast_overrun, cur)} over budget` : toNumber(a.budget) > 0 ? "Within budget" : "No budget set"} tone={toNumber(a.forecast_overrun) > 0 ? "negative" : "default"} />
+            <Stat label="Average per day" value={a.average_daily != null ? <Money amount={a.average_daily} currency={cur} /> : "—"} hint={a.timeline.elapsed_days ? `Over ${a.timeline.elapsed_days} day(s) so far` : `Trip starts in ${a.timeline.days_until_start} day(s)`} />
+            <Stat label="Recommended per day" value={a.recommended_daily_allowance != null ? <Money amount={a.recommended_daily_allowance} currency={cur} /> : "—"} hint={a.recommended_daily_allowance == null ? "Needs a budget" : toNumber(a.recommended_daily_allowance) === 0 ? "Nothing left after expected spending" : `For the remaining ${a.timeline.elapsed_days ? a.timeline.remaining_days : a.timeline.total_days} day(s)`} />
             <Stat label="Budget used" value={a.budget_utilisation ? `${a.budget_utilisation}%` : "—"} hint={a.expected_utilisation ? `${a.expected_utilisation}% once everything expected is paid` : undefined} />
           </div>
 
@@ -181,10 +182,10 @@ export default function InsightsPage() {
                           <ProgressBar value={current} max={target} className="mt-2" tone={current / target > 0.9 ? "warning" : "navy"} />
                           <div className="mt-1 flex justify-between text-xs text-muted tabular">
                             <span>
-                              {money(current, cur)} paid of {money(target, cur)}
+                              <Money amount={current} currency={cur} /> paid of <Money amount={target} currency={cur} />
                             </span>
                             <span className={clsx(toNumber(g.remaining) < 0 && "text-danger")}>
-                              {toNumber(g.remaining) < 0 ? `${money(-toNumber(g.remaining), cur)} over` : `${money(g.remaining, cur)} left`} · expected {money(g.expected, cur)}
+                              {toNumber(g.remaining) < 0 ? `${money(-toNumber(g.remaining), cur)} over` : `${money(g.remaining, cur)} left`} · expected <Money amount={g.expected} currency={cur} />
                             </span>
                           </div>
                         </li>

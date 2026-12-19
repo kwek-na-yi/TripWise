@@ -75,6 +75,34 @@ class RateView(APIView):
             return error_response(str(exc), "rate_unavailable", status.HTTP_404_NOT_FOUND)
 
 
+class RatesView(APIView):
+    """GET /api/currencies/rates?to=SGD&from=TWD,JPY
+
+    Reference rates (1 ``from`` = ``rate`` ``to``) for several currencies at once,
+    used to show approximate home-currency equivalents. A currency with no
+    available rate maps to ``null``; nothing is estimated.
+    """
+
+    MAX_CODES = 30
+
+    def get(self, request):
+        quote = _code(request.query_params.get("to"), "to")
+        raw = [c.strip().upper() for c in (request.query_params.get("from") or "").split(",") if c.strip()]
+        codes = list(dict.fromkeys(raw))[: self.MAX_CODES]
+        if not codes:
+            return error_response("Provide at least one currency in 'from'.", "validation_error", status.HTTP_400_BAD_REQUEST)
+        rates = {}
+        for code in codes:
+            if not code.isalpha() or len(code) != 3:
+                rates[code] = None
+                continue
+            try:
+                rates[code] = resolve_rate(code, quote, request.user).as_dict()
+            except RateUnavailable:
+                rates[code] = None
+        return Response({"to": quote, "rates": rates})
+
+
 class OverrideListView(APIView):
     """The current user's manual exchange-rate overrides."""
 
