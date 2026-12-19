@@ -15,10 +15,11 @@ import { Checkbox, Input, Select } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { useAuth } from "@/lib/auth";
 import { CATEGORIES, CATEGORY_MAP, STATUS_META } from "@/lib/expenses";
-import { formatDate, money } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
 import type { EffectiveStatus, Expense } from "@/lib/types";
+import { Money, expenseRate } from "@/components/money";
 
 const STATUS_FILTERS: { value: "" | EffectiveStatus; label: string }[] = [
   { value: "", label: "All" },
@@ -172,8 +173,8 @@ function Transactions() {
                         <Badge tone={st.tone}>{st.label}</Badge>
                       </div>
                       <div className="text-right">
-                        <div className="font-semibold tabular text-navy-900">{money(e.amount, e.currency)}</div>
-                        <div className="text-xs tabular text-muted">{share ? `Your share ${money(share.share_amount, e.currency)}` : e.currency !== trip.base_currency ? money(e.base_amount, trip.base_currency) : "Not involved"}</div>
+                        <div className="font-semibold tabular text-navy-900"><Money amount={e.amount} currency={e.currency} rate={expenseRate(e, trip.base_currency)} /></div>
+                        <div className="text-xs tabular text-muted">{share ? <>Your share <Money amount={share.share_amount} currency={e.currency} rate={expenseRate(e, trip.base_currency)} /></> : e.currency !== trip.base_currency ? <Money amount={e.base_amount} currency={trip.base_currency} /> : "Not involved"}</div>
                       </div>
                     </button>
                   );

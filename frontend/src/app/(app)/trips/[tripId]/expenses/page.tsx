@@ -13,10 +13,11 @@ import { Avatar, Badge, Stat } from "@/components/ui/data";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { useToast } from "@/components/ui/toast";
 import { CATEGORY_MAP, STATUS_META } from "@/lib/expenses";
-import { formatDate, money, toNumber } from "@/lib/format";
+import { formatDate, toNumber } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
 import type { Expense, TripAnalytics } from "@/lib/types";
+import { Money } from "@/components/money";
 
 export default function ExpenseOverviewPage() {
   const { trip } = useTrip();
@@ -79,19 +80,19 @@ export default function ExpenseOverviewPage() {
                 <CardBody className="grid grid-cols-2 gap-4 text-sm">
                   <div>
                     <div className="text-muted">Your share so far</div>
-                    <div className="text-lg font-semibold tabular text-navy-900">{money(a.me.personal_share, cur)}</div>
+                    <div className="text-lg font-semibold tabular text-navy-900"><Money amount={a.me.personal_share} currency={cur} /></div>
                   </div>
                   <div>
                     <div className="text-muted">Your upcoming share</div>
-                    <div className="text-lg font-semibold tabular text-navy-900">{money(a.me.upcoming_share, cur)}</div>
+                    <div className="text-lg font-semibold tabular text-navy-900"><Money amount={a.me.upcoming_share} currency={cur} /></div>
                   </div>
                   <div>
                     <div className="text-muted">You owe</div>
-                    <div className={toNumber(a.me.owe) > 0 ? "text-lg font-semibold tabular text-danger" : "text-lg font-semibold tabular text-navy-900"}>{money(a.me.owe, cur)}</div>
+                    <div className={toNumber(a.me.owe) > 0 ? "text-lg font-semibold tabular text-danger" : "text-lg font-semibold tabular text-navy-900"}><Money amount={a.me.owe} currency={cur} /></div>
                   </div>
                   <div>
                     <div className="text-muted">You&apos;re owed</div>
-                    <div className={toNumber(a.me.owed) > 0 ? "text-lg font-semibold tabular text-success" : "text-lg font-semibold tabular text-navy-900"}>{money(a.me.owed, cur)}</div>
+                    <div className={toNumber(a.me.owed) > 0 ? "text-lg font-semibold tabular text-success" : "text-lg font-semibold tabular text-navy-900"}><Money amount={a.me.owed} currency={cur} /></div>
                   </div>
                   <Link href={`/trips/${trip.id}/settlements`} className="col-span-2 text-sm font-medium text-navy-700 hover:underline">
                     Go to settlements →
@@ -102,10 +103,10 @@ export default function ExpenseOverviewPage() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Actual spent" value={money(a.actual, cur)} hint="Paid to vendors" icon={<Wallet className="h-4 w-4" />} />
-            <Stat label="Pending vendor payments" value={money(a.pending, cur)} hint={`${a.pending_count} confirmed, not yet paid${a.overdue_count ? ` · ${a.overdue_count} overdue` : ""}`} tone={a.overdue_count ? "warning" : "default"} icon={<CalendarClock className="h-4 w-4" />} />
-            <Stat label="Outstanding reimbursements" value={money(a.outstanding_reimbursements, cur)} hint="Owed between members, not spending" icon={<HandCoins className="h-4 w-4" />} />
-            <Stat label="Daily allowance" value={a.recommended_daily_allowance != null ? money(a.recommended_daily_allowance, cur) : "—"} hint={a.recommended_daily_allowance == null ? "Needs a budget" : toNumber(a.recommended_daily_allowance) === 0 ? "Expected spending already uses the whole budget" : "For the group, after everything expected"} />
+            <Stat label="Actual spent" value=<Money amount={a.actual} currency={cur} /> hint="Paid to vendors" icon={<Wallet className="h-4 w-4" />} />
+            <Stat label="Pending vendor payments" value=<Money amount={a.pending} currency={cur} /> hint={`${a.pending_count} confirmed, not yet paid${a.overdue_count ? ` · ${a.overdue_count} overdue` : ""}`} tone={a.overdue_count ? "warning" : "default"} icon={<CalendarClock className="h-4 w-4" />} />
+            <Stat label="Outstanding reimbursements" value=<Money amount={a.outstanding_reimbursements} currency={cur} /> hint="Owed between members, not spending" icon={<HandCoins className="h-4 w-4" />} />
+            <Stat label="Daily allowance" value={a.recommended_daily_allowance != null ? <Money amount={a.recommended_daily_allowance} currency={cur} /> : "—"} hint={a.recommended_daily_allowance == null ? "Needs a budget" : toNumber(a.recommended_daily_allowance) === 0 ? "Expected spending already uses the whole budget" : "For the group, after everything expected"} />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
@@ -120,7 +121,7 @@ export default function ExpenseOverviewPage() {
                         <li key={c.category} className="flex items-center justify-between py-2">
                           <span>{c.label}</span>
                           <span className="tabular">
-                            <span className="font-semibold text-navy-900">{money(c.expected, cur)}</span> <span className="text-xs text-muted">{c.share}%</span>
+                            <span className="font-semibold text-navy-900"><Money amount={c.expected} currency={cur} /></span> <span className="text-xs text-muted">{c.share}%</span>
                           </span>
                         </li>
                       ))}
@@ -149,7 +150,7 @@ export default function ExpenseOverviewPage() {
                               <span className="text-xs text-muted">Due {formatDate(e.payment_deadline)}</span>
                             </span>
                             <span className="flex items-center gap-2">
-                              <span className="font-semibold tabular">{money(e.base_amount, cur)}</span>
+                              <span className="font-semibold tabular"><Money amount={e.base_amount} currency={cur} /></span>
                               <Badge tone={STATUS_META[e.effective_status].tone}>{STATUS_META[e.effective_status].label}</Badge>
                             </span>
                           </Link>
@@ -186,7 +187,7 @@ export default function ExpenseOverviewPage() {
                                 </span>
                               </span>
                               {e.payer && <Avatar id={e.payer.id} name={e.payer.name} src={e.payer.avatar} size={22} />}
-                              <span className="font-semibold tabular">{money(e.base_amount, cur)}</span>
+                              <span className="font-semibold tabular"><Money amount={e.base_amount} currency={cur} /></span>
                             </Link>
                           </li>
                         );

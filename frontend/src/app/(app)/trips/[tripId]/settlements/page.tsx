@@ -17,6 +17,7 @@ import { formatDateTime, money, toNumber } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
 import type { Balances, PairBalance, PairStatus, Reimbursement, ReimbursementMethod, ReimbursementStatus, UserSummary } from "@/lib/types";
+import { Money } from "@/components/money";
 
 const PAIR_STATUS: Record<PairStatus, { label: string; tone: "danger" | "warning" | "navy" | "success" | "peach" }> = {
   UNPAID: { label: "Unpaid", tone: "danger" },
@@ -238,10 +239,10 @@ export default function SettlementsPage() {
       ) : (
         <div className="flex flex-col gap-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="You owe" value={money(b.me.owe, cur)} tone={toNumber(b.me.owe) > 0 ? "negative" : "default"} hint="Still to pay back" />
-            <Stat label="You're owed" value={money(b.me.owed, cur)} tone={toNumber(b.me.owed) > 0 ? "positive" : "default"} hint="Others still to pay you" />
-            <Stat label="Group outstanding" value={money(b.totals.outstanding, cur)} hint="Across all members" />
-            <Stat label="Awaiting confirmation" value={money(b.totals.awaiting, cur)} hint={`${b.me.to_confirm} need your confirmation`} />
+            <Stat label="You owe" value=<Money amount={b.me.owe} currency={cur} /> tone={toNumber(b.me.owe) > 0 ? "negative" : "default"} hint="Still to pay back" />
+            <Stat label="You're owed" value=<Money amount={b.me.owed} currency={cur} /> tone={toNumber(b.me.owed) > 0 ? "positive" : "default"} hint="Others still to pay you" />
+            <Stat label="Group outstanding" value=<Money amount={b.totals.outstanding} currency={cur} /> hint="Across all members" />
+            <Stat label="Awaiting confirmation" value=<Money amount={b.totals.awaiting} currency={cur} /> hint={`${b.me.to_confirm} need your confirmation`} />
           </div>
 
           {toConfirm.length > 0 && (
@@ -253,7 +254,7 @@ export default function SettlementsPage() {
                     <Avatar id={r.payer.id} name={r.payer.name} src={r.payer.avatar} size={36} />
                     <div className="min-w-0 flex-1 text-sm">
                       <div>
-                        <span className="font-semibold text-navy-900">{r.payer.name}</span> says they paid you <span className="font-semibold tabular">{money(r.amount, cur)}</span>
+                        <span className="font-semibold text-navy-900">{r.payer.name}</span> says they paid you <span className="font-semibold tabular"><Money amount={r.amount} currency={cur} /></span>
                       </div>
                       <div className="text-xs text-muted">
                         {r.method_label} · {formatDateTime(r.created_at)}
@@ -298,11 +299,11 @@ export default function SettlementsPage() {
                           <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
                             <div className="min-w-[180px] flex-1">
                               <div className="text-xl font-semibold tabular text-navy-900">
-                                {money(p.remaining, cur)} <span className="text-sm font-normal text-muted">remaining</span>
+                                <Money amount={p.remaining} currency={cur} /> <span className="text-sm font-normal text-muted">remaining</span>
                               </div>
                               <ProgressBar value={toNumber(p.paid)} max={owed} tone="success" className="mt-2" />
                               <div className="mt-1 text-xs text-muted tabular">
-                                {money(p.paid, cur)} of {money(p.owed, cur)} paid back
+                                <Money amount={p.paid} currency={cur} /> of <Money amount={p.owed} currency={cur} /> paid back
                                 {toNumber(p.awaiting) > 0 && ` · ${money(p.awaiting, cur)} awaiting confirmation`}
                               </div>
                             </div>
@@ -339,9 +340,9 @@ export default function SettlementsPage() {
                               {!m.is_member && <Badge>Left</Badge>}
                             </span>
                           </td>
-                          <td className="py-2.5 text-right tabular">{money(m.paid_for_group, cur)}</td>
-                          <td className="py-2.5 text-right tabular">{money(m.personal_share, cur)}</td>
-                          <td className={clsx("py-2.5 text-right font-semibold tabular", toNumber(m.net) > 0 ? "text-success" : toNumber(m.net) < 0 ? "text-danger" : "text-muted")}>{money(m.net, cur, { sign: true })}</td>
+                          <td className="py-2.5 text-right tabular"><Money amount={m.paid_for_group} currency={cur} /></td>
+                          <td className="py-2.5 text-right tabular"><Money amount={m.personal_share} currency={cur} /></td>
+                          <td className={clsx("py-2.5 text-right font-semibold tabular", toNumber(m.net) > 0 ? "text-success" : toNumber(m.net) < 0 ? "text-danger" : "text-muted")}><Money amount={m.net} currency={cur} sign /></td>
                         </tr>
                       ))}
                     </tbody>
@@ -360,7 +361,7 @@ export default function SettlementsPage() {
                           <span className="font-medium">{s.from.name}</span>
                           <ArrowRight className="h-3.5 w-3.5 text-muted" />
                           <span className="font-medium">{s.to.name}</span>
-                          <span className="ml-auto font-semibold tabular">{money(s.amount, cur)}</span>
+                          <span className="ml-auto font-semibold tabular"><Money amount={s.amount} currency={cur} /></span>
                         </li>
                       ))}
                     </ul>
@@ -389,7 +390,7 @@ export default function SettlementsPage() {
                         <div className="min-w-0 flex-1 text-sm">
                           <div>
                             <span className="font-semibold text-navy-900">{r.payer.name}</span> paid <span className="font-semibold text-navy-900">{r.recipient.name}</span>{" "}
-                            <span className="font-semibold tabular">{money(r.amount, cur)}</span>
+                            <span className="font-semibold tabular"><Money amount={r.amount} currency={cur} /></span>
                           </div>
                           <div className="text-xs text-muted">
                             {r.method_label}

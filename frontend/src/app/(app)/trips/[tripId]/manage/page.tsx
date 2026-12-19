@@ -13,10 +13,11 @@ import { Field, Input, Select } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { formatDate, formatDateRange, formatDateTime, money } from "@/lib/format";
+import { formatDate, formatDateRange, formatDateTime } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
 import type { Invitation, Membership, Role } from "@/lib/types";
+import { Money } from "@/components/money";
 
 const ROLE_LABEL: Record<Role, string> = { ADMIN: "Admin", CO_ADMIN: "Co-admin", MEMBER: "Member" };
 
@@ -228,7 +229,7 @@ export default function ManageTripPage() {
             </div>
             <div>
               <div className="text-muted">Group budget</div>
-              <div className="font-medium tabular text-navy-900">{money(trip.budget, trip.base_currency)}</div>
+              <div className="font-medium tabular text-navy-900"><Money amount={trip.budget} currency={trip.base_currency} /></div>
             </div>
             <div>
               <div className="text-muted">Currencies</div>
