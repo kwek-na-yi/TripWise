@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   TripWise design tokens: navy-first, fintech-grade.
+   Navy carries identity (sidebar, primary actions); content sits on a cool
+   light blue-grey canvas with white cards. Peach is a sparing accent only.
+   Status hues have a text-safe ink (≥4.5:1 on white) and a brighter fill.
+   ------------------------------------------------------------------ */
+@theme {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  /* Navy / blue scale */
+  --color-navy-950: #0a1426;
+  --color-navy-900: #101d35; /* primary navy */
+  --color-navy-800: #1c3154; /* secondary navy */
+  --color-navy-700: #243f67; /* dark blue */
+  --color-navy-600: #2f5287;
+  --color-navy-500: #4a70a8;
+  --color-navy-400: #6c91c7; /* accent blue */
+  --color-navy-300: #a3bcdd;
+  --color-navy-200: #cbd9ee;
+  --color-navy-100: #eaf0f8; /* light blue */
+  --color-navy-50: #f3f6fb;
+
+  /* Surfaces */
+  --color-canvas: #f5f7fb;
+  --color-surface: #ffffff;
+
+  /* Peach: sparing accent */
+  --color-peach-50: #fdf5f1;
+  --color-peach-100: #fbe8de;
+  --color-peach-200: #f6d4c3;
+  --color-peach-300: #f0bfa6;
+  --color-peach-400: #e6a283;
+  --color-peach-600: #a95a3a;
+
+  /* Text and lines */
+  --color-ink: #17243a;
+  --color-muted: #64748b;
+  --color-line: #e2e8f0;
+  --color-line-strong: #cbd5e1;
+
+  /* Status */
+  --color-success: #16845b;
+  --color-success-bright: #16845b;
+  --color-success-soft: #e7f5ee;
+  --color-warning: #a8650c;
+  --color-warning-bright: #d99027;
+  --color-warning-soft: #fdf3e2;
+  --color-danger: #c23f3b;
+  --color-danger-bright: #d9534f;
+  --color-danger-soft: #fcebea;
+
+  --radius-card: 0.875rem;
+  --radius-control: 0.625rem;
+  --shadow-card: 0 1px 2px rgb(16 29 53 / 0.05), 0 1px 3px rgb(16 29 53 / 0.04);
+  --shadow-raised: 0 4px 12px -2px rgb(16 29 53 / 0.08), 0 2px 4px -2px rgb(16 29 53 / 0.05);
+  --shadow-pop: 0 16px 40px -12px rgb(16 29 53 / 0.28), 0 4px 12px -4px rgb(16 29 53 / 0.08);
+
+  --animate-fade-up: fade-up 0.3s ease-out both;
+  --animate-fade-in: fade-in 0.18s ease-out both;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+  }
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 {
+    letter-spacing: -0.015em;
+  }
+  ::selection {
+    background: var(--color-navy-200);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-navy-400);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* MapLibre: sit beneath dialogs, use the app font, and give controls larger touch targets. */
+.maplibregl-map {
+  font-family: var(--font-sans);
+  z-index: 0;
+}
+.maplibregl-map .maplibregl-ctrl-group button {
+  width: 36px;
+  height: 36px;
+}
+@media (pointer: coarse) {
+  .maplibregl-map .maplibregl-ctrl-group button {
+    width: 44px;
+    height: 44px;
+  }
+}
+.tw-marker:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}

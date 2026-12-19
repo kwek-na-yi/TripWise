@@ -1,0 +1,155 @@
+/**
+ * Minimal typed API client.
+ *
+ * - The short-lived access token lives only in memory.
+ * - The refresh token is an httpOnly cookie set by Django on /api/auth/,
+ *   so a page reload silently restores the session via `refreshAccess()`.
+ * - All requests go to same-origin `/api/...`; Next.js rewrites proxy them to Django.
+ */
+
+export class ApiError extends Error {
+  status: number;
+  code: string;
+  details: unknown;
+
+  constructor(status: number, message: string, code = "error", details: unknown = null) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+
+  /** Field-level validation messages, keyed by field name. */
+  fieldErrors(): Record<string, string> {
+    const out: Record<string, string> = {};
+    if (this.details && typeof this.details === "object" && !Array.isArray(this.details)) {
+      for (const [key, value] of Object.entries(this.details as Record<string, unknown>)) {
+        out[key] = Array.isArray(value) ? String(value[0]) : typeof value === "object" ? JSON.stringify(value) : String(value);
+      }
+    }
+    return out;
+  }
+}
+
+let accessToken: string | null = null;
+let refreshPromise: Promise<string | null> | null = null;
+let unauthorizedHandler: (() => void) | null = null;
+
+export function setAccessToken(token: string | null) {
+  accessToken = token;
+}
+
+export function getAccessToken() {
+  return accessToken;
+}
+
+export function onUnauthorized(handler: (() => void) | null) {
+  unauthorizedHandler = handler;
+}
+
+function buildUrl(path: string, query?: Record<string, string | number | boolean | null | undefined>) {
+  let clean = path.startsWith("/") ? path : `/${path}`;
+  clean = clean.replace(/\/+$/, "");
+  const url = `/api${clean}`;
+  if (!query) return url;
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(query)) {
+    if (v !== undefined && v !== null && v !== "") params.set(k, String(v));
+  }
+  const qs = params.toString();
+  return qs ? `${url}?${qs}` : url;
+}
+
+export async function refreshAccess(): Promise<string | null> {
+  if (!refreshPromise) {
+    refreshPromise = fetch("/api/auth/token/refresh", { method: "POST", credentials: "include" })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const data = await res.json();
+        accessToken = data.access ?? null;
+        return accessToken;
+      })
+      .catch(() => null)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
+async function parseError(res: Response): Promise<ApiError> {
+  let message = res.statusText || "Request failed";
+  let code = "error";
+  let details: unknown = null;
+  try {
+    const data = await res.json();
+    if (data?.error) {
+      message = data.error.message ?? message;
+      code = data.error.code ?? code;
+      details = data.error.details ?? null;
+    } else if (data?.detail) {
+      message = data.detail;
+    }
+  } catch {
+    if (res.status >= 500) message = "The server encountered an error. Please try again.";
+  }
+  return new ApiError(res.status, message, code, details);
+}
+
+export interface RequestOptions {
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  body?: unknown;
+  form?: FormData;
+  query?: Record<string, string | number | boolean | null | undefined>;
+  auth?: boolean;
+  signal?: AbortSignal;
+}
+
+async function rawRequest(path: string, opts: RequestOptions, retry = true): Promise<Response> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+  if (opts.auth !== false && accessToken) headers.Authorization = `Bearer ${accessToken}`;
+
+  let res: Response;
+  try {
+    res = await fetch(buildUrl(path, opts.query), {
+      method: opts.method ?? (opts.body !== undefined || opts.form ? "POST" : "GET"),
+      headers,
+      body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
+      credentials: "include",
+      signal: opts.signal,
+    });
+  } catch (err) {
+    if ((err as Error).name === "AbortError") throw err;
+    throw new ApiError(0, "Cannot reach the TripWise server. Check your connection and that the backend is running.", "network_error");
+  }
+
+  if (res.status === 401 && opts.auth !== false && retry) {
+    const token = await refreshAccess();
+    if (token) return rawRequest(path, opts, false);
+    unauthorizedHandler?.();
+  }
+  return res;
+}
+
+export async function api<T = unknown>(path: string, opts: RequestOptions = {}): Promise<T> {
+  const res = await rawRequest(path, opts);
+  if (!res.ok) throw await parseError(res);
+  if (res.status === 204) return undefined as T;
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+/** Fetch an authenticated binary (e.g. a receipt) as a Blob. */
+export async function apiBlob(path: string): Promise<Blob> {
+  const res = await rawRequest(path, {});
+  if (!res.ok) throw await parseError(res);
+  return res.blob();
+}
+
+export interface Paginated<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}

@@ -1,0 +1,22 @@
+/** Currencies offered in forms before the API list has loaded. Mirrors backend seed data. */
+export const COMMON_CURRENCIES = [
+  { code: "SGD", name: "Singapore Dollar" },
+  { code: "TWD", name: "New Taiwan Dollar" },
+  { code: "JPY", name: "Japanese Yen" },
+  { code: "KRW", name: "South Korean Won" },
+  { code: "MYR", name: "Malaysian Ringgit" },
+  { code: "THB", name: "Thai Baht" },
+  { code: "IDR", name: "Indonesian Rupiah" },
+  { code: "VND", name: "Vietnamese Dong" },
+  { code: "PHP", name: "Philippine Peso" },
+  { code: "HKD", name: "Hong Kong Dollar" },
+  { code: "CNY", name: "Chinese Yuan" },
+  { code: "INR", name: "Indian Rupee" },
+  { code: "AUD", name: "Australian Dollar" },
+  { code: "NZD", name: "New Zealand Dollar" },
+  { code: "USD", name: "US Dollar" },
+  { code: "CAD", name: "Canadian Dollar" },
+  { code: "EUR", name: "Euro" },
+  { code: "GBP", name: "British Pound" },
+  { code: "CHF", name: "Swiss Franc" },
+];
