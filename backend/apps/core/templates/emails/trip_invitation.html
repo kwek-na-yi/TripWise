@@ -1,0 +1,17 @@
+{% extends "emails/base.html" %}
+{% block preheader %}{{ inviter }} invited you to plan {{ trip_name }} together on TripWise.{% endblock %}
+{% block heading %}You're invited to {{ trip_name }}{% endblock %}
+{% block content %}
+<p style="margin:0 0 18px;"><strong>{{ inviter }}</strong> invited you to join their trip on TripWise, where the group plans the itinerary, saves places and shares costs.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:{{ brand.navy_50 }};border:1px solid {{ brand.line }};border-radius:12px;">
+  <tr>
+    <td style="padding:18px 20px;font:15px/1.6 Arial,Helvetica,sans-serif;color:{{ brand.ink }};">
+      <div style="font:700 18px/1.3 Arial,Helvetica,sans-serif;color:{{ brand.navy_900 }};">{{ trip_name }}</div>
+      <div style="margin-top:6px;">{{ destination }}</div>
+      {% if dates %}<div style="color:{{ brand.muted }};">{{ dates }}</div>{% endif %}
+    </td>
+  </tr>
+</table>
+<p style="margin:18px 0 0;color:{{ brand.muted }};font-size:14px;">Sign in or create an account with <strong>{{ email }}</strong> to accept. This invitation expires in {{ valid_for }}.</p>
+{% endblock %}
+{% block footer %}You're receiving this because {{ inviter }} entered your email address on TripWise. If you don't want to join, ignore this email.{% endblock %}

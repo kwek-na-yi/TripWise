@@ -54,7 +54,7 @@ unless `DJANGO_DEBUG=true`. Never use these accounts outside local development.
 | `DATABASE_URL` | `postgres://tripwise:tripwise@localhost:5432/tripwise` | |
 | `FRONTEND_URL` | `http://localhost:3000` | Links in emails |
 | `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` | localhost:3000 | Also the allowed WebSocket origins |
-| `EMAIL_HOST` … `DEFAULT_FROM_EMAIL` | empty | Without SMTP, emails print to the console |
+| `EMAIL_BACKEND`, `EMAIL_HOST` … `DEFAULT_FROM_EMAIL`, `EMAIL_TIMEOUT` | empty | SMTP email. Without host, user and password, emails print to the console (see *Sending real email* below) |
 | `REDIS_URL` | empty | Channels layer for multiple processes; in-memory when empty |
 | `GOOGLE_OAUTH_CLIENT_ID` | empty | Enables "Sign in with Google" |
 | `EXCHANGE_RATE_PROVIDER` | `sample` | Only `sample` ships in v1 |
@@ -95,6 +95,26 @@ Optional `frontend/.env.local` (see `frontend/.env.example`): `BACKEND_URL`, `NE
 add `GEOAPIFY_API_KEY=…` to `backend/.env` and restart the backend. The Map page then shows a working
 search box and Walking/Driving route buttons. Don't enable a paid plan; TripWise stays within the free
 tier with `GEOAPIFY_DAILY_LIMIT`.
+
+**Sending real email (Gmail SMTP):**
+
+1. On the Google account, turn on 2-Step Verification, then create an App Password
+   (Google Account → Security → App passwords). Copy the 16 characters; spaces are fine.
+2. In `backend/.env`, set `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`,
+   `EMAIL_HOST=smtp.gmail.com`, `EMAIL_PORT=587`, `EMAIL_USE_TLS=True`, `EMAIL_HOST_USER=<gmail address>`,
+   `EMAIL_HOST_PASSWORD=<app password>` and `DEFAULT_FROM_EMAIL=TripWise <gmail address>`.
+   Edit the existing lines; don't add duplicates.
+3. Restart the backend. With Docker Compose, recreate the container so it re-reads `env_file`:
+   `docker compose --profile full up -d --force-recreate backend` (`docker compose restart` does **not** reload it).
+4. Test safely, from `backend/`:
+   * `python manage.py email_test`: shows the configuration (the password is never printed).
+   * `python manage.py email_test --check-connection`: logs in to Gmail and sends nothing.
+   * `python manage.py email_test --preview <folder>`: writes every email as HTML/text files.
+   * `python manage.py email_test --send-to <your address> --yes`: sends four `[Test]` samples with
+     dummy links to that one address. Without `--yes` it's a dry run.
+
+Gmail's free accounts allow roughly 500 messages a day and always send as the authenticated address.
+If sending fails, requests still succeed and the log records only the error type and SMTP code.
 
 > **OneDrive / synced folders:** Next.js may log "waiting for filesystem to settle" and the first
 > navigation can be slow. Keeping the repo outside a synced folder avoids it.

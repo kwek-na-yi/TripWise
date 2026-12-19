@@ -189,16 +189,28 @@ else:
     CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
 
 # --- Email ----------------------------------------------------------------------
-EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
-if EMAIL_HOST:
-    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-    EMAIL_PORT = int(os.environ.get("EMAIL_PORT", 587))
-    EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
-    EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
-    EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
-else:
+# Credentials come only from the environment (backend/.env locally, env_file in Docker Compose).
+# Without EMAIL_HOST, emails are printed to the console instead of being sent.
+SMTP_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "").strip()
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", 587))
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "").strip()
+# Google shows App Passwords in groups ("abcd efgh ijkl mnop"); the spaces are not part of it.
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "").replace(" ", "").strip()
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", False)
+if EMAIL_USE_TLS and EMAIL_USE_SSL:
+    EMAIL_USE_SSL = False  # Mutually exclusive in Django; STARTTLS on 587 is what Gmail expects.
+EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", 15))  # seconds; a slow SMTP server never hangs a request
+EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "").strip() or (SMTP_BACKEND if EMAIL_HOST else "django.core.mail.backends.console.EmailBackend")
+if EMAIL_BACKEND == SMTP_BACKEND and not (EMAIL_HOST and EMAIL_HOST_USER and EMAIL_HOST_PASSWORD):
+    # Half-configured SMTP would fail on every send; print to the console instead and say why (no values shown).
+    missing = [n for n, v in (("EMAIL_HOST", EMAIL_HOST), ("EMAIL_HOST_USER", EMAIL_HOST_USER), ("EMAIL_HOST_PASSWORD", EMAIL_HOST_PASSWORD)) if not v]
+    print(f"[TripWise] SMTP email is not fully configured (missing: {', '.join(missing)}); emails will be printed to the console.", file=sys.stderr)
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "TripWise AI <no-reply@tripwise.local>")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "").strip() or (f"TripWise <{EMAIL_HOST_USER}>" if EMAIL_HOST_USER else "TripWise AI <no-reply@tripwise.local>")
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+EMAIL_SUBJECT_PREFIX = ""
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:3000").rstrip("/")
 
 # --- Integrations (all optional) --------------------------------------------------
@@ -239,6 +251,9 @@ WEATHER_CACHE_HOURS = int(os.environ.get("WEATHER_CACHE_HOURS", 3))
 if len(sys.argv) > 1 and sys.argv[1] == "test":
     AI_PROVIDER, GEMINI_API_KEY = "none", ""
     GEOAPIFY_API_KEY, PLACES_PROVIDER, WEATHER_PROVIDER = "", "none", "none"
+    # Nor use the developer's Google client or SMTP account (Django's runner uses the in-memory mail backend).
+    GOOGLE_OAUTH_CLIENT_ID = ""
+    EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD = "", "", ""
 
 # --- Security hardening for non-debug deployments -------------------------------------
 if not DEBUG:

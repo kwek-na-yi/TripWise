@@ -12,7 +12,7 @@ free/open service or an explicit "not connected" implementation. Nothing fabrica
 | Routing | Geoapify walk/drive routes on request when the key is set; otherwise order lines only | `apps/locations/geoapify.route()` | Same key |
 | Weather | Open-Meteo daily forecast (keyless, non-commercial) | `apps/locations/weather.py` | No |
 | AI | `none` (off). `gemini` enables the day planner, Discover ideas, budget guidance and the assistant | `apps/ai/gemini.py`, `apps/ai/services/`, `apps/ai/registry.py` | Optional `GEMINI_API_KEY` (server only) |
-| Email | Console backend unless `EMAIL_HOST` is set | Django email backend | Optional SMTP |
+| Email | Console backend unless SMTP host, user and password are set | `apps/core/email.py`: branded HTML + plain-text templates, never raises, log-safe errors | Optional SMTP (e.g. Gmail with an App Password) |
 | Sign in with Google | Off unless `GOOGLE_OAUTH_CLIENT_ID` is set | `apps/accounts` (ID token verification) | Optional |
 | Realtime | Channels in-memory layer; Redis via `REDIS_URL` | Django Channels | No |
 
