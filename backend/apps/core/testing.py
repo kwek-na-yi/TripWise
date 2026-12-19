@@ -23,4 +23,5 @@ def make_trip(admin: User, *members: User, name="Taiwan 2026", base="TWD", budge
     TripMembership.objects.create(trip=trip, user=admin, role=TripMembership.Role.ADMIN)
     for m in members:
         TripMembership.objects.create(trip=trip, user=m, role=TripMembership.Role.MEMBER)
+    trip.refresh_from_db()
     return trip
