@@ -9,6 +9,9 @@ import {
   CalendarRange,
   CheckCircle2,
   Clock,
+  Cloud,
+  CloudRain,
+  Sun,
   Coffee,
   Footprints,
   Info,
@@ -39,7 +42,7 @@ import { api, ApiError } from "@/lib/api";
 import { formatDate, minutesToLabel } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
-import type { Itinerary, ItineraryDay, ItineraryIssue, ItineraryStop, SavedLocation, StopKind } from "@/lib/types";
+import type { Itinerary, ItineraryDay, ItineraryIssue, ItineraryStop, SavedLocation, StopKind, TripWeather } from "@/lib/types";
 
 const KIND_ICON: Record<StopKind, typeof MapPin> = { ACTIVITY: MapPin, MEAL: UtensilsCrossed, TRANSPORT: Train, REST: Coffee, STAY: BedDouble };
 
@@ -254,6 +257,18 @@ function StopRow({
   );
 }
 
+function WeatherChip({ w, active }: { w?: TripWeather["days"][number]; active: boolean }) {
+  if (!w || w.temp_max == null) return null;
+  const Icon = w.wet ? CloudRain : w.code != null && w.code <= 1 ? Sun : Cloud;
+  return (
+    <span className={clsx("mt-1 flex items-center gap-1 text-xs tabular", active ? "text-navy-100" : w.wet ? "text-navy-700" : "text-muted")} title={`${w.summary}, ${Math.round(w.temp_min ?? 0)}–${Math.round(w.temp_max)}°C${w.precip_probability != null ? `, ${w.precip_probability}% chance of rain` : ""} (Open-Meteo forecast)`}>
+      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+      {Math.round(w.temp_max)}°C{w.wet && w.precip_probability != null ? ` · ${w.precip_probability}%` : ""}
+      <span className="sr-only">{w.summary}</span>
+    </span>
+  );
+}
+
 export default function ItineraryPage() {
   return (
     <Suspense>
@@ -270,6 +285,8 @@ function ItineraryInner() {
   const [overId, setOverId] = useState<number | null>(null);
   const toast = useToast();
   const res = useApi<Itinerary>(`/trips/${trip.id}/itinerary`);
+  const weather = useApi<TripWeather>(`/trips/${trip.id}/weather`);
+  const forecast = useMemo(() => new Map((weather.data?.days ?? []).map((w) => [w.date, w])), [weather.data]);
   const locations = useApi<SavedLocation[]>(`/trips/${trip.id}/locations`);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
@@ -371,6 +388,7 @@ function ItineraryInner() {
                 {d.stops.length} stop{d.stops.length === 1 ? "" : "s"}
                 {crit && <OctagonAlert className={clsx("h-3.5 w-3.5", active ? "text-peach-300" : "text-danger")} aria-label="Has conflicts" />}
               </span>
+              <WeatherChip w={forecast.get(d.date)} active={active} />
             </button>
           );
         })}
@@ -422,6 +440,11 @@ function ItineraryInner() {
               </div>
             </div>
 
+            {forecast.get(day.date)?.wet && (
+              <Notice tone="info" title={`Rain likely: ${forecast.get(day.date)!.precip_probability}% chance`} className="mb-4">
+                Consider an indoor alternative for outdoor plans, or keep an umbrella handy. Forecast by Open-Meteo.
+              </Notice>
+            )}
             {dayLevel.map((i, k) => (
               <Notice key={k} tone={i.level === "critical" ? "danger" : "warning"} className="mb-4">
                 {i.message}
@@ -554,6 +577,16 @@ function ItineraryInner() {
             </CardBody>
           </Card>
           <p className="px-1 text-xs leading-5 text-muted">
+            {weather.data?.available && (
+              <>
+                Weather {weather.data.location?.basis === "saved_places" ? "around your saved places" : `for ${weather.data.location?.label}`}:{" "}
+                <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" className="underline">
+                  {weather.data.attribution}
+                </a>
+                , updated {weather.data.fetched_at ? new Date(weather.data.fetched_at).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""}.{" "}
+              </>
+            )}
+            {!weather.data?.available && weather.data?.message && <>{weather.data.message} </>}
             {res.data!.notes} Drag activities to reorder them. Auto-schedule starts at the first stop&apos;s time (or the day start) and never moves locked stops.
           </p>
         </div>
