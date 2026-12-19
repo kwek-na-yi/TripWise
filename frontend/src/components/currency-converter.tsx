@@ -76,7 +76,7 @@ export function CurrencyConverter({ compact = false, defaultTo = "TWD", onConver
             ))}
           </Select>
         </div>
-        <button onClick={swap} type="button" className="mb-0.5 flex h-10 w-10 items-center justify-center self-end rounded-full border border-line bg-white text-navy-700 transition hover:rotate-180 hover:bg-cream-100" aria-label="Swap currencies">
+        <button onClick={swap} type="button" className="mb-0.5 flex h-10 w-10 items-center justify-center self-end rounded-full border border-line bg-white text-navy-700 transition hover:rotate-180 hover:bg-navy-50" aria-label="Swap currencies">
           <ArrowLeftRight className="h-4 w-4" />
         </button>
         <div className="flex flex-col gap-1.5">
@@ -98,7 +98,7 @@ export function CurrencyConverter({ compact = false, defaultTo = "TWD", onConver
         </label>
         <Input id={`amount-${compact}`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} className="tabular text-base" invalid={!!error} />
       </div>
-      <div className={clsx("rounded-2xl bg-navy-900 text-cream-50", compact ? "p-4" : "p-6")} aria-live="polite">
+      <div className={clsx("rounded-2xl bg-navy-900 text-white", compact ? "p-4" : "p-6")} aria-live="polite">
         <div className="text-xs text-navy-200">{money(amount || 0, from)} equals</div>
         <div className={clsx("mt-1 font-semibold tabular tracking-tight", compact ? "text-2xl" : "text-4xl", loading && "opacity-60")}>{error ? "—" : result ? money(result.converted, to) : "…"}</div>
         {result && !error && (

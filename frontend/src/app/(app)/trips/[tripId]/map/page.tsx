@@ -267,7 +267,7 @@ function MapView() {
                       <div className="font-semibold text-navy-900">{selected.name}</div>
                       <div className="text-xs text-muted">{PLACE_META[selected.category]?.label}</div>
                     </div>
-                    <button type="button" aria-label="Close details" onClick={() => setSelectedId(null)} className="rounded-lg p-1 text-muted hover:bg-cream-200">
+                    <button type="button" aria-label="Close details" onClick={() => setSelectedId(null)} className="rounded-lg p-1 text-muted hover:bg-navy-100">
                       <X className="h-4 w-4" />
                     </button>
                   </div>

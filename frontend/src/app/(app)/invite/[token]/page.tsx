@@ -64,13 +64,13 @@ export default function InvitePage() {
           <p className="mt-1 text-sm text-muted">{inv.created_by?.name ?? "A trip admin"} invited you to plan this trip together.</p>
           <div className="mt-5 flex flex-col gap-2 text-sm text-navy-800">
             <span className="flex items-center gap-2">
-              <MapPin className="h-4 w-4 text-beige-500" /> {inv.trip.destination}
+              <MapPin className="h-4 w-4 text-muted" /> {inv.trip.destination}
             </span>
             <span className="flex items-center gap-2">
-              <CalendarDays className="h-4 w-4 text-beige-500" /> {formatDateRange(inv.trip.start_date, inv.trip.end_date)}
+              <CalendarDays className="h-4 w-4 text-muted" /> {formatDateRange(inv.trip.start_date, inv.trip.end_date)}
             </span>
             <span className="flex items-center gap-2">
-              <Users className="h-4 w-4 text-beige-500" /> {inv.trip.member_count} {inv.trip.member_count === 1 ? "member" : "members"}
+              <Users className="h-4 w-4 text-muted" /> {inv.trip.member_count} {inv.trip.member_count === 1 ? "member" : "members"}
             </span>
           </div>
           <div className="mt-8">
@@ -88,7 +88,7 @@ export default function InvitePage() {
                 </Button>
               </div>
             ) : (
-              <p className="rounded-xl bg-cream-200 px-4 py-3 text-sm text-muted">
+              <p className="rounded-xl bg-navy-100 px-4 py-3 text-sm text-muted">
                 {inv.is_expired && inv.status === "PENDING" ? "This invitation has expired. Ask the trip admin for a new one." : `This invitation is ${inv.status.toLowerCase()}.`}
               </p>
             )}

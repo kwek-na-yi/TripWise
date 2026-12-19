@@ -3,7 +3,7 @@ import { Logo } from "@/components/brand";
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
-      <aside className="relative hidden overflow-hidden bg-navy-900 p-12 text-cream-50 lg:flex lg:flex-col lg:justify-between">
+      <aside className="relative hidden overflow-hidden bg-navy-900 p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <Logo light />
         <div className="relative z-10 max-w-md">
           <p className="font-display text-5xl leading-[1.1] font-semibold">
@@ -24,7 +24,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
             ["Settle up", "Clear balances"],
           ].map(([t, d]) => (
             <div key={t} className="rounded-2xl border border-white/10 bg-white/5 p-3">
-              <div className="font-semibold text-cream-50">{t}</div>
+              <div className="font-semibold text-white">{t}</div>
               <div className="mt-0.5 text-xs text-navy-200">{d}</div>
             </div>
           ))}

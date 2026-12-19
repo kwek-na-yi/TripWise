@@ -1,61 +1,68 @@
 @import "tailwindcss";
 
 /* ------------------------------------------------------------------
-   TripWise design tokens
-   Deep navy primary, warm cream canvas, soft peach + muted beige accents.
+   TripWise design tokens: navy-first, fintech-grade.
+   Navy carries identity (sidebar, primary actions); content sits on a cool
+   light blue-grey canvas with white cards. Peach is a sparing accent only.
+   Status hues have a text-safe ink (≥4.5:1 on white) and a brighter fill.
    ------------------------------------------------------------------ */
 @theme {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 
-  --color-navy-950: #0b1426;
-  --color-navy-900: #111d36;
-  --color-navy-800: #182a4d;
-  --color-navy-700: #223a66;
-  --color-navy-600: #2f4c80;
-  --color-navy-500: #47679e;
-  --color-navy-300: #9fb1d1;
-  --color-navy-200: #c9d4e8;
-  --color-navy-100: #e6ebf4;
-  --color-navy-50: #f2f5fa;
+  /* Navy / blue scale */
+  --color-navy-950: #0a1426;
+  --color-navy-900: #101d35; /* primary navy */
+  --color-navy-800: #1c3154; /* secondary navy */
+  --color-navy-700: #243f67; /* dark blue */
+  --color-navy-600: #2f5287;
+  --color-navy-500: #4a70a8;
+  --color-navy-400: #6c91c7; /* accent blue */
+  --color-navy-300: #a3bcdd;
+  --color-navy-200: #cbd9ee;
+  --color-navy-100: #eaf0f8; /* light blue */
+  --color-navy-50: #f3f6fb;
 
-  --color-cream-50: #fffdf9;
-  --color-cream-100: #fbf7f0;
-  --color-cream-200: #f5eee2;
-  --color-cream-300: #ede2d1;
+  /* Surfaces */
+  --color-canvas: #f5f7fb;
+  --color-surface: #ffffff;
 
-  --color-peach-50: #fef5f0;
-  --color-peach-100: #fce8dd;
-  --color-peach-200: #f8d2bf;
-  --color-peach-300: #f2b89e;
-  --color-peach-400: #ea9a7a;
-  --color-peach-600: #c86a4a;
+  /* Peach: sparing accent */
+  --color-peach-50: #fdf5f1;
+  --color-peach-100: #fbe8de;
+  --color-peach-200: #f6d4c3;
+  --color-peach-300: #f0bfa6;
+  --color-peach-400: #e6a283;
+  --color-peach-600: #a95a3a;
 
-  --color-beige-100: #f1e9dc;
-  --color-beige-200: #e8dccb;
-  --color-beige-300: #d8c6ad;
-  --color-beige-500: #a8916f;
+  /* Text and lines */
+  --color-ink: #17243a;
+  --color-muted: #64748b;
+  --color-line: #e2e8f0;
+  --color-line-strong: #cbd5e1;
 
-  --color-ink: #1b2333;
-  --color-muted: #6c6a66;
-  --color-line: #e9e1d4;
+  /* Status */
+  --color-success: #16845b;
+  --color-success-bright: #16845b;
+  --color-success-soft: #e7f5ee;
+  --color-warning: #a8650c;
+  --color-warning-bright: #d99027;
+  --color-warning-soft: #fdf3e2;
+  --color-danger: #c23f3b;
+  --color-danger-bright: #d9534f;
+  --color-danger-soft: #fcebea;
 
-  --color-success: #2f7d5b;
-  --color-success-soft: #e3f1ea;
-  --color-warning: #b7791f;
-  --color-warning-soft: #fbf0dc;
-  --color-danger: #b9473c;
-  --color-danger-soft: #f8e4e1;
+  --radius-card: 0.875rem;
+  --radius-control: 0.625rem;
+  --shadow-card: 0 1px 2px rgb(16 29 53 / 0.05), 0 1px 3px rgb(16 29 53 / 0.04);
+  --shadow-raised: 0 4px 12px -2px rgb(16 29 53 / 0.08), 0 2px 4px -2px rgb(16 29 53 / 0.05);
+  --shadow-pop: 0 16px 40px -12px rgb(16 29 53 / 0.28), 0 4px 12px -4px rgb(16 29 53 / 0.08);
 
-  --radius-card: 1.25rem;
-  --shadow-card: 0 1px 2px rgb(17 29 54 / 0.04), 0 8px 24px -12px rgb(17 29 54 / 0.12);
-  --shadow-pop: 0 12px 40px -12px rgb(17 29 54 / 0.35);
-
-  --animate-fade-up: fade-up 0.35s ease-out both;
-  --animate-fade-in: fade-in 0.2s ease-out both;
+  --animate-fade-up: fade-up 0.3s ease-out both;
+  --animate-fade-in: fade-in 0.18s ease-out both;
 
   @keyframes fade-up {
-    from { opacity: 0; transform: translateY(6px); }
+    from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: translateY(0); }
   }
   @keyframes fade-in {
@@ -66,7 +73,7 @@
 
 @layer base {
   html {
-    background: var(--color-cream-100);
+    background: var(--color-canvas);
     color: var(--color-ink);
   }
   body {
@@ -74,14 +81,20 @@
     -webkit-font-smoothing: antialiased;
   }
   h1, h2, h3 {
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
   }
   ::selection {
-    background: var(--color-peach-200);
+    background: var(--color-navy-200);
   }
   :focus-visible {
-    outline: 2px solid var(--color-navy-500);
+    outline: 2px solid var(--color-navy-400);
     outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 

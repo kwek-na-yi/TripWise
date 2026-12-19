@@ -40,7 +40,7 @@ function ContextModal({ tripId, onClose }: { tripId: number; onClose: () => void
       ) : ctx.error ? (
         <ErrorState message={ctx.error.message} onRetry={ctx.reload} />
       ) : (
-        <pre className="max-h-[60vh] overflow-auto rounded-xl bg-cream-100 p-4 text-xs leading-relaxed text-ink">{JSON.stringify(ctx.data, null, 2)}</pre>
+        <pre className="max-h-[60vh] overflow-auto rounded-xl bg-navy-50 p-4 text-xs leading-relaxed text-ink">{JSON.stringify(ctx.data, null, 2)}</pre>
       )}
     </Modal>
   );
@@ -139,12 +139,12 @@ export default function AssistantPage() {
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {(status.loading ? Array.from({ length: 5 }, () => null) : services).map((s, idx) => {
-          if (!s) return <div key={idx} className="h-28 animate-pulse rounded-[var(--radius-card)] bg-cream-200" />;
+          if (!s) return <div key={idx} className="h-28 animate-pulse rounded-[var(--radius-card)] bg-navy-100" />;
           const Icon = CAP_ICON[s.key] ?? Bot;
           return (
             <div key={s.key} className="rounded-[var(--radius-card)] border border-line bg-white p-4">
               <div className="flex items-center justify-between">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-beige-100 text-navy-800">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy-100 text-navy-800">
                   <Icon className="h-4 w-4" />
                 </span>
                 <span className="text-[11px] font-medium uppercase tracking-wide text-muted">{s.connected ? "Live" : "Planned"}</span>
@@ -186,7 +186,7 @@ export default function AssistantPage() {
               <ul className="flex flex-col gap-1">
                 {convs.data.map((c) => (
                   <li key={c.id} className="group flex items-center gap-1">
-                    <button type="button" onClick={() => openConversation(c.id)} className={clsx("min-w-0 flex-1 rounded-xl px-3 py-2 text-left", c.id === activeId ? "bg-navy-50" : "hover:bg-cream-100")}>
+                    <button type="button" onClick={() => openConversation(c.id)} className={clsx("min-w-0 flex-1 rounded-xl px-3 py-2 text-left", c.id === activeId ? "bg-navy-50" : "hover:bg-navy-50")}>
                       <div className="truncate text-sm font-medium">{c.title || "Untitled"}</div>
                       <div className="text-xs text-muted">
                         {c.message_count} saved · {timeAgo(c.updated_at)}
@@ -229,12 +229,12 @@ export default function AssistantPage() {
               <ol className="flex flex-col gap-4">
                 {detail.messages.map((m) => (
                   <li key={m.id} className={clsx("flex flex-col", m.role === "USER" ? "items-end" : "items-start")}>
-                    <div className={clsx("max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-sm", m.role === "USER" ? "bg-navy-800 text-white" : "bg-cream-100 text-ink")}>{m.content}</div>
+                    <div className={clsx("max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-sm", m.role === "USER" ? "bg-navy-800 text-white" : "bg-navy-50 text-ink")}>{m.content}</div>
                     <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted">
                       {m.capability && <span>{services.find((s) => s.key === m.capability)?.name ?? m.capability}</span>}
                       <span>· {formatTime(m.created_at)}</span>
                       {m.status === "NOT_SENT" && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-cream-200 px-2 py-0.5">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-navy-100 px-2 py-0.5">
                           <CircleSlash className="h-3 w-3" /> Saved, not sent to any AI
                         </span>
                       )}

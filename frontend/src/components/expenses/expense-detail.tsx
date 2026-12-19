@@ -52,12 +52,12 @@ function ReceiptPreview({ trip, expense }: { trip: Trip; expense: Expense }) {
       {error ? (
         <p className="text-sm text-danger">{error}</p>
       ) : !url ? (
-        <div className="h-32 animate-pulse rounded-xl bg-cream-200" />
+        <div className="h-32 animate-pulse rounded-xl bg-navy-100" />
       ) : isPdf ? (
         <iframe src={url} title="Receipt PDF" className="h-72 w-full rounded-xl border border-line" />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element -- object URL from an authenticated download
-        <img src={url} alt="Receipt" className="max-h-80 w-full rounded-xl object-contain bg-cream-100" />
+        <img src={url} alt="Receipt" className="max-h-80 w-full rounded-xl object-contain bg-navy-50" />
       )}
     </div>
   );
@@ -125,7 +125,7 @@ export function ExpenseDetailModal({ trip, expense, onClose, onEdit, onChanged, 
         }
       >
         <div className="flex flex-col gap-5">
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-cream-100 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-navy-50 p-5">
             <div className="flex items-center gap-3">
               <span className="flex h-11 w-11 items-center justify-center rounded-xl text-white" style={{ background: cat.color }}>
                 <cat.icon className="h-5 w-5" />
@@ -201,7 +201,7 @@ export function ExpenseDetailModal({ trip, expense, onClose, onEdit, onChanged, 
             <div className="grid gap-3 text-sm sm:grid-cols-2">
               {expense.location && (
                 <div className="flex items-center gap-2">
-                  <MapPin className="h-4 w-4 text-beige-500" /> {expense.location.name}
+                  <MapPin className="h-4 w-4 text-muted" /> {expense.location.name}
                 </div>
               )}
               {expense.payment_method && <div>Paid with {PAYMENT_METHODS.find((m) => m.value === expense.payment_method)?.label}</div>}

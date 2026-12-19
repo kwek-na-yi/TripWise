@@ -97,7 +97,7 @@ function PayModal({ draft, currency, tripId, onClose, onDone }: { draft: PayDraf
     >
       <form id="pay-form" onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <FormError message={error} />
-        <div className="flex items-center justify-center gap-3 rounded-2xl bg-cream-100 p-4">
+        <div className="flex items-center justify-center gap-3 rounded-2xl bg-navy-50 p-4">
           <Avatar id={draft.payer.id} name={draft.payer.name} src={draft.payer.avatar} size={36} />
           <ArrowRight className="h-4 w-4 text-muted" />
           <Avatar id={draft.recipient.id} name={draft.recipient.name} src={draft.recipient.avatar} size={36} />
@@ -107,7 +107,7 @@ function PayModal({ draft, currency, tripId, onClose, onDone }: { draft: PayDraf
         </Field>
         <div className="flex gap-2">
           {[0.25, 0.5, 1].map((f) => (
-            <button key={f} type="button" onClick={() => setAmount((Math.floor(max * f * 100) / 100).toFixed(2))} className="flex-1 rounded-full border border-line py-1.5 text-xs font-medium text-navy-700 hover:bg-cream-100">
+            <button key={f} type="button" onClick={() => setAmount((Math.floor(max * f * 100) / 100).toFixed(2))} className="flex-1 rounded-full border border-line py-1.5 text-xs font-medium text-navy-700 hover:bg-navy-50">
               {f === 1 ? "Full amount" : `${f * 100}%`}
             </button>
           ))}
@@ -385,7 +385,7 @@ export default function SettlementsPage() {
                     const st = R_STATUS[r.status];
                     return (
                       <li key={r.id} className="flex flex-wrap items-start gap-3 py-4">
-                        <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl bg-cream-200 text-navy-700">{r.is_digital ? <Smartphone className="h-4 w-4" /> : <Banknote className="h-4 w-4" />}</span>
+                        <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl bg-navy-100 text-navy-700">{r.is_digital ? <Smartphone className="h-4 w-4" /> : <Banknote className="h-4 w-4" />}</span>
                         <div className="min-w-0 flex-1 text-sm">
                           <div>
                             <span className="font-semibold text-navy-900">{r.payer.name}</span> paid <span className="font-semibold text-navy-900">{r.recipient.name}</span>{" "}

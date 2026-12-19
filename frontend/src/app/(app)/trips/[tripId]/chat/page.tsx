@@ -151,7 +151,7 @@ export default function ChatPage() {
         title="Group Chat"
         subtitle={`${trip.members.length} member${trip.members.length === 1 ? "" : "s"}`}
         actions={
-          <span className={clsx("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium", status === "live" ? "bg-success-soft text-success" : "bg-cream-200 text-muted")} role="status" aria-live="polite">
+          <span className={clsx("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium", status === "live" ? "bg-success-soft text-success" : "bg-navy-100 text-muted")} role="status" aria-live="polite">
             {status === "live" ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
             {status === "live" ? "Live" : status === "connecting" ? "Connecting…" : "Checking for messages every few seconds"}
           </span>
@@ -214,7 +214,7 @@ export default function ChatPage() {
                           <div className="flex items-center gap-1">
                             {canModify && (
                               <div className={clsx("relative opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100", menu === m.id && "opacity-100", mine ? "order-first" : "order-last")}>
-                                <button type="button" aria-label="Message actions" onClick={() => setMenu(menu === m.id ? null : m.id)} className="rounded-lg p-1 text-muted hover:bg-cream-200">
+                                <button type="button" aria-label="Message actions" onClick={() => setMenu(menu === m.id ? null : m.id)} className="rounded-lg p-1 text-muted hover:bg-navy-100">
                                   <MoreHorizontal className="h-4 w-4" />
                                 </button>
                                 {menu === m.id && (
@@ -223,7 +223,7 @@ export default function ChatPage() {
                                       <button
                                         type="button"
                                         role="menuitem"
-                                        className="flex w-full items-center gap-2 px-3 py-1.5 hover:bg-cream-100"
+                                        className="flex w-full items-center gap-2 px-3 py-1.5 hover:bg-navy-50"
                                         onClick={() => {
                                           setMenu(null);
                                           setEditing(m);
@@ -236,7 +236,7 @@ export default function ChatPage() {
                                     <button
                                       type="button"
                                       role="menuitem"
-                                      className="flex w-full items-center gap-2 px-3 py-1.5 text-danger hover:bg-cream-100"
+                                      className="flex w-full items-center gap-2 px-3 py-1.5 text-danger hover:bg-navy-50"
                                       onClick={() => {
                                         setMenu(null);
                                         setDeleting(m);
@@ -248,7 +248,7 @@ export default function ChatPage() {
                                 )}
                               </div>
                             )}
-                            <div className={clsx("whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm", m.is_deleted ? "border border-dashed border-line italic text-muted" : mine ? "bg-navy-800 text-white" : "bg-cream-100 text-ink")}>
+                            <div className={clsx("whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm", m.is_deleted ? "border border-dashed border-line italic text-muted" : mine ? "bg-navy-800 text-white" : "bg-navy-50 text-ink")}>
                               {m.is_deleted ? "Message deleted" : m.body}
                             </div>
                           </div>
@@ -273,7 +273,7 @@ export default function ChatPage() {
           }}
         >
           {editing && (
-            <div className="mb-2 flex items-center justify-between rounded-xl bg-cream-100 px-3 py-1.5 text-xs text-muted">
+            <div className="mb-2 flex items-center justify-between rounded-xl bg-navy-50 px-3 py-1.5 text-xs text-muted">
               Editing your message
               <button
                 type="button"

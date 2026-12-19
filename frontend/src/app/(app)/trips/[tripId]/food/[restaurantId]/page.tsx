@@ -140,7 +140,7 @@ export default function RestaurantDetailPage() {
                 />
               </dl>
               {!r.must_try && !r.price_level && !r.hours_note && !r.dietary && <p className="text-sm text-muted">No details yet.{r.can_edit && " Use Edit to add what you know."}</p>}
-              <div className="mt-5 rounded-2xl bg-cream-100 p-3 text-xs text-muted">
+              <div className="mt-5 rounded-2xl bg-navy-50 p-3 text-xs text-muted">
                 Verified rating: {r.verified_rating ? `${r.verified_rating} (${r.verified_source})` : "not available. No ratings provider is connected, and TripWise never makes ratings up."}
               </div>
             </CardBody>

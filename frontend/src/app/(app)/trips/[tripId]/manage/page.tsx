@@ -60,7 +60,7 @@ function InviteCodeCard({ tripId }: { tripId: number }) {
         {active.loading ? (
           <LoadingState className="py-6" />
         ) : code && !expired ? (
-          <div className="flex flex-col items-center gap-3 rounded-2xl bg-navy-900 p-6 text-cream-50">
+          <div className="flex flex-col items-center gap-3 rounded-2xl bg-navy-900 p-6 text-white">
             <div className="font-mono text-3xl font-semibold tracking-[0.35em]" data-testid="invite-code">
               {code.code}
             </div>

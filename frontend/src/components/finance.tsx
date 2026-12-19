@@ -16,7 +16,7 @@ const HEALTH_META: Record<TripAnalytics["health"]["state"], { cls: string; icon:
   on_track: { cls: "bg-success-soft text-success", icon: CheckCircle2 },
   watch: { cls: "bg-warning-soft text-warning", icon: AlertTriangle },
   over: { cls: "bg-danger-soft text-danger", icon: AlertOctagon },
-  no_budget: { cls: "bg-cream-200 text-muted", icon: Info },
+  no_budget: { cls: "bg-navy-100 text-muted", icon: Info },
 };
 
 export function HealthBadge({ health }: { health: TripAnalytics["health"] }) {
@@ -67,7 +67,7 @@ export function BudgetMeter({ a }: { a: TripAnalytics }) {
           <div className="text-xs text-muted">{budget ? `of ${money(budget, cur)} budget · ${money(a.remaining_after_expected, cur)} after everything expected` : "Set a budget in trip settings to track it."}</div>
         </div>
       </div>
-      <div className="relative mt-4 h-3 w-full rounded-full bg-cream-200" role="img" aria-label={`Paid ${money(actual, cur)}, expected ${money(expected, cur)}, forecast ${money(forecast, cur)}, budget ${money(budget, cur)}`}>
+      <div className="relative mt-4 h-3 w-full rounded-full bg-navy-100" role="img" aria-label={`Paid ${money(actual, cur)}, expected ${money(expected, cur)}, forecast ${money(forecast, cur)}, budget ${money(budget, cur)}`}>
         <div className="absolute inset-y-0 left-0 flex gap-[2px]" style={{ width: `${(expected / scale) * 100}%` }}>
           {actual > 0 && <div className="h-full rounded-full bg-navy-700" style={{ width: `${(actual / Math.max(expected, 1)) * 100}%` }} />}
           {expected > actual && <div className={clsx("h-full flex-1 rounded-full", over ? "bg-danger/60" : "bg-navy-300")} />}

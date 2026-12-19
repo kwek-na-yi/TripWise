@@ -81,7 +81,7 @@ export default function ProfilePage() {
             <button
               onClick={() => fileRef.current?.click()}
               disabled={uploading}
-              className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-navy-800 text-cream-50 hover:bg-navy-700"
+              className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-navy-800 text-white hover:bg-navy-700"
               aria-label="Change photo"
             >
               <Camera className="h-4 w-4" />

@@ -122,7 +122,7 @@ export default function InsightsPage() {
                 ) : (
                   <ul className="flex flex-col gap-3">
                     {a.insights.map((i, idx) => (
-                      <li key={idx} className="flex gap-3 rounded-2xl bg-cream-100 p-3.5">
+                      <li key={idx} className="flex gap-3 rounded-2xl bg-navy-50 p-3.5">
                         <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-peach-600" />
                         <div className="text-sm">
                           <div className="font-semibold text-navy-900">{i.title}</div>
@@ -169,7 +169,7 @@ export default function InsightsPage() {
                             </span>
                             {isManager && (
                               <span className="flex gap-1">
-                                <button type="button" aria-label={`Edit ${g.label} goal`} onClick={() => setEditing(g)} className="rounded-lg p-1.5 text-muted hover:bg-cream-200 hover:text-navy-800">
+                                <button type="button" aria-label={`Edit ${g.label} goal`} onClick={() => setEditing(g)} className="rounded-lg p-1.5 text-muted hover:bg-navy-100 hover:text-navy-800">
                                   <Pencil className="h-3.5 w-3.5" />
                                 </button>
                                 <button type="button" aria-label={`Delete ${g.label} goal`} onClick={() => setDeleting(g)} className="rounded-lg p-1.5 text-muted hover:bg-danger-soft hover:text-danger">

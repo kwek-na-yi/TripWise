@@ -31,11 +31,11 @@ function NextTripHero({ row }: { row: OverviewTripRow }) {
         <TripCover trip={trip} className="transition-transform duration-700 group-hover:scale-[1.03]" />
       </div>
       <div className="absolute inset-0 bg-gradient-to-t from-navy-950/85 via-navy-950/30 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 p-5 text-cream-50 sm:p-7">
+      <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 p-5 text-white sm:p-7">
         <div>
           <Badge tone={status.tone}>{trip.status === "ONGOING" ? "Happening now" : days === 1 ? "Tomorrow" : `In ${days} days`}</Badge>
           <h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">{trip.name}</h2>
-          <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-cream-100/90">
+          <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-navy-100/90">
             <span className="flex items-center gap-1.5">
               <MapPin className="h-4 w-4" /> {trip.destination}
             </span>
@@ -46,7 +46,7 @@ function NextTripHero({ row }: { row: OverviewTripRow }) {
         </div>
         {budget > 0 && (
           <div className="w-full max-w-[240px] rounded-2xl bg-white/10 p-3 backdrop-blur">
-            <div className="flex justify-between text-xs text-cream-100/90">
+            <div className="flex justify-between text-xs text-navy-100/90">
               <span>Expected</span>
               <span className="tabular">
                 {money(finance.expected, finance.currency, { compact: true })} / {money(budget, finance.currency, { compact: true })}

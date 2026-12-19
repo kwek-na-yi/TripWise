@@ -91,7 +91,7 @@ function Transactions() {
             <button
               key={f.value}
               onClick={() => setStatus(f.value)}
-              className={clsx("whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition", status === f.value ? "bg-navy-800 text-cream-50" : "bg-white text-navy-700 border border-line hover:border-beige-300")}
+              className={clsx("whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition", status === f.value ? "bg-navy-800 text-white" : "bg-white text-navy-700 border border-line hover:border-line-strong")}
             >
               {f.label}
             </button>
@@ -146,7 +146,7 @@ function Transactions() {
                   const st = STATUS_META[e.effective_status];
                   const share = e.splits.find((s) => s.user.id === user?.id);
                   return (
-                    <button key={e.id} onClick={() => setSelectedId(e.id)} className="flex w-full items-center gap-4 px-4 py-3.5 text-left transition hover:bg-cream-50 sm:px-5" data-testid="expense-row">
+                    <button key={e.id} onClick={() => setSelectedId(e.id)} className="flex w-full items-center gap-4 px-4 py-3.5 text-left transition hover:bg-navy-50 sm:px-5" data-testid="expense-row">
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: cat.color }}>
                         <cat.icon className="h-4.5 w-4.5" />
                       </span>

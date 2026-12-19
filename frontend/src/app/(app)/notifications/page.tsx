@@ -25,8 +25,8 @@ const KIND_META: Record<NotificationKind, { icon: LucideIcon; tone: string }> = 
   REIMBURSEMENT_CONFIRMED: { icon: CircleCheck, tone: "bg-success-soft text-success" },
   REIMBURSEMENT_REJECTED: { icon: CircleX, tone: "bg-danger-soft text-danger" },
   INVITATION: { icon: Mail, tone: "bg-peach-50 text-peach-600" },
-  MEMBER_JOINED: { icon: UserPlus, tone: "bg-beige-100 text-ink" },
-  ITINERARY_UPDATED: { icon: Route, tone: "bg-beige-100 text-ink" },
+  MEMBER_JOINED: { icon: UserPlus, tone: "bg-navy-100 text-ink" },
+  ITINERARY_UPDATED: { icon: Route, tone: "bg-navy-100 text-ink" },
   ANNOUNCEMENT: { icon: Megaphone, tone: "bg-peach-50 text-peach-600" },
 };
 
@@ -212,10 +212,10 @@ export default function NotificationsPage() {
               <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">{g.label}</h2>
               <Card className="divide-y divide-line overflow-hidden">
                 {g.rows.map((n) => {
-                  const meta = KIND_META[n.kind] ?? { icon: CalendarClock, tone: "bg-beige-100 text-ink" };
+                  const meta = KIND_META[n.kind] ?? { icon: CalendarClock, tone: "bg-navy-100 text-ink" };
                   const Icon = meta.icon;
                   return (
-                    <div key={n.id} data-testid="notification" className={clsx("group flex items-start gap-3 px-4 py-3.5 transition-colors", n.is_read ? "bg-white" : "bg-cream-50")}>
+                    <div key={n.id} data-testid="notification" className={clsx("group flex items-start gap-3 px-4 py-3.5 transition-colors", n.is_read ? "bg-white" : "bg-navy-50")}>
                       <span className={clsx("mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", meta.tone)} aria-hidden>
                         <Icon className="h-4.5 w-4.5" />
                       </span>
@@ -232,11 +232,11 @@ export default function NotificationsPage() {
                         <button
                           type="button"
                           onClick={() => setRead(n, !n.is_read)}
-                          className="rounded-lg px-2 py-1 text-xs font-medium text-navy-700 opacity-70 hover:bg-cream-200 hover:opacity-100"
+                          className="rounded-lg px-2 py-1 text-xs font-medium text-navy-700 opacity-70 hover:bg-navy-100 hover:opacity-100"
                         >
                           {n.is_read ? "Mark unread" : "Mark read"}
                         </button>
-                        <button type="button" aria-label="Delete notification" onClick={() => remove(n)} className="rounded-lg p-1.5 text-muted opacity-70 hover:bg-cream-200 hover:text-danger hover:opacity-100">
+                        <button type="button" aria-label="Delete notification" onClick={() => remove(n)} className="rounded-lg p-1.5 text-muted opacity-70 hover:bg-navy-100 hover:text-danger hover:opacity-100">
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>

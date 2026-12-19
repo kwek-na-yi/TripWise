@@ -131,7 +131,7 @@ export function TripFormModal({ open, onClose, onSaved, trip }: { open: boolean;
           <Input id="trip-budget" inputMode="decimal" value={form.budget} onChange={(e) => setForm((f) => ({ ...f, budget: e.target.value.replace(/[^0-9.]/g, "") }))} placeholder="0.00" className="tabular" invalid={!!errors.budget} />
         </Field>
         <Field label="Cover image" htmlFor="trip-cover" error={errors.cover_image} hint="JPG, PNG or WebP, up to 10 MB.">
-          <label htmlFor="trip-cover" className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-beige-300 bg-cream-50 px-3.5 py-2.5 text-sm text-muted hover:border-navy-300">
+          <label htmlFor="trip-cover" className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-line-strong bg-navy-50 px-3.5 py-2.5 text-sm text-muted hover:border-navy-300">
             <ImagePlus className="h-4 w-4" />
             <span className="truncate">{cover ? cover.name : trip?.cover_image ? "Replace current image" : "Choose an image"}</span>
           </label>

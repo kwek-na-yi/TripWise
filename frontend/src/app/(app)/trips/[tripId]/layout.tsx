@@ -3,35 +3,98 @@
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { clsx } from "clsx";
-import { ArrowLeft, BarChart3, Bot, CalendarRange, HandCoins, LayoutDashboard, MessagesSquare, Settings2, UtensilsCrossed, Wallet, Map as MapIcon } from "lucide-react";
+import { CalendarDays, MapPin } from "lucide-react";
+import { TRIP_NAV, tripSegActive, useRegisterShellTrip } from "@/components/app-shell";
 import { STATUS_BADGE, TripCover } from "@/components/trips/trip-card";
 import { ButtonLink } from "@/components/ui/button";
-import { Badge } from "@/components/ui/data";
-import { EmptyState, ErrorState, LoadingState } from "@/components/ui/feedback";
+import { AvatarStack, Badge } from "@/components/ui/data";
+import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { formatDateRange } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { TripProvider } from "@/lib/trip-context";
 import type { Trip } from "@/lib/types";
 
-const NAV = [
-  { seg: "", label: "Trip Overview", icon: LayoutDashboard },
-  { seg: "expenses", label: "Expenses", icon: Wallet },
-  { seg: "settlements", label: "Settlements", icon: HandCoins },
-  { seg: "itinerary", label: "Smart Itinerary", icon: CalendarRange },
-  { seg: "food", label: "Food Discovery", icon: UtensilsCrossed },
-  { seg: "map", label: "Map", icon: MapIcon },
-  { seg: "chat", label: "Group Chat", icon: MessagesSquare },
-  { seg: "analytics", label: "Analytics", icon: BarChart3 },
-  { seg: "assistant", label: "AI Assistant", icon: Bot },
-];
+function TripHeader({ trip }: { trip: Trip }) {
+  const status = STATUS_BADGE[trip.status];
+  return (
+    <div className="mb-5 flex items-center gap-4">
+      <div className="hidden h-12 w-12 shrink-0 overflow-hidden rounded-xl sm:block">
+        <TripCover trip={trip} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Link href={`/trips/${trip.id}`} className="truncate text-[15px] font-semibold text-navy-900 hover:underline">
+            {trip.name}
+          </Link>
+          <Badge tone={status.tone} dot>
+            {status.label}
+          </Badge>
+        </div>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[13px] text-muted">
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin className="h-3.5 w-3.5" /> {trip.destination}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarDays className="h-3.5 w-3.5" /> {formatDateRange(trip.start_date, trip.end_date)}
+          </span>
+        </div>
+      </div>
+      <div className="hidden shrink-0 sm:block">
+        <AvatarStack people={trip.members.map((m) => m.user)} size={30} />
+      </div>
+    </div>
+  );
+}
+
+function TripTabs({ trip, pathname }: { trip: Trip; pathname: string }) {
+  const base = `/trips/${trip.id}`;
+  return (
+    <nav aria-label="Trip sections" className="-mx-4 mb-6 flex gap-1 overflow-x-auto border-b border-line px-4 scrollbar-none sm:-mx-6 sm:px-6 lg:hidden">
+      {TRIP_NAV.map((item) => {
+        const active = tripSegActive(pathname, base, item.seg);
+        return (
+          <Link
+            key={item.seg}
+            href={item.seg ? `${base}/${item.seg}` : base}
+            aria-current={active ? "page" : undefined}
+            className={clsx("-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-[13px] font-semibold transition-colors", active ? "border-navy-700 text-navy-900" : "border-transparent text-muted hover:text-navy-800")}
+          >
+            <item.icon className="h-4 w-4" />
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function TripSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Opening trip">
+      <div className="mb-6 flex items-center gap-4">
+        <Skeleton className="h-12 w-12 rounded-xl" />
+        <div className="flex-1">
+          <Skeleton className="h-4 w-48" />
+          <Skeleton className="mt-2 h-3 w-72" />
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} className="h-28 rounded-[var(--radius-card)]" />
+        ))}
+      </div>
+      <Skeleton className="mt-4 h-72 rounded-[var(--radius-card)]" />
+    </div>
+  );
+}
 
 export default function TripLayout({ children }: LayoutProps<"/trips/[tripId]">) {
   const { tripId } = useParams<{ tripId: string }>();
   const pathname = usePathname();
   const res = useApi<Trip>(`/trips/${tripId}`);
-  const base = `/trips/${tripId}`;
+  useRegisterShellTrip(res.data ?? null);
 
-  if (res.loading) return <LoadingState label="Opening trip…" />;
+  if (res.loading && !res.data) return <TripSkeleton />;
   if (res.error) {
     if (res.error.status === 404)
       return (
@@ -48,59 +111,12 @@ export default function TripLayout({ children }: LayoutProps<"/trips/[tripId]">)
     return <ErrorState message={res.error.message} onRetry={res.reload} />;
   }
   const trip = res.data!;
-  const isActive = (seg: string) => (seg === "" ? pathname === base : pathname === `${base}/${seg}` || pathname.startsWith(`${base}/${seg}/`));
-  const status = STATUS_BADGE[trip.status];
 
   return (
     <TripProvider value={{ trip, reload: res.reload, setTrip: res.setData, isManager: trip.my_role === "ADMIN" || trip.my_role === "CO_ADMIN", isAdmin: trip.my_role === "ADMIN" }}>
-      <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] xl:gap-8">
-        <aside className="lg:sticky lg:top-24 lg:self-start">
-          <Link href="/trips" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted hover:text-navy-800">
-            <ArrowLeft className="h-4 w-4" /> My Trips
-          </Link>
-          <div className="mb-4 hidden overflow-hidden rounded-2xl border border-line bg-white lg:block">
-            <div className="h-20">
-              <TripCover trip={trip} />
-            </div>
-            <div className="p-4">
-              <div className="truncate font-display text-lg font-semibold text-navy-900" title={trip.name}>
-                {trip.name}
-              </div>
-              <div className="mt-0.5 truncate text-xs text-muted">{formatDateRange(trip.start_date, trip.end_date)}</div>
-              <Badge tone={status.tone} className="mt-2">
-                {status.label}
-              </Badge>
-            </div>
-          </div>
-          <div className="mb-2 lg:hidden">
-            <div className="font-display text-2xl font-semibold text-navy-900">{trip.name}</div>
-          </div>
-          <nav aria-label="Trip" className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 scrollbar-none lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
-            {NAV.map((item) => (
-              <Link
-                key={item.seg}
-                href={item.seg ? `${base}/${item.seg}` : base}
-                className={clsx(
-                  "flex shrink-0 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition",
-                  isActive(item.seg) ? "bg-navy-800 text-cream-50 shadow-sm" : "text-navy-700 hover:bg-cream-200",
-                )}
-              >
-                <item.icon className="h-4 w-4 shrink-0" />
-                {item.label}
-              </Link>
-            ))}
-            <div className="my-2 hidden border-t border-line lg:block" />
-            <Link
-              href={`${base}/manage`}
-              className={clsx("flex shrink-0 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition", isActive("manage") ? "bg-navy-800 text-cream-50" : "text-muted hover:bg-cream-200 hover:text-navy-800")}
-            >
-              <Settings2 className="h-4 w-4 shrink-0" />
-              Members & settings
-            </Link>
-          </nav>
-        </aside>
-        <section className="min-w-0">{children}</section>
-      </div>
+      <TripHeader trip={trip} />
+      <TripTabs trip={trip} pathname={pathname} />
+      <section className="min-w-0">{children}</section>
     </TripProvider>
   );
 }

@@ -154,7 +154,7 @@ function StopRow({
       )}
       <div className={clsx("flex gap-3 rounded-2xl border bg-white p-3.5 transition-shadow", critical ? "border-danger/40" : "border-line", stop.visited && "opacity-70")}>
         <div className="flex w-12 shrink-0 flex-col items-center gap-1">
-          <span className={clsx("flex h-10 w-10 items-center justify-center rounded-xl", stop.visited ? "bg-success-soft text-success" : "bg-cream-200 text-navy-700")}>
+          <span className={clsx("flex h-10 w-10 items-center justify-center rounded-xl", stop.visited ? "bg-success-soft text-success" : "bg-navy-100 text-navy-700")}>
             {stop.visited ? <CheckCircle2 className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
           </span>
           <span className="text-xs font-semibold tabular text-navy-900">{start ?? "—"}</span>
@@ -194,14 +194,14 @@ function StopRow({
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           <div className="flex">
-            <button type="button" aria-label={`Move ${stop.title} up`} disabled={busy || index === 0 || lockedUp} title={lockedUp ? "Locked stops stay in place" : undefined} onClick={() => onMove(-1)} className="rounded-lg p-1.5 text-muted hover:bg-cream-200 hover:text-navy-800 disabled:opacity-30">
+            <button type="button" aria-label={`Move ${stop.title} up`} disabled={busy || index === 0 || lockedUp} title={lockedUp ? "Locked stops stay in place" : undefined} onClick={() => onMove(-1)} className="rounded-lg p-1.5 text-muted hover:bg-navy-100 hover:text-navy-800 disabled:opacity-30">
               <ArrowUp className="h-4 w-4" />
             </button>
-            <button type="button" aria-label={`Move ${stop.title} down`} disabled={busy || index === count - 1 || lockedDown} title={lockedDown ? "Locked stops stay in place" : undefined} onClick={() => onMove(1)} className="rounded-lg p-1.5 text-muted hover:bg-cream-200 hover:text-navy-800 disabled:opacity-30">
+            <button type="button" aria-label={`Move ${stop.title} down`} disabled={busy || index === count - 1 || lockedDown} title={lockedDown ? "Locked stops stay in place" : undefined} onClick={() => onMove(1)} className="rounded-lg p-1.5 text-muted hover:bg-navy-100 hover:text-navy-800 disabled:opacity-30">
               <ArrowDown className="h-4 w-4" />
             </button>
             <div className="relative">
-              <button type="button" aria-label={`More actions for ${stop.title}`} aria-expanded={menu} onClick={() => setMenu((m) => !m)} className="rounded-lg p-1.5 text-muted hover:bg-cream-200 hover:text-navy-800">
+              <button type="button" aria-label={`More actions for ${stop.title}`} aria-expanded={menu} onClick={() => setMenu((m) => !m)} className="rounded-lg p-1.5 text-muted hover:bg-navy-100 hover:text-navy-800">
                 <MoreHorizontal className="h-4 w-4" />
               </button>
               {menu && (
@@ -222,7 +222,7 @@ function StopRow({
                           setMenu(false);
                           a.fn();
                         }}
-                        className={clsx("flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-cream-100", a.danger && "text-danger")}
+                        className={clsx("flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-navy-50", a.danger && "text-danger")}
                       >
                         <a.icon className="h-4 w-4" /> {a.label}
                       </button>
@@ -329,7 +329,7 @@ export default function ItineraryPage() {
             >
               <span className={clsx("text-[11px] font-semibold uppercase tracking-wide", active ? "text-peach-200" : "text-muted")}>{d.in_trip ? `Day ${d.index}` : "Outside trip"}</span>
               <span className="text-sm font-semibold">{formatDate(d.date, { weekday: "short", day: "numeric", month: "short" })}</span>
-              <span className={clsx("mt-0.5 flex items-center gap-1 text-xs", active ? "text-cream-100/80" : "text-muted")}>
+              <span className={clsx("mt-0.5 flex items-center gap-1 text-xs", active ? "text-navy-100/80" : "text-muted")}>
                 {d.stops.length} stop{d.stops.length === 1 ? "" : "s"}
                 {crit && <OctagonAlert className={clsx("h-3.5 w-3.5", active ? "text-peach-300" : "text-danger")} aria-label="Has conflicts" />}
               </span>
