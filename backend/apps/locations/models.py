@@ -94,3 +94,25 @@ class ProviderCall(models.Model):
     status_code = models.PositiveIntegerField(null=True, blank=True)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+
+class PlaceVote(models.Model):
+    """A member is keen on a (non-restaurant) place. Restaurants keep their own up/down votes."""
+
+    location = models.ForeignKey(SavedLocation, on_delete=models.CASCADE, related_name="votes")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["location", "user"], name="one_place_vote_per_member")]
+
+
+class PlaceComment(TimeStampedModel):
+    """Discussion on a suggested place, visible to the whole trip."""
+
+    location = models.ForeignKey(SavedLocation, on_delete=models.CASCADE, related_name="comments")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    body = models.TextField(max_length=1000)
+
+    class Meta:
+        ordering = ["created_at", "id"]

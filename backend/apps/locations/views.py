@@ -11,7 +11,7 @@ from apps.core.permissions import TripScopedMixin
 
 from apps.itinerary.models import ItineraryDay, ItineraryStop
 
-from . import external, geoapify, weather
+from . import board, external, geoapify, weather
 from .models import SavedLocation
 from .providers import get_places_provider
 from .serializers import SavedLocationSerializer
@@ -48,6 +48,12 @@ class SavedLocationViewSet(TripScopedMixin, viewsets.ModelViewSet):
         if search:
             qs = qs.filter(name__icontains=search)
         return qs
+
+    def create(self, request, *args, **kwargs):
+        """Refuse a likely duplicate (same provider id, or same name within 200 m) unless the member insists."""
+        s = self.get_serializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        return board.duplicate_response(self.trip, request, s.validated_data) or super().create(request, *args, **kwargs)
 
     def perform_create(self, serializer):
         loc = serializer.save(trip=self.trip, added_by=self.request.user, **_provenance(serializer))

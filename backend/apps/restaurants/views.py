@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from apps.core import audit
 from apps.core.permissions import TripScopedMixin
 from apps.itinerary.models import ItineraryStop
+from apps.locations.board import duplicate_response
 from apps.locations.models import SavedLocation
 
 from .models import Restaurant, RestaurantVote, RestaurantWish
@@ -50,6 +51,11 @@ class RestaurantViewSet(TripScopedMixin, viewsets.ModelViewSet):
             qs = qs.filter(id__in=ids)
         ordering = {"votes": ("-score", "-created_at"), "name": ("location__name",), "newest": ("-created_at",), "price": ("price_level", "location__name")}.get(p.get("ordering", "votes"), ("-score", "-created_at"))
         return qs.order_by(*ordering, "-id")
+
+    def create(self, request, *args, **kwargs):
+        s = self.get_serializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        return duplicate_response(self.trip, request, s.validated_data["location"]) or super().create(request, *args, **kwargs)
 
     @transaction.atomic
     def perform_create(self, serializer):
