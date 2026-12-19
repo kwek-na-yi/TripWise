@@ -10,6 +10,8 @@ api_patterns = [
     path("auth/", include("apps.accounts.urls")),
     path("currencies/", include("apps.currencies.urls")),
     path("", include("apps.trips.urls")),
+    path("", include("apps.locations.urls")),
+    path("", include("apps.expenses.urls")),
 ]
 
 urlpatterns = [
