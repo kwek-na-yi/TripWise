@@ -34,9 +34,12 @@ attribution; they are not meant for heavy production traffic. For production, se
 `NEXT_PUBLIC_GEOAPIFY_MAP_KEY` to a **separate, domain-restricted** Geoapify key (tiles are requested
 by the browser, so this key is visible) or point `NEXT_PUBLIC_MAP_STYLE_URL` at another style.
 
-**Geoapify (search and routing).** Free plan: 3,000 credits/day, no card. Production use is allowed
-within the limits with attribution ("Powered by Geoapify" and © OpenStreetMap contributors, shown
-under search results and routes). Set `GEOAPIFY_API_KEY` in `backend/.env`; the browser never sees it.
+**Geoapify (search and routing).** Free plan (checked December 2026): 3,000 credits/day, up to 5
+requests/second, no card. A geocoding search costs 1 credit; a route costs 1 credit per pair of
+waypoints (stops − 1) plus 1 per 500 km of route length. Geoapify's pricing FAQ allows production use
+of the free plan within these limits; its terms add "with some limitations", so confirm with Geoapify
+before a commercial launch. Attribution is mandatory: a "Powered by Geoapify" link and © OpenStreetMap
+contributors, shown under search results, under routes and in the map's attribution control. Set `GEOAPIFY_API_KEY` in `backend/.env`; the browser never sees it.
 
 * Search: `GET /api/trips/<id>/places/search/?q=` runs only when someone presses Search. It is biased
   towards the trip's saved places and cached for 7 days. Results without coordinates are dropped.
@@ -46,9 +49,11 @@ under search results and routes). Set `GEOAPIFY_API_KEY` in `backend/.env`; the 
 * Routes: `POST /api/trips/<id>/map/days/<day>/route/` with `walk` or `drive` runs only when someone
   asks, through the day's located stops in itinerary order (up to 25), and is cached for 7 days.
   Distances and times are Geoapify's. Public transport isn't offered: Geoapify's transit mode is approximate.
-* Limits and failures: TripWise caps its own calls at `GEOAPIFY_DAILY_LIMIT`. A rejected key, 429,
-  timeout or outage gives a friendly message, and pinning still works. Calls are logged in
-  `ProviderCall` (provider, kind, status); keys and URLs are never stored or logged.
+* Limits and failures: TripWise caps its own use at `GEOAPIFY_DAILY_LIMIT` **credits** per rolling 24
+  hours, counting each route's waypoint pairs (and long-route surcharge) the way Geoapify bills them.
+  A call that would exceed the cap is refused before it is sent. A rejected key, 429, timeout or outage
+  gives a friendly message, and pinning still works. Calls are logged in `ProviderCall` (provider,
+  kind, credits, status); keys and URLs are never stored or logged. Cached results cost nothing.
 
 **Without a key.** Search is visibly disabled with setup instructions. Members drop a pin or type
 coordinates. Day views connect stops with a dashed line labelled as order only, with no travel times.
@@ -60,7 +65,8 @@ place card shows where the coordinates came from. City-centre coordinates are ne
 
 ## Weather (Open-Meteo)
 
-Keyless and free for non-commercial use (fewer than 10,000 calls/day), with data under CC BY 4.0.
+Keyless and free for non-commercial use (fewer than 10,000 calls/day, 5,000/hour, 600/minute), with
+data under CC BY 4.0; a "Weather data by Open-Meteo.com" link is shown next to the forecast.
 `GET /api/trips/<id>/weather/` returns daily forecasts for trip dates within 16 days, for the centre of
 the saved places (or the destination, via Open-Meteo's geocoder). Results are cached for 3 hours, so
 page views read the cache. Days with a 60%+ chance of rain are flagged, and the itinerary suggests indoor

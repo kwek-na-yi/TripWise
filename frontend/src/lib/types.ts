@@ -654,7 +654,7 @@ export interface MapStatus {
   attribution: string;
   route_modes: ("walk" | "drive")[];
   setup_hint: string;
-  calls_today: number;
+  credits_today: number;
   daily_limit: number;
   weather: boolean;
   center: { latitude: number; longitude: number; zoom: number; label: string } | null;

@@ -63,7 +63,7 @@ directly: `http://127.0.0.1:8000/api/...`). All paths end with `/`.
 |---|---|---|
 | GET/POST | `/trips/<id>/locations/` | Saved places; `latitude`/`longitude` together or not at all |
 | GET/PATCH/PUT/DELETE | `/trips/<id>/locations/<loc_id>/` | Includes `visited`, `restaurant_id`, `coordinate_source` (`SEARCH`/`PIN`/`MANUAL`), `approximate`, `provider`, `data_source`, and `days` [{id, index, date, stop_id}] from the itinerary |
-| GET | `/trips/<id>/map/status/` | `{search, routing, provider, attribution, route_modes, setup_hint, calls_today, daily_limit, weather, center}`. Never calls a provider |
+| GET | `/trips/<id>/map/status/` | `{search, routing, provider, attribution, route_modes, setup_hint, credits_today, daily_limit, weather, center}`. Never calls a provider |
 | GET | `/trips/<id>/places/search/?q=` | Geoapify results `{external_id, name, address, latitude, longitude, category, precise, result_type, area_note}`; `enabled: false` with a setup hint when no key. Errors: `provider_limit` (429), `provider_key_rejected` / `provider_unavailable` (503) |
 | POST | `/trips/<id>/map/days/<day_id>/route/` | `{mode: walk\|drive}` → `{available, stop_ids, skipped_stop_ids, distance_m, duration_s, legs[{from_stop, to_stop, distance_m, duration_s}], geometry (MultiLineString), provider, attribution, cached}`; `available: false` with `reason` when not configured or fewer than two located stops |
 | GET | `/trips/<id>/weather/` | `{available, location, days[{date, summary, temp_max, temp_min, precip_probability, precip_mm, wet}], fetched_at, attribution, message?}` |

@@ -16,6 +16,7 @@ import urllib.parse
 import urllib.request
 from datetime import timedelta
 
+from django.db.models import Sum
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.exceptions import APIException
@@ -58,18 +59,30 @@ def store(key: str, kind: str, payload, ttl: timedelta) -> None:
     ProviderCache.objects.update_or_create(key=key, defaults={"kind": kind, "payload": payload, "expires_at": timezone.now() + ttl})
 
 
-def calls_today(provider: str) -> int:
-    return ProviderCall.objects.filter(provider=provider, created_at__gte=timezone.now() - timedelta(days=1)).count()
+def credits_today(provider: str) -> int:
+    """Provider credits used in the last 24 hours (a search is 1; a Geoapify route is waypoints - 1)."""
+    total = ProviderCall.objects.filter(provider=provider, created_at__gte=timezone.now() - timedelta(days=1)).aggregate(n=Sum("credits"))["n"]
+    return total or 0
 
 
-def call(provider: str, kind: str, url: str, params: dict, *, timeout: int, user=None, daily_limit: int | None = None) -> dict:
-    """Make one logged call, translating failures into friendly API errors."""
-    if daily_limit is not None and calls_today(provider) >= daily_limit:
+def charge(provider: str, kind: str, credits: int, *, user=None) -> None:
+    """Record extra credits a provider charges after the fact (e.g. very long routes)."""
+    if credits > 0:
+        ProviderCall.objects.create(provider=provider, kind=kind, credits=credits, ok=True, user=user)
+
+
+def call(provider: str, kind: str, url: str, params: dict, *, timeout: int, user=None, daily_limit: int | None = None, credits: int = 1) -> dict:
+    """Make one logged call, translating failures into friendly API errors.
+
+    ``daily_limit`` is in provider credits; a call that would take today's total past it is refused.
+    Failed calls are counted too, as providers may still charge them.
+    """
+    if daily_limit is not None and credits_today(provider) + credits > daily_limit:
         raise ProviderLimit()
     try:
         data = fetch_json(url, params, timeout)
     except urllib.error.HTTPError as exc:
-        ProviderCall.objects.create(provider=provider, kind=kind, ok=False, status_code=exc.code, user=user)
+        ProviderCall.objects.create(provider=provider, kind=kind, ok=False, status_code=exc.code, user=user, credits=credits)
         logger.warning("%s %s failed with HTTP %s", provider, kind, exc.code)
         if exc.code == 429:
             raise ProviderLimit("The map service is busy. Try again in a minute.") from None
@@ -77,8 +90,8 @@ def call(provider: str, kind: str, url: str, params: dict, *, timeout: int, user
             raise ProviderError("The map service rejected the server's key. Ask the trip admin to check GEOAPIFY_API_KEY.", "provider_key_rejected") from None
         raise ProviderError() from None
     except (urllib.error.URLError, socket.timeout, TimeoutError, ValueError):
-        ProviderCall.objects.create(provider=provider, kind=kind, ok=False, user=user)
+        ProviderCall.objects.create(provider=provider, kind=kind, ok=False, user=user, credits=credits)
         logger.warning("%s %s failed (network or invalid response)", provider, kind)
         raise ProviderError() from None
-    ProviderCall.objects.create(provider=provider, kind=kind, ok=True, status_code=200, user=user)
+    ProviderCall.objects.create(provider=provider, kind=kind, ok=True, status_code=200, user=user, credits=credits)
     return data

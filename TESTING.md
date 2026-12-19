@@ -16,7 +16,7 @@ Tests live in `backend/apps/<app>/tests/` and use a throwaway PostgreSQL test da
 | accounts | 17 | Registration, login/refresh rotation, password reset, verification, profile |
 | currencies | 11 | Sample vs manual rates, USD crossing, conversion, batch rates |
 | trips | 22 | Roles, last-admin protection, invitation codes (30-min expiry, rotation), email invitations, access isolation, activity feed |
-| locations | 17 | Coordinate validation; Geoapify search (exact vs approximate results, no invented coordinates, cache, key never returned, friendly 401/429/500, daily cap); coordinate provenance; places follow itinerary stop changes; routes in stop order, cached, never estimated; Open-Meteo forecast, rain flag, 16-day window, failures; map starting point; trip scoping. All with the network mocked |
+| locations | 19 | Coordinate validation; Geoapify search (exact vs approximate results, no invented coordinates, cache, key never returned, friendly 401/429/500, daily cap counted in credits incl. route waypoint pairs and long-route surcharge); coordinate provenance; places follow itinerary stop changes; routes in stop order, cached, never estimated; Open-Meteo forecast, rain flag, 16-day window, failures; map starting point; trip scoping. All with the network mocked |
 | expenses | 34 | Exact Decimal splits (equal, fixed, percentage, remainders), lifecycle, overdue, receipts, parser, goals, historical SGD rate recorded once and never recalculated |
 | settlements | 12 | Netting, partial and multiple payments, confirm/reject/cancel, overpayment, reimbursements ≠ spending |
 | analytics | 9 | Budget/forecast before, during and after a trip, insights never naming a "biggest spender", dashboard "next up" never shows another trip |
@@ -38,7 +38,7 @@ python manage.py check --deploy                   # with DJANGO_DEBUG=false
 Frontend unit tests (`npm run test:unit`) cover the currency display rules, including SGD-first mode
 (historical rate first, reference rate otherwise, original amount when no rate exists).
 
-**Total: 191 backend tests.**
+**Total: 193 backend tests.**
 
 ## End-to-end (Playwright)
 

@@ -111,7 +111,7 @@ class MapStatusView(TripScopedMixin, APIView):
             "attribution": geoapify.ATTRIBUTION if on else "",
             "route_modes": list(geoapify.ROUTE_MODES) if on else [],
             "setup_hint": "" if on else SETUP_HINT,
-            "calls_today": external.calls_today("geoapify") if on else 0,
+            "credits_today": external.credits_today("geoapify") if on else 0,
             "daily_limit": settings.GEOAPIFY_DAILY_LIMIT,
             "weather": weather.enabled(),
             "center": _map_centre(self.trip),

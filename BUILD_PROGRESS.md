@@ -208,7 +208,7 @@ TripWise is now a travel companion first, with finance as a supporting feature.
   compact money card. Trip overview: quick actions, next-up timeline, compact budget.
 * Itinerary: drag-and-drop reordering (locked stops stay put), clearer day tabs.
 
-**Tests:** 191 backend tests, 14 frontend unit tests and 15 Playwright journeys pass, and the production build succeeds.
+**Tests:** 193 backend tests, 14 frontend unit tests and 15 Playwright journeys pass, and the production build succeeds.
 
 **Interactive map (MapLibre + Geoapify + Open-Meteo)**
 * Real interactive map: pan, zoom, rotate, current location, scale, clustering, six colour-and-icon

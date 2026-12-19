@@ -1,7 +1,9 @@
 """Geoapify place search and routing (https://www.geoapify.com).
 
-Free plan: 3,000 credits/day, attribution required ("Powered by Geoapify" + © OpenStreetMap
-contributors). TripWise caps its own use with GEOAPIFY_DAILY_LIMIT, caches results, and only calls
+Free plan (checked Dec 2026): 3,000 credits/day, up to 5 requests/second, no card; attribution
+required ("Powered by Geoapify" link + © OpenStreetMap contributors). A geocoding search costs 1
+credit; a route costs one credit per waypoint pair, plus one per 500 km of route length.
+TripWise caps its own use with GEOAPIFY_DAILY_LIMIT (in credits), caches results, and only calls
 Geoapify when a member searches or asks for a route. The key is sent as Geoapify requires (the
 ``apiKey`` query parameter) from the server only; it is never logged or returned to the browser.
 """
@@ -34,6 +36,11 @@ AREA_LABELS = {
 
 ROUTE_MODES = {"walk": "walk", "drive": "drive"}  # Geoapify's transit mode is approximate, so it isn't offered.
 MAX_ROUTE_POINTS = 25
+LONG_ROUTE_M = 500_000  # Geoapify charges an extra credit per 500 km of route
+
+
+def route_credits(waypoints: int) -> int:
+    return max(1, waypoints - 1)
 
 
 def configured() -> bool:
@@ -123,7 +130,7 @@ def route(points: list[tuple[Decimal, Decimal]], mode: str, *, user=None) -> dic
     if hit is not None:
         return {**hit, "cached": True}
     params = {"waypoints": "|".join(f"{lat},{lng}" for lat, lng in pts), "mode": mode, "apiKey": settings.GEOAPIFY_API_KEY}
-    data = external.call("geoapify", "route", f"{API}/routing", params, timeout=settings.GEOAPIFY_TIMEOUT_SECONDS, user=user, daily_limit=settings.GEOAPIFY_DAILY_LIMIT)
+    data = external.call("geoapify", "route", f"{API}/routing", params, timeout=settings.GEOAPIFY_TIMEOUT_SECONDS, user=user, daily_limit=settings.GEOAPIFY_DAILY_LIMIT, credits=route_credits(len(pts)))
     features = data.get("features") or []
     if not features:
         raise external.ProviderError("No route was found between these places.", "route_not_found")
@@ -132,6 +139,7 @@ def route(points: list[tuple[Decimal, Decimal]], mode: str, *, user=None) -> dic
     lines = geom.get("coordinates") if geom.get("type") == "MultiLineString" else [geom.get("coordinates")] if geom.get("type") == "LineString" else []
     if not lines or props.get("distance") is None or props.get("time") is None:
         raise external.ProviderError("The route service returned an incomplete route.", "route_invalid")
+    external.charge("geoapify", "route-length", int(float(props["distance"]) // LONG_ROUTE_M), user=user)
     result = {
         "mode": mode,
         "distance_m": round(float(props["distance"])),

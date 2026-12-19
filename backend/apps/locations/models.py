@@ -89,6 +89,7 @@ class ProviderCall(models.Model):
 
     provider = models.CharField(max_length=20)
     kind = models.CharField(max_length=20)
+    credits = models.PositiveIntegerField(default=1, help_text="Provider credits this call is charged (Geoapify routes cost one per waypoint pair).")
     ok = models.BooleanField(default=True)
     status_code = models.PositiveIntegerField(null=True, blank=True)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")

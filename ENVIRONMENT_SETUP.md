@@ -72,7 +72,7 @@ unless `DJANGO_DEBUG=true`. Never use these accounts outside local development.
 backend (env is read at start-up). `GET /api/trips/<id>/ai/status/` should report `connected: true`.
 | `GEOAPIFY_API_KEY` | empty | Optional. Turns on place search and routes (free plan, no card). Server-side only |
 | `PLACES_PROVIDER` | `geoapify` if the key is set, else `none` | |
-| `GEOAPIFY_DAILY_LIMIT` | `2000` | TripWise's own cap, below the free plan's 3,000 credits/day |
+| `GEOAPIFY_DAILY_LIMIT` | `2000` | TripWise's own cap in Geoapify **credits** per 24 h (a search is 1; a route is stops − 1), below the free plan's 3,000 |
 | `GEOAPIFY_TIMEOUT_SECONDS` / `ROUTE_CACHE_DAYS` / `SEARCH_CACHE_DAYS` | `10` / `7` / `7` | |
 | `WEATHER_PROVIDER` | `open-meteo` | `none` turns weather off. Open-Meteo's free API is for non-commercial use |
 | `WEATHER_CACHE_HOURS` | `3` | |

@@ -168,6 +168,31 @@ class MapTests(APITestCase):
             again = self.client.post(f"{self.base}/map/days/{day.id}/route/", {"mode": "walk"}, format="json").data
         fetch.assert_not_called()
         self.assertTrue(again["cached"])
+        # Three waypoints cost Geoapify two credits; the cached repeat costs nothing.
+        self.assertEqual(self.client.get(f"{self.base}/map/status/").data["credits_today"], 2)
+
+    @GEO
+    @override_settings(GEOAPIFY_DAILY_LIMIT=3)
+    def test_daily_limit_counts_route_credits_not_calls(self):
+        ProviderCall.objects.create(provider="geoapify", kind="search", credits=1)
+        day = ItineraryDay.objects.create(trip=self.trip, date=self.trip.start_date)
+        for i, name in enumerate("ABCD"):
+            ItineraryStop.objects.create(day=day, position=i, title=name, location=self.place(name, f"25.0{i}", "121.56"))
+        with mock.patch(FETCH, return_value=ROUTE_RESPONSE) as fetch:  # 4 stops = 3 credits; 1 + 3 > 3
+            res = self.client.post(f"{self.base}/map/days/{day.id}/route/", {"mode": "walk"}, format="json")
+        fetch.assert_not_called()
+        self.assertEqual(res.status_code, 429)
+        self.assertEqual(res.data["error"]["code"], "provider_limit")
+
+    @GEO
+    def test_long_routes_record_geoapify_distance_credits(self):
+        day = ItineraryDay.objects.create(trip=self.trip, date=self.trip.start_date)
+        ItineraryStop.objects.create(day=day, position=0, title="A", location=self.place("A", "25.03", "121.56"))
+        ItineraryStop.objects.create(day=day, position=1, title="B", location=self.place("B", "22.62", "120.30"))
+        long_route = {"features": [{**ROUTE_RESPONSE["features"][0], "properties": {"distance": 1_100_000, "time": 40000, "legs": [{"distance": 1_100_000, "time": 40000}]}}]}
+        with mock.patch(FETCH, return_value=long_route):
+            self.assertEqual(self.client.post(f"{self.base}/map/days/{day.id}/route/", {"mode": "drive"}, format="json").status_code, 200)
+        self.assertEqual(self.client.get(f"{self.base}/map/status/").data["credits_today"], 3)  # 1 pair + 2 × 500 km
 
     @GEO
     def test_route_needs_two_places_and_valid_provider_data(self):
