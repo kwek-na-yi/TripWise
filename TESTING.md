@@ -50,7 +50,7 @@ with the code → 6. Add an equally split expense (review → confirm) → 7. Fi
 mismatched split that is blocked → 8. Member pays back part of what they owe → 9. Recipient confirms
 (balance becomes partially paid) → 10. Add itinerary stops (unknown travel time is flagged, never
 guessed) → 10b. AI day planner and Discover open on request and make **no AI calls** until a button
-is pressed → 10c. Map: zoom/pan, drop a pin, confirm, add to Day 1, see it as stop 3, category filter,
+is pressed → 10c. Map: zoom/pan, drop a pin, confirm, add to Day 1, see it as stop 4, category filter,
 same data on the itinerary, no provider calls without a key → 10d. Map on a 390 px phone: list/map
 toggle and large (≥36 px) controls → 11. Save and vote on a restaurant → 12. Analytics totals exclude reimbursements.
 
