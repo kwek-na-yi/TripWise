@@ -2,6 +2,8 @@ from django.contrib.auth.base_user import BaseUserManager
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
+from apps.core.uploads import avatar_upload_path
+
 
 class UserManager(BaseUserManager):
     use_in_migrations = True
@@ -49,3 +51,19 @@ class User(AbstractUser):
     @property
     def name(self) -> str:
         return self.display_name or self.get_full_name() or self.email.split("@")[0]
+
+
+class UserProfile(models.Model):
+    """Per-user preferences and public profile details."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
+    home_currency = models.CharField(max_length=3, default="SGD")
+    avatar = models.ImageField(upload_to=avatar_upload_path, null=True, blank=True)
+    bio = models.CharField(max_length=280, blank=True)
+    phone = models.CharField(max_length=32, blank=True)
+    timezone = models.CharField(max_length=64, default="Asia/Singapore")
+    google_sub = models.CharField(max_length=255, blank=True, db_index=True, help_text="Google account subject ID, when linked.")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"Profile of {self.user}"
