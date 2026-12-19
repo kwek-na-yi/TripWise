@@ -53,6 +53,12 @@ class Expense(TimeStampedModel):
     rate_source = models.CharField(max_length=10, default="IDENTITY")
     rate_as_of = models.DateTimeField(null=True, blank=True, help_text="When the stored exchange rate was valid (provider/sample timestamp, or entry time for manual rates).")
     base_amount = models.DecimalField(max_digits=14, decimal_places=2, help_text="Amount converted to the trip base currency.")
+    # Historical rate into the home currency (SGD), captured when the expense is recorded so
+    # SGD views of old expenses never use today's rate. Null when no rate was available.
+    home_currency = models.CharField(max_length=3, default="SGD")
+    home_rate = models.DecimalField(max_digits=20, decimal_places=10, null=True, blank=True)
+    home_rate_source = models.CharField(max_length=10, blank=True)
+    home_rate_as_of = models.DateTimeField(null=True, blank=True)
 
     expense_date = models.DateField(default=timezone.localdate)
     payment_deadline = models.DateField(null=True, blank=True)

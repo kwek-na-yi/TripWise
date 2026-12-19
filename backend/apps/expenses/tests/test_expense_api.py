@@ -92,6 +92,28 @@ class ExpenseApiTests(APITestCase):
         self.assertEqual(res.data["rate_source"], "IDENTITY")
         self.assertIsNone(res.data["rate_as_of"])
 
+    def test_home_currency_rate_is_recorded_and_never_recalculated(self):
+        from datetime import datetime, timezone as tz
+
+        from apps.currencies.models import CurrencyRate
+
+        res = self.create(amount="1200", currency="TWD")
+        self.assertEqual(res.data["home_currency"], "SGD")
+        self.assertEqual(res.data["home_rate_source"], "SAMPLE")
+        old_rate = res.data["home_rate"]
+        self.assertAlmostEqual(float(old_rate), 1.34 / 32.10, places=6)
+        # A newer live rate appears later...
+        CurrencyRate.objects.create(base_id="TWD", quote_id="SGD", rate="0.05", source=CurrencyRate.Source.PROVIDER, as_of=datetime(2026, 6, 1, tzinfo=tz.utc))
+        upd = self.client.patch(f"{self.url}{res.data['id']}/", {"description": "Hotpot (edited)", "amount": "1500"}, format="json")
+        self.assertEqual(upd.data["home_rate"], old_rate)  # ...but this expense keeps its own rate
+        new = self.create(amount="1200", currency="TWD")
+        self.assertEqual(new.data["home_rate"], "0.0500000000")
+        self.assertEqual(new.data["home_rate_source"], "PROVIDER")
+
+    def test_home_rate_for_sgd_expense_is_identity(self):
+        res = self.create(amount="48", currency="SGD")
+        self.assertEqual((res.data["home_rate"], res.data["home_rate_source"]), ("1.0000000000", "IDENTITY"))
+
     def test_manual_rate_and_historical_rate_preserved_on_edit(self):
         res = self.create(amount="100", currency="SGD", exchange_rate="24.000000")
         self.assertEqual(res.data["rate_source"], "MANUAL")

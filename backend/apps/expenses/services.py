@@ -6,6 +6,7 @@ import logging
 
 from decimal import Decimal
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
@@ -43,6 +44,23 @@ def _resolve_rate(trip: Trip, currency_code: str, user, manual_rate) -> tuple[De
     except RateUnavailable as exc:
         raise serializers.ValidationError({"exchange_rate": [str(exc) + " Enter the rate manually."]})
     return r.rate.quantize(RATE_PLACES), r.source, r.as_of or timezone.now()
+
+
+def _set_home_rate(expense: Expense, trip: Trip, user) -> None:
+    """Record the rate into the home currency (SGD) as of now; never invent one."""
+    home = settings.HOME_CURRENCY
+    expense.home_currency = home
+    if expense.currency_id == home:
+        expense.home_rate, expense.home_rate_source, expense.home_rate_as_of = Decimal(1), "IDENTITY", None
+    elif trip.base_currency_id == home:
+        expense.home_rate, expense.home_rate_source, expense.home_rate_as_of = expense.exchange_rate, expense.rate_source, expense.rate_as_of
+    else:
+        try:
+            r = resolve_rate(expense.currency_id, home, user)
+        except RateUnavailable:
+            expense.home_rate, expense.home_rate_source, expense.home_rate_as_of = None, "", None
+        else:
+            expense.home_rate, expense.home_rate_source, expense.home_rate_as_of = r.rate.quantize(RATE_PLACES), r.source, r.as_of or timezone.now()
 
 
 def _apply_splits(expense: Expense, method: str, entries: list[dict]) -> None:
@@ -89,6 +107,7 @@ def create_expense(trip: Trip, actor, data: dict) -> Expense:
     expense = Expense(trip=trip, created_by=actor, modified_by=actor, exchange_rate=rate, rate_source=source, rate_as_of=rate_as_of, **data)
     expense.amount = q(expense.amount)
     expense.base_amount = q(expense.amount * rate)
+    _set_home_rate(expense, trip, actor)
     if expense.status == Expense.Status.PAID and not expense.paid_at:
         expense.paid_at = timezone.now()
     if receipt:
@@ -139,6 +158,7 @@ def update_expense(expense: Expense, actor, data: dict) -> Expense:
     # Historical rate is kept unless the currency changes or a new rate is supplied.
     if manual_rate is not None or currency_changed:
         expense.exchange_rate, expense.rate_source, expense.rate_as_of = _resolve_rate(trip, expense.currency_id, actor, manual_rate)
+        _set_home_rate(expense, trip, actor)
     expense.amount = q(expense.amount)
     expense.base_amount = q(expense.amount * expense.exchange_rate)
 

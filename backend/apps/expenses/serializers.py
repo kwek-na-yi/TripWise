@@ -48,7 +48,7 @@ class ExpenseSerializer(serializers.ModelSerializer):
         model = Expense
         fields = [
             "id", "description", "category", "category_label", "status", "effective_status",
-            "amount", "currency", "exchange_rate", "rate_source", "rate_as_of", "base_amount",
+            "amount", "currency", "exchange_rate", "rate_source", "rate_as_of", "base_amount", "home_currency", "home_rate", "home_rate_source", "home_rate_as_of",
             "expense_date", "payment_deadline", "payment_method", "booking_url", "booking_reference",
             "payer", "split_method", "splits", "location", "notes", "paid_at",
             "has_receipt", "receipt_name", "can_edit", "vendor_payments",
