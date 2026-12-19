@@ -1,5 +1,10 @@
+import posixpath
+
+from django.conf import settings
 from django.db import connection
+from django.http import Http404
 from django.utils import timezone
+from django.views.static import serve
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -16,3 +21,16 @@ def health(request):
     except Exception:  # pragma: no cover - only hit when the DB is down
         db_ok = False
     return Response({"status": "ok" if db_ok else "degraded", "database": db_ok, "time": timezone.now()})
+
+
+PUBLIC_MEDIA_FOLDERS = ("covers", "avatars")
+
+
+def public_media(request, path: str):
+    """Serve trip covers and avatars. The path is normalised before the folder check, so
+    ``covers/../receipts/...`` can never reach private files such as receipts."""
+    norm = posixpath.normpath(path.replace("\\", "/")).lstrip("/")
+    parts = norm.split("/")
+    if len(parts) < 2 or parts[0] not in PUBLIC_MEDIA_FOLDERS or ".." in parts:
+        raise Http404("Not found.")
+    return serve(request, norm, document_root=settings.MEDIA_ROOT)

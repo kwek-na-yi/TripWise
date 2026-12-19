@@ -86,6 +86,7 @@ cd frontend && npm run test:e2e                      # 12 Playwright journeys (s
 | [`API_DOCUMENTATION.md`](API_DOCUMENTATION.md) | REST endpoints, WebSocket protocol, error format |
 | [`ENVIRONMENT_SETUP.md`](ENVIRONMENT_SETUP.md) | Local setup, environment variables, Docker, production notes |
 | [`EXTERNAL_INTEGRATIONS.md`](EXTERNAL_INTEGRATIONS.md) | Rates, maps, places, AI and how to plug in providers |
+| [`DEPLOYMENT.md`](DEPLOYMENT.md) | Vercel frontend, backend container, PostgreSQL: settings and checks |
 | [`TESTING.md`](TESTING.md) | Backend, static and end-to-end testing |
 | [`DEVELOPMENT_ROADMAP.md`](DEVELOPMENT_ROADMAP.md) | What's next |
 | [`BUILD_PROGRESS.md`](BUILD_PROGRESS.md) | Build status, branches, commits, known issues |
