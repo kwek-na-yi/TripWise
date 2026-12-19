@@ -62,6 +62,7 @@ class MapTests(APITestCase):
         self.assertFalse(status["search"])
         self.assertFalse(status["routing"])
         self.assertIn("GEOAPIFY_API_KEY", status["setup_hint"])
+        self.assertIsNone(status["center"])  # no places, no geocoder: no made-up starting point
         self.assertFalse(search["enabled"])
         self.assertEqual(search["results"], [])
         self.assertFalse(route["available"])
@@ -219,6 +220,19 @@ class MapTests(APITestCase):
             w = self.client.get(f"{self.base}/weather/")
         self.assertEqual(w.status_code, 200)
         self.assertFalse(w.data["available"])
+
+    @override_settings(WEATHER_PROVIDER="open-meteo")
+    def test_map_opens_at_saved_places_or_destination(self):
+        geo = {"results": [{"name": "Taipei", "latitude": 25.05, "longitude": 121.53, "country": "Taiwan"}]}
+        with mock.patch(FETCH, return_value=geo) as fetch:
+            centre = self.client.get(f"{self.base}/map/status/").data["center"]
+        self.assertEqual((centre["latitude"], centre["longitude"]), (25.05, 121.53))
+        self.assertEqual(fetch.call_args.args[1]["name"], "Taipei")
+        self.place("Hotel", "25.04", "121.55")
+        with mock.patch(FETCH) as fetch:
+            centre = self.client.get(f"{self.base}/map/status/").data["center"]
+        fetch.assert_not_called()
+        self.assertEqual(centre["label"], "Your saved places")
 
     def test_weather_off_without_provider(self):
         with mock.patch(FETCH) as fetch:

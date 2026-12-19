@@ -1,30 +1,41 @@
-/**
- * Map tile provider abstraction. The default is OpenStreetMap's public tiles:
- * free, keyless, and attribution-required. Point NEXT_PUBLIC_MAP_TILE_URL at
- * another XYZ tile server (self-hosted, MapTiler, Stadia…) to switch providers
- * without code changes. Never put secret keys here: this runs in the browser.
- */
-export interface MapProvider {
-  name: string;
-  tileUrl: string;
-  attribution: string;
-  maxZoom: number;
-}
+import type { StyleSpecification } from "maplibre-gl";
 
-export function getMapProvider(): MapProvider {
-  const custom = process.env.NEXT_PUBLIC_MAP_TILE_URL;
-  if (custom) {
+/**
+ * Map style for MapLibre.
+ *
+ * * Default: OpenStreetMap's standard raster tiles (free, keyless, attribution required). Fine for
+ *   development and light use; see https://operations.osmfoundation.org/policies/tiles/.
+ * * NEXT_PUBLIC_GEOAPIFY_MAP_KEY: Geoapify's vector "osm-bright" style. Map tiles are loaded by the
+ *   browser, so this must be a **separate Geoapify key restricted to your site's domain** (HTTP
+ *   referrer restriction in the Geoapify dashboard). Never reuse the server's GEOAPIFY_API_KEY here.
+ * * NEXT_PUBLIC_MAP_STYLE_URL: any other MapLibre style URL.
+ */
+export function getMapStyle(): { style: string | StyleSpecification; attribution: string; provider: string } {
+  const custom = process.env.NEXT_PUBLIC_MAP_STYLE_URL;
+  if (custom) return { style: custom, attribution: process.env.NEXT_PUBLIC_MAP_ATTRIBUTION || "", provider: "custom" };
+  const geoKey = process.env.NEXT_PUBLIC_GEOAPIFY_MAP_KEY;
+  if (geoKey) {
     return {
-      name: "custom",
-      tileUrl: custom,
-      attribution: process.env.NEXT_PUBLIC_MAP_ATTRIBUTION || "Map data © OpenStreetMap contributors",
-      maxZoom: 19,
+      style: `https://maps.geoapify.com/v1/styles/osm-bright/style.json?apiKey=${encodeURIComponent(geoKey)}`,
+      attribution: '<a href="https://www.geoapify.com/" target="_blank" rel="noopener">Powered by Geoapify</a>',
+      provider: "geoapify",
     };
   }
   return {
-    name: "openstreetmap",
-    tileUrl: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    maxZoom: 19,
+    style: {
+      version: 8,
+      sources: {
+        osm: {
+          type: "raster",
+          tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+          tileSize: 256,
+          maxzoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
+        },
+      },
+      layers: [{ id: "osm", type: "raster", source: "osm" }],
+    },
+    attribution: "",
+    provider: "openstreetmap",
   };
 }

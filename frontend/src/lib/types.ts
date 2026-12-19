@@ -218,6 +218,10 @@ export interface SavedLocation extends Omit<LocationRef, "category"> {
   preferred_visit_time: string | null;
   external_place_id: string;
   data_source: "USER" | "EXTERNAL";
+  coordinate_source: "" | "SEARCH" | "PIN" | "MANUAL";
+  approximate: boolean;
+  provider: string;
+  days: { id: number; date: string; index: number; stop_id: number }[];
   visited: boolean;
   added_by: UserSummary | null;
   is_restaurant: boolean;
@@ -641,4 +645,57 @@ export interface AIConversation {
 
 export interface AIConversationDetail extends AIConversation {
   messages: AIMessage[];
+}
+
+export interface MapStatus {
+  search: boolean;
+  routing: boolean;
+  provider: string | null;
+  attribution: string;
+  route_modes: ("walk" | "drive")[];
+  setup_hint: string;
+  calls_today: number;
+  daily_limit: number;
+  weather: boolean;
+  center: { latitude: number; longitude: number; zoom: number; label: string } | null;
+}
+
+export interface PlaceSearchResult {
+  external_id: string;
+  name: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  category: LocationCategory;
+  provider: string;
+  precise: boolean;
+  result_type: string;
+  area_note: string;
+}
+
+export interface DayRoute {
+  day: number;
+  available: boolean;
+  reason?: "not_configured" | "too_few_places";
+  message?: string;
+  stop_ids: number[];
+  skipped_stop_ids: number[];
+  mode?: "walk" | "drive";
+  distance_m?: number;
+  duration_s?: number;
+  legs?: { from_stop: number; to_stop: number; distance_m: number; duration_s: number }[];
+  geometry?: { type: "MultiLineString"; coordinates: [number, number][][] };
+  provider?: string;
+  attribution?: string;
+  cached?: boolean;
+}
+
+export interface TripWeather {
+  available: boolean;
+  source: string;
+  attribution: string;
+  message?: string;
+  location: { latitude: number; longitude: number; label: string; basis: string } | null;
+  fetched_at: string | null;
+  days: { date: string; code: number | null; summary: string; temp_max: number | null; temp_min: number | null; precip_probability: number | null; precip_mm: number | null; wet: boolean }[];
 }

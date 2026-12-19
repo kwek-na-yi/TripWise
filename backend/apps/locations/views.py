@@ -84,6 +84,21 @@ class PlaceSearchView(APIView):
         return Response({"enabled": True, "provider": provider.name, "results": [r.as_dict() for r in provider.search(query)]})
 
 
+def _map_centre(trip):
+    """Where to open the map: saved places, else the destination (keyless geocoder), else nowhere."""
+    centre = _trip_centre(trip)
+    if centre:
+        return {"latitude": round(centre[0], 5), "longitude": round(centre[1], 5), "zoom": 12, "label": "Your saved places"}
+    if weather.enabled():
+        try:
+            where = weather._where(trip)
+        except external.ProviderError:
+            where = None
+        if where:
+            return {"latitude": where["latitude"], "longitude": where["longitude"], "zoom": 11, "label": where["label"]}
+    return None
+
+
 class MapStatusView(TripScopedMixin, APIView):
     """What the map can do on this server. Never calls a provider."""
 
@@ -99,6 +114,7 @@ class MapStatusView(TripScopedMixin, APIView):
             "calls_today": external.calls_today("geoapify") if on else 0,
             "daily_limit": settings.GEOAPIFY_DAILY_LIMIT,
             "weather": weather.enabled(),
+            "center": _map_centre(self.trip),
         })
 
 

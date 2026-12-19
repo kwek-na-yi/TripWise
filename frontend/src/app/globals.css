@@ -109,8 +109,22 @@
   }
 }
 
-/* Leaflet container should sit beneath dialogs */
-.leaflet-container {
+/* MapLibre: sit beneath dialogs, use the app font, and give controls larger touch targets. */
+.maplibregl-map {
   font-family: var(--font-sans);
   z-index: 0;
+}
+.maplibregl-map .maplibregl-ctrl-group button {
+  width: 36px;
+  height: 36px;
+}
+@media (pointer: coarse) {
+  .maplibregl-map .maplibregl-ctrl-group button {
+    width: 44px;
+    height: 44px;
+  }
+}
+.tw-marker:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
 }

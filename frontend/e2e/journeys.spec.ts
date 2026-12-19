@@ -157,6 +157,71 @@ test.describe.serial("TripWise core journeys", () => {
     expect(aiCalls).toBe(0);
   });
 
+  test("10c. map: drop a pin, confirm it, add it to a day and see it numbered", async () => {
+    const outbound: string[] = [];
+    a.on("request", (r) => {
+      if (/geoapify\.com/.test(r.url())) outbound.push(r.url());
+    });
+    await a.goto(`/trips/${tripId}/map`);
+    const map = a.getByTestId("trip-map");
+    await expect(map.locator("canvas")).toBeVisible();
+    // Without a server key, search is honestly off and manual pinning still works.
+    await expect(a.getByText("Place search and routes are off")).toBeVisible();
+    await expect(a.getByLabel("Search for a place")).toBeDisabled();
+    // Zoom and pan respond.
+    await a.getByRole("button", { name: "Zoom in" }).click();
+    const box = (await map.boundingBox())!;
+    await a.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await a.mouse.down();
+    await a.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2 + 40, { steps: 5 });
+    await a.mouse.up();
+
+    await a.getByRole("button", { name: "Drop a pin" }).click();
+    await map.click({ position: { x: box.width / 2, y: box.height / 2 } });
+    const confirm = a.getByTestId("confirm-place");
+    await expect(confirm.getByText("Is this the right place?")).toBeVisible();
+    await confirm.getByLabel("Name").fill("N Seoul Tower");
+    await confirm.getByLabel("Add to itinerary").selectOption({ index: 1 });
+    await confirm.getByRole("button", { name: "Save and add to day" }).click();
+
+    const details = a.getByTestId("place-details");
+    await expect(details.getByRole("heading", { name: "N Seoul Tower" })).toBeVisible();
+    await expect(details.getByText("Pinned on the map")).toBeVisible();
+    await expect(details.getByText("Day 1", { exact: true })).toBeVisible();
+
+    // The day view numbers stops in itinerary order (two earlier stops have no location).
+    await a.getByRole("tab", { name: "Day 1" }).click();
+    await expect(a.getByRole("button", { name: /Stop 3: N Seoul Tower/ })).toBeVisible();
+    await expect(a.getByText(/no location/i).first()).toBeVisible();
+
+    // Category filter hides and shows markers.
+    await a.getByRole("tab", { name: "All places" }).click();
+    await expect(a.getByRole("button", { name: "N Seoul Tower", exact: true })).toBeVisible();
+    await a.getByRole("button", { name: /^Sights/ }).click();
+    await expect(a.getByRole("button", { name: "N Seoul Tower", exact: true })).toBeHidden();
+    await a.getByRole("button", { name: /^Sights/ }).click();
+
+    // The itinerary shares the same data.
+    await a.goto(`/trips/${tripId}/itinerary`);
+    await expect(a.getByText("N Seoul Tower").first()).toBeVisible();
+    expect(outbound).toEqual([]);
+  });
+
+  test("10d. map on a phone: list view and large controls", async () => {
+    const phone = await ctxA.newPage();
+    await phone.setViewportSize({ width: 390, height: 844 });
+    await phone.goto(`/trips/${tripId}/map`);
+    await expect(phone.getByTestId("trip-map").locator("canvas")).toBeVisible();
+    const zoom = await phone.getByRole("button", { name: "Zoom in" }).boundingBox();
+    expect(zoom!.width).toBeGreaterThanOrEqual(36);
+    await phone.getByRole("radio", { name: "List" }).click();
+    await expect(phone.getByTestId("trip-map")).toBeHidden();
+    await phone.getByRole("button", { name: /N Seoul Tower/ }).click();
+    await expect(phone.getByTestId("trip-map")).toBeVisible();
+    await expect(phone.getByTestId("place-details").getByRole("heading", { name: "N Seoul Tower" })).toBeVisible();
+    await phone.close();
+  });
+
   test("11. save a restaurant", async () => {
     await a.goto(`/trips/${tripId}/food`);
     await a.getByRole("button", { name: "Save a place" }).first().click();
