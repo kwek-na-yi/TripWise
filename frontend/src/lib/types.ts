@@ -230,6 +230,26 @@ export interface SavedLocation extends Omit<LocationRef, "category"> {
   updated_at: string;
 }
 
+/** A place on the group's Discovery Board. */
+export interface BoardPlace extends SavedLocation {
+  keen: UserSummary[];
+  keen_count: number;
+  i_am_keen: boolean;
+  comment_count: number;
+}
+
+export interface Board {
+  places: BoardPlace[];
+  members: number;
+}
+
+export interface PlaceComment {
+  id: number;
+  author: UserSummary | null;
+  body: string;
+  created_at: string;
+}
+
 export interface SpendingGoal {
   id: number;
   category: ExpenseCategory | "";

@@ -23,6 +23,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
+import { KIND_FOR } from "@/components/map/place-meta";
 import { CATEGORY_GROUP, MARKER_GROUPS, PLACE_META, type MapPoint, type MapRoute, type MarkerGroup } from "@/components/map/trip-map";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, PageHeader } from "@/components/ui/card";
@@ -31,18 +32,17 @@ import { ConfirmDialog, Modal } from "@/components/ui/dialog";
 import { ErrorState, LoadingState, Notice, Skeleton } from "@/components/ui/feedback";
 import { Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, duplicateOf } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDate, minutesToLabel } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
-import type { DayRoute, Itinerary, ItineraryDay, LocationCategory, MapStatus, PlaceSearchResult, SavedLocation, StopKind } from "@/lib/types";
+import type { DayRoute, Itinerary, ItineraryDay, LocationCategory, MapStatus, PlaceSearchResult, SavedLocation } from "@/lib/types";
 
 const TripMap = dynamic(() => import("@/components/map/trip-map").then((m) => m.TripMap), { ssr: false, loading: () => <Skeleton className="h-full w-full rounded-none" /> });
 
 const CATS = Object.keys(PLACE_META) as LocationCategory[];
 const GROUPS = Object.keys(MARKER_GROUPS) as MarkerGroup[];
-const KIND_FOR: Partial<Record<LocationCategory, StopKind>> = { RESTAURANT: "MEAL", CAFE: "MEAL", NIGHT_MARKET: "MEAL", ACCOMMODATION: "STAY", TRANSPORT: "TRANSPORT" };
 
 const SOURCE_LABEL: Record<SavedLocation["coordinate_source"], string> = {
   SEARCH: "Location from place search",
@@ -323,17 +323,22 @@ function MapView() {
     setSaving(true);
     try {
       const fromSearch = draft.source === "SEARCH" && !draft.moved;
-      const loc = await api<SavedLocation>(`/trips/${trip.id}/locations`, {
-        body: {
-          name: draft.name.trim(),
-          address: draft.address,
-          category: draft.category,
-          latitude: draft.lat.toFixed(6),
-          longitude: draft.lng.toFixed(6),
-          coordinate_source: fromSearch ? "SEARCH" : "PIN",
-          external_place_id: fromSearch ? draft.externalId : "",
+      const body = {
+        name: draft.name.trim(),
+        address: draft.address,
+        category: draft.category,
+        latitude: draft.lat.toFixed(6),
+        longitude: draft.lng.toFixed(6),
+        coordinate_source: fromSearch ? "SEARCH" : "PIN",
+        external_place_id: fromSearch ? draft.externalId : "",
           approximate: fromSearch && !!draft.approximateNote,
-        },
+      };
+      // A place the group already saved is reused rather than duplicated.
+      const loc = await api<SavedLocation>(`/trips/${trip.id}/locations`, { body }).catch(async (err) => {
+        const existing = duplicateOf(err);
+        if (!existing) throw err;
+        toast(`Using “${existing.name}”, which is already saved`);
+        return api<SavedLocation>(`/trips/${trip.id}/locations/${existing.id}`);
       });
       if (draft.stopId) {
         await api(`/trips/${trip.id}/itinerary/stops/${draft.stopId}`, { method: "PATCH", body: { location: loc.id } });

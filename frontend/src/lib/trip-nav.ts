@@ -23,7 +23,7 @@ export interface TripSection {
 export const TRIP_SECTIONS: TripSection[] = [
   { key: "overview", label: "Overview", icon: LayoutDashboard, seg: "" },
   { key: "itinerary", label: "Itinerary", icon: CalendarRange, seg: "itinerary", subs: [{ seg: "itinerary", label: "Day plans" }, { seg: "map", label: "Map" }] },
-  { key: "discover", label: "Discover", icon: Compass, seg: "discover", subs: [{ seg: "discover", label: "Ideas" }, { seg: "food", label: "Food" }] },
+  { key: "discover", label: "Discover", icon: Compass, seg: "board", subs: [{ seg: "board", label: "Group board" }, { seg: "discover", label: "Ideas" }, { seg: "food", label: "Food" }] },
   {
     key: "expenses",
     label: "Expenses",
