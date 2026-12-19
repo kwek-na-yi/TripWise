@@ -422,6 +422,12 @@ export interface ItineraryStop {
   kind: StopKind;
   location: LocationRef | null;
   start_time: string | null;
+  starts_next_day: boolean;
+  /** Local date-times at the destination; the end may be on a later date. */
+  starts_at: string | null;
+  ends_at: string | null;
+  end_time: string | null;
+  ends_on_later_day: boolean;
   duration_minutes: number;
   travel_minutes: number | null;
   travel_mode: string;

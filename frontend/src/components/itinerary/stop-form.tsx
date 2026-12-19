@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
 import { Checkbox, Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
 import { api, ApiError } from "@/lib/api";
-import { formatDate } from "@/lib/format";
+import { formatDate, minutesToLabel } from "@/lib/format";
+import { durationBetween, endOf, formatTime12 } from "@/lib/time-input";
+import { DurationField, TimeField } from "@/components/ui/time-input";
 import type { ItineraryDay, ItineraryStop, SavedLocation, StopKind } from "@/lib/types";
 
 export const STOP_KINDS: { value: StopKind; label: string }[] = [
@@ -16,7 +18,14 @@ export const STOP_KINDS: { value: StopKind; label: string }[] = [
   { value: "STAY", label: "Check-in / stay" },
 ];
 
-const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240, 360];
+function addDays(iso: string, n: number) {
+  const d = new Date(`${iso}T00:00:00`);
+  d.setDate(d.getDate() + n);
+  return d;
+}
+
+const shortDate = (d: Date) =>
+  formatDate(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, { weekday: "short", day: "numeric", month: "short" });
 
 export function StopFormModal({
   tripId,
@@ -46,7 +55,8 @@ export function StopFormModal({
     kind: stop?.kind ?? (pre && ["RESTAURANT", "CAFE", "NIGHT_MARKET"].includes(pre.category) ? "MEAL" : "ACTIVITY") as StopKind,
     location: stop?.location ? String(stop.location.id) : pre ? String(pre.id) : "",
     start_time: stop?.start_time?.slice(0, 5) ?? pre?.preferred_visit_time?.slice(0, 5) ?? "",
-    duration_minutes: String(stop?.duration_minutes ?? pre?.estimated_duration_minutes ?? 60),
+    starts_next_day: stop?.starts_next_day ?? false,
+    duration_minutes: (stop?.duration_minutes ?? pre?.estimated_duration_minutes ?? 60) as number | null,
     travel_minutes: stop?.travel_minutes == null ? "" : String(stop.travel_minutes),
     travel_mode: stop?.travel_mode ?? "",
     notes: stop?.notes ?? "",
@@ -56,6 +66,8 @@ export function StopFormModal({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [startOk, setStartOk] = useState(true);
+  const dayDate = days.find((d) => String(d.id) === form.day)?.date;
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   function pickLocation(id: string) {
@@ -64,7 +76,7 @@ export function StopFormModal({
       ...f,
       location: id,
       title: f.title || loc?.name || "",
-      duration_minutes: !stop && loc?.estimated_duration_minutes ? String(loc.estimated_duration_minutes) : f.duration_minutes,
+      duration_minutes: !stop && loc?.estimated_duration_minutes ? loc.estimated_duration_minutes : f.duration_minutes,
       start_time: !f.start_time && loc?.preferred_visit_time ? loc.preferred_visit_time.slice(0, 5) : f.start_time,
       kind: loc && ["RESTAURANT", "CAFE", "NIGHT_MARKET"].includes(loc.category) ? "MEAL" : f.kind,
     }));
@@ -74,8 +86,9 @@ export function StopFormModal({
     e.preventDefault();
     const errs: Record<string, string> = {};
     if (!form.title.trim() && !form.location) errs.title = "Give the stop a name or choose a saved place.";
-    const dur = Number(form.duration_minutes);
-    if (!(dur >= 5 && dur <= 1440)) errs.duration_minutes = "Between 5 minutes and 24 hours.";
+    const dur = form.duration_minutes ?? 0;
+    if (!(dur >= 5 && dur <= 1440)) errs.duration_minutes = "Between 5 minutes and 24 hours, e.g. 1h 30m.";
+    if (!startOk) errs.start_time = "Type a time like 7pm or 19:30, or leave it empty.";
     if (form.travel_minutes && !(Number(form.travel_minutes) >= 0 && Number(form.travel_minutes) <= 1440)) errs.travel_minutes = "Between 0 and 1440 minutes.";
     setErrors(errs);
     if (Object.keys(errs).length) return;
@@ -87,6 +100,7 @@ export function StopFormModal({
       kind: form.kind,
       location: form.location ? Number(form.location) : null,
       start_time: form.start_time || null,
+      starts_next_day: !!form.start_time && form.starts_next_day,
       duration_minutes: dur,
       travel_minutes: form.travel_minutes === "" ? null : Number(form.travel_minutes),
       travel_mode: form.travel_mode.trim(),
@@ -159,19 +173,58 @@ export function StopFormModal({
             ))}
           </Select>
         </Field>
-        <Field label="Start time" htmlFor="stop-start" error={errors.start_time} hint="Leave empty to schedule later">
-          <Input id="stop-start" type="time" value={form.start_time} onChange={(e) => set("start_time", e.target.value)} />
+        <Field label="Starts" htmlFor="stop-start" error={errors.start_time} hint={errors.start_time ? undefined : "Type it, e.g. 7pm. Leave empty to schedule later."}>
+          <TimeField
+            id="stop-start"
+            value={form.start_time}
+            onChange={(v, ok) => {
+              setStartOk(ok);
+              setForm((f) => ({ ...f, start_time: v, starts_next_day: v && Number(v.slice(0, 2)) < 6 ? f.starts_next_day : false }));
+            }}
+          />
         </Field>
-        <Field label="Duration" htmlFor="stop-dur" error={errors.duration_minutes}>
-          <Select id="stop-dur" value={DURATIONS.includes(Number(form.duration_minutes)) ? form.duration_minutes : "custom"} onChange={(e) => e.target.value !== "custom" && set("duration_minutes", e.target.value)}>
-            {DURATIONS.map((d) => (
-              <option key={d} value={d}>
-                {d < 60 ? `${d} min` : `${d / 60} h`}
-              </option>
-            ))}
-            {!DURATIONS.includes(Number(form.duration_minutes)) && <option value="custom">{form.duration_minutes} min</option>}
-          </Select>
+        <Field label="Ends" htmlFor="stop-end" optional hint={form.start_time ? "An earlier time means the next day." : "Set a start time first."}>
+          <TimeField
+            key={form.start_time ? "on" : "off"}
+            id="stop-end"
+            placeholder={form.start_time ? "e.g. 2am" : "—"}
+            value={form.start_time && form.duration_minutes ? endOf(form.start_time, form.duration_minutes).time : ""}
+            onChange={(v, ok) => {
+              if (ok && v && form.start_time) set("duration_minutes", durationBetween(form.start_time, v));
+            }}
+          />
         </Field>
+        {form.start_time && Number(form.start_time.slice(0, 2)) < 6 && dayDate && (
+          <Checkbox
+            className="sm:col-span-2"
+            label={`Starts after midnight, on ${shortDate(addDays(dayDate, 1))}, as part of this day's night`}
+            checked={form.starts_next_day}
+            onChange={(e) => set("starts_next_day", e.target.checked)}
+          />
+        )}
+        <Field label="How long" htmlFor="stop-dur" error={errors.duration_minutes} className="sm:col-span-2">
+          <DurationField id="stop-dur" value={form.duration_minutes ?? 0} onChange={(m) => set("duration_minutes", m)} invalid={!!errors.duration_minutes} />
+        </Field>
+        {form.start_time && startOk && form.duration_minutes && dayDate && (
+          <p className="-mt-1 rounded-lg bg-navy-50 px-3 py-2 text-[13px] text-navy-900 sm:col-span-2" data-testid="stop-when">
+            {(() => {
+              const startDay = addDays(dayDate, form.starts_next_day ? 1 : 0);
+              const end = endOf(form.start_time, form.duration_minutes);
+              const endDay = addDays(dayDate, (form.starts_next_day ? 1 : 0) + end.dayOffset);
+              const sameDay = startDay.toDateString() === endDay.toDateString();
+              return (
+                <>
+                  <span className="font-semibold">
+                    {shortDate(startDay)}, {formatTime12(form.start_time)} → {sameDay ? "" : `${shortDate(endDay)}, `}
+                    {formatTime12(end.time)}
+                  </span>{" "}
+                  · {minutesToLabel(form.duration_minutes)}
+                  {!sameDay && <span className="ml-1 font-semibold text-navy-700">(overnight)</span>}
+                </>
+              );
+            })()}
+          </p>
+        )}
         <Field label="Travel time from previous stop (min)" htmlFor="stop-travel" error={errors.travel_minutes} hint="Only what you know; we never guess travel times.">
           <Input id="stop-travel" inputMode="numeric" value={form.travel_minutes} onChange={(e) => set("travel_minutes", e.target.value.replace(/\D/g, ""))} placeholder="Unknown" />
         </Field>
