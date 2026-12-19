@@ -1,10 +1,13 @@
 from rest_framework import viewsets
+from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework.exceptions import PermissionDenied
 
 from apps.core import audit
 from apps.core.permissions import TripScopedMixin
 
 from .models import SavedLocation
+from .providers import get_places_provider
 from .serializers import SavedLocationSerializer
 
 
@@ -40,3 +43,16 @@ class SavedLocationViewSet(TripScopedMixin, viewsets.ModelViewSet):
         self._check_owner(instance)
         audit.record(self.request.user, "location.deleted", trip=self.trip, summary=f"removed the place {instance.name}")
         instance.delete()
+
+
+class PlaceSearchView(APIView):
+    """Search an external places provider, if one is configured."""
+
+    def get(self, request):
+        provider = get_places_provider()
+        query = (request.query_params.get("q") or "").strip()
+        if not provider.enabled:
+            return Response({"enabled": False, "provider": provider.name, "results": [], "message": "No places provider is configured. Add places and coordinates manually."})
+        if len(query) < 2:
+            return Response({"enabled": True, "provider": provider.name, "results": []})
+        return Response({"enabled": True, "provider": provider.name, "results": [r.as_dict() for r in provider.search(query)]})

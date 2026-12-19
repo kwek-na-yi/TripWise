@@ -204,7 +204,8 @@ export interface ParsedExpense {
   parser: string;
 }
 
-export interface SavedLocation extends LocationRef {
+export interface SavedLocation extends Omit<LocationRef, "category"> {
+  category: LocationCategory;
   category_label: string;
   description: string;
   notes: string;
@@ -215,6 +216,7 @@ export interface SavedLocation extends LocationRef {
   visited: boolean;
   added_by: UserSummary | null;
   is_restaurant: boolean;
+  restaurant_id: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -482,3 +484,5 @@ export interface Restaurant {
   created_at: string;
   updated_at: string;
 }
+
+export type LocationCategory = "ATTRACTION" | "RESTAURANT" | "CAFE" | "NIGHT_MARKET" | "SHOPPING" | "ENTERTAINMENT" | "ACCOMMODATION" | "TRANSPORT" | "OTHER";

@@ -205,6 +205,7 @@ FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:3000").rstrip("/
 GOOGLE_OAUTH_CLIENT_ID = os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "")
 EXCHANGE_RATE_PROVIDER = os.environ.get("EXCHANGE_RATE_PROVIDER", "sample")
 AI_PROVIDER = os.environ.get("AI_PROVIDER", "none")
+PLACES_PROVIDER = os.environ.get("PLACES_PROVIDER", "none")
 
 # --- Security hardening for non-debug deployments -------------------------------------
 if not DEBUG:
