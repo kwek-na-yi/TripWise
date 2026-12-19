@@ -125,3 +125,104 @@ export interface ActivityEntry {
   actor: UserSummary | null;
   created_at: string;
 }
+
+export type ExpenseStatus = "PLANNED" | "PENDING" | "PAID";
+export type EffectiveStatus = ExpenseStatus | "OVERDUE";
+export type SplitMethod = "EQUAL" | "FIXED" | "PERCENTAGE";
+export type ExpenseCategory = "ACCOMMODATION" | "FOOD" | "TRANSPORT" | "SHOPPING" | "ATTRACTIONS" | "ENTERTAINMENT" | "FLIGHTS" | "TICKETS" | "OTHER";
+export type PaymentMethod = "" | "CASH" | "CARD" | "BANK_TRANSFER" | "E_WALLET" | "OTHER";
+
+export interface LocationRef {
+  id: number;
+  name: string;
+  address: string;
+  latitude: string | null;
+  longitude: string | null;
+  category: string;
+}
+
+export interface ExpenseSplit {
+  user: UserSummary;
+  share_amount: Money;
+  base_share_amount: Money;
+  percentage: string | null;
+}
+
+export interface VendorPayment {
+  id: number;
+  paid_by: UserSummary;
+  amount: Money;
+  currency: string;
+  method: PaymentMethod;
+  paid_at: string;
+  reversed: boolean;
+}
+
+export interface Expense {
+  id: number;
+  description: string;
+  category: ExpenseCategory;
+  category_label: string;
+  status: ExpenseStatus;
+  effective_status: EffectiveStatus;
+  amount: Money;
+  currency: string;
+  exchange_rate: string;
+  rate_source: string;
+  base_amount: Money;
+  expense_date: string;
+  payment_deadline: string | null;
+  payment_method: PaymentMethod;
+  booking_url: string;
+  booking_reference: string;
+  payer: UserSummary | null;
+  split_method: SplitMethod;
+  splits: ExpenseSplit[];
+  location: LocationRef | null;
+  notes: string;
+  paid_at: string | null;
+  has_receipt: boolean;
+  receipt_name: string | null;
+  can_edit: boolean;
+  vendor_payments: VendorPayment[];
+  created_by: UserSummary | null;
+  modified_by: UserSummary | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ParsedExpense {
+  description: string;
+  amount: string | null;
+  currency: string;
+  category: ExpenseCategory;
+  payer: number | null;
+  participants: number[];
+  split_method: SplitMethod;
+  expense_date: string;
+  notes: string[];
+  parser: string;
+}
+
+export interface SavedLocation extends LocationRef {
+  category_label: string;
+  description: string;
+  notes: string;
+  estimated_duration_minutes: number | null;
+  preferred_visit_time: string | null;
+  external_place_id: string;
+  data_source: "USER" | "EXTERNAL";
+  visited: boolean;
+  added_by: UserSummary | null;
+  is_restaurant: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SpendingGoal {
+  id: number;
+  category: ExpenseCategory | "";
+  category_label: string;
+  amount: Money;
+  created_at: string;
+}
