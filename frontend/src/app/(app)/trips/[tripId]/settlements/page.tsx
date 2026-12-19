@@ -239,10 +239,10 @@ export default function SettlementsPage() {
       ) : (
         <div className="flex flex-col gap-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="You owe" value=<Money amount={b.me.owe} currency={cur} /> tone={toNumber(b.me.owe) > 0 ? "negative" : "default"} hint="Still to pay back" />
-            <Stat label="You're owed" value=<Money amount={b.me.owed} currency={cur} /> tone={toNumber(b.me.owed) > 0 ? "positive" : "default"} hint="Others still to pay you" />
-            <Stat label="Group outstanding" value=<Money amount={b.totals.outstanding} currency={cur} /> hint="Across all members" />
-            <Stat label="Awaiting confirmation" value=<Money amount={b.totals.awaiting} currency={cur} /> hint={`${b.me.to_confirm} need your confirmation`} />
+            <Stat label="You owe" value={<Money amount={b.me.owe} currency={cur} />} tone={toNumber(b.me.owe) > 0 ? "negative" : "default"} hint="Still to pay back" />
+            <Stat label="You're owed" value={<Money amount={b.me.owed} currency={cur} />} tone={toNumber(b.me.owed) > 0 ? "positive" : "default"} hint="Others still to pay you" />
+            <Stat label="Group outstanding" value={<Money amount={b.totals.outstanding} currency={cur} />} hint="Across all members" />
+            <Stat label="Awaiting confirmation" value={<Money amount={b.totals.awaiting} currency={cur} />} hint={`${b.me.to_confirm} need your confirmation`} />
           </div>
 
           {toConfirm.length > 0 && (

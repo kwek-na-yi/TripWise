@@ -48,7 +48,7 @@ export function TripCard({ trip, finance }: { trip: Trip; finance?: TripFinance 
   const budget = toNumber(trip.budget);
   const actual = toNumber(finance?.actual);
   return (
-    <Link href={`/trips/${trip.id}`} className="group block overflow-hidden rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-pop)] animate-fade-up">
+    <article className="group relative overflow-hidden rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:border-navy-200 hover:shadow-[var(--shadow-raised)] animate-fade-up">
       <div className="relative h-32 overflow-hidden">
         <TripCover trip={trip} className="transition duration-500 group-hover:scale-105" />
         <div className="absolute left-3 top-3">
@@ -58,7 +58,12 @@ export function TripCard({ trip, finance }: { trip: Trip; finance?: TripFinance 
         </div>
       </div>
       <div className="p-5">
-        <h3 className="truncate font-display text-xl font-semibold text-navy-900">{trip.name}</h3>
+        <h3 className="truncate text-[17px] font-semibold text-navy-900">
+          {/* Stretched link: the whole card opens the trip; amounts remain separately focusable. */}
+          <Link href={`/trips/${trip.id}`} className="outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-navy-400">
+            {trip.name}
+          </Link>
+        </h3>
         <div className="mt-1.5 flex flex-col gap-1 text-sm text-muted">
           <span className="flex items-center gap-1.5 truncate">
             <MapPin className="h-3.5 w-3.5 shrink-0" /> {trip.destination}
@@ -72,7 +77,7 @@ export function TripCard({ trip, finance }: { trip: Trip; finance?: TripFinance 
           <span className="text-xs text-muted">{trip.members.length} {trip.members.length === 1 ? "member" : "members"}</span>
         </div>
         {finance && (
-          <div className="mt-4 border-t border-line pt-4">
+          <div className="relative z-10 mt-4 border-t border-line pt-4">
             <div className="flex items-baseline justify-between text-sm">
               <span className="text-muted">Spent</span>
               <span className="font-semibold tabular text-navy-900">
@@ -88,6 +93,6 @@ export function TripCard({ trip, finance }: { trip: Trip; finance?: TripFinance 
           </div>
         )}
       </div>
-    </Link>
+    </article>
   );
 }

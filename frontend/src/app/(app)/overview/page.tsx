@@ -142,9 +142,9 @@ export default function OverviewPage() {
           {o.next_trip && <NextTripHero row={o.next_trip} />}
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="You owe" value=<Money amount={o.personal.owe} currency={o.personal.currency} /> tone={toNumber(o.personal.owe) > 0 ? "negative" : "default"} hint="Across all trips" />
-            <Stat label="You're owed" value=<Money amount={o.personal.owed} currency={o.personal.currency} /> tone={toNumber(o.personal.owed) > 0 ? "positive" : "default"} hint="Across all trips" />
-            <Stat label="Your total share" value=<Money amount={o.personal.total_share} currency={o.personal.currency} /> hint="What you've consumed on paid expenses" />
+            <Stat label="You owe" value={<Money amount={o.personal.owe} currency={o.personal.currency} />} tone={toNumber(o.personal.owe) > 0 ? "negative" : "default"} hint="Across all trips" />
+            <Stat label="You're owed" value={<Money amount={o.personal.owed} currency={o.personal.currency} />} tone={toNumber(o.personal.owed) > 0 ? "positive" : "default"} hint="Across all trips" />
+            <Stat label="Your total share" value={<Money amount={o.personal.total_share} currency={o.personal.currency} />} hint="What you've consumed on paid expenses" />
             <Stat label="Trips" value={o.counts.total} hint={`${o.counts.ongoing} ongoing · ${o.counts.upcoming} upcoming · ${o.counts.completed} completed`} />
           </div>
           <p className="-mt-3 text-xs text-muted">
@@ -183,20 +183,20 @@ export default function OverviewPage() {
                   ) : (
                     <ul className="divide-y divide-line">
                       {o.deadlines.map((d) => (
-                        <li key={d.id}>
-                          <Link href={`/trips/${d.trip.id}/expenses/transactions?expense=${d.id}`} className="flex items-center justify-between gap-3 py-2.5 text-sm hover:text-navy-700">
+                        <li key={d.id} className="relative flex items-center justify-between gap-3 py-2.5 text-sm">
                             <span className="min-w-0">
-                              <span className="block truncate font-medium">{d.description}</span>
+                              <Link href={`/trips/${d.trip.id}/expenses/transactions?expense=${d.id}`} className="block truncate font-medium hover:text-navy-700 outline-none after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-navy-400">
+                                {d.description}
+                              </Link>
                               <span className="text-xs text-muted">
                                 {d.trip.name} · {formatDate(d.payment_deadline)}
                               </span>
                             </span>
-                            <span className="flex shrink-0 flex-col items-end">
+                            <span className="relative z-10 flex shrink-0 flex-col items-end">
                               <span className="font-semibold tabular"><Money amount={d.amount} currency={d.currency} /></span>
                               <Badge tone={d.overdue ? "danger" : d.days_left <= 3 ? "warning" : "neutral"}>{d.overdue ? "Overdue" : d.days_left === 0 ? "Due today" : `${d.days_left}d left`}</Badge>
                             </span>
-                          </Link>
-                        </li>
+                          </li>
                       ))}
                     </ul>
                   )}

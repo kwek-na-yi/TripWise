@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { CalendarClock, HandCoins, Plus, Receipt, Wallet } from "lucide-react";
+import { Plus, Receipt } from "lucide-react";
 import { CategorySplitBar, SpendComparisonChart } from "@/components/charts";
 import { ExpenseFormModal } from "@/components/expenses/expense-form";
 import { ExpenseTabs } from "@/components/expenses/expense-tabs";
-import { BudgetMeter, HealthBadge, HealthFlags } from "@/components/finance";
+import { BudgetMeter, FinanceStrip, HealthBadge, HealthFlags } from "@/components/finance";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
-import { Avatar, Badge, Stat } from "@/components/ui/data";
+import { Avatar, Badge } from "@/components/ui/data";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { useToast } from "@/components/ui/toast";
 import { CATEGORY_MAP, STATUS_META } from "@/lib/expenses";
@@ -17,7 +17,7 @@ import { formatDate, toNumber } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
 import type { Expense, TripAnalytics } from "@/lib/types";
-import { Money } from "@/components/money";
+import { Money, expenseRate } from "@/components/money";
 
 export default function ExpenseOverviewPage() {
   const { trip } = useTrip();
@@ -47,25 +47,34 @@ export default function ExpenseOverviewPage() {
       />
       <ExpenseTabs tripId={trip.id} />
       {analytics.loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="h-28" />
-          ))}
+        <div className="flex flex-col gap-6" aria-busy="true">
+          <Skeleton className="h-24 rounded-[var(--radius-card)]" />
+          <div className="grid gap-6 lg:grid-cols-[1.45fr_1fr]">
+            <Skeleton className="h-96 rounded-[var(--radius-card)]" />
+            <Skeleton className="h-96 rounded-[var(--radius-card)]" />
+          </div>
         </div>
       ) : analytics.error || !a ? (
         <ErrorState message={analytics.error?.message} onRetry={analytics.reload} />
       ) : (
         <div className="flex flex-col gap-6">
-          <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+          <FinanceStrip a={a} />
+          <div className="grid gap-6 lg:grid-cols-[1.45fr_1fr]">
             <Card>
-              <CardHeader title="Budget" action={<HealthBadge health={a.health} />} />
-              <CardBody className="flex flex-col gap-6">
-                <BudgetMeter a={a} />
+              <CardHeader title="Actual vs expected vs forecast" subtitle={`In ${cur}, the trip's base currency`} action={<HealthBadge health={a.health} />} />
+              <CardBody className="flex flex-col gap-5">
+                <SpendComparisonChart actual={a.actual} expected={a.expected} forecast={a.forecast} budget={a.budget} currency={cur} />
                 <div className="border-t border-line pt-4">
-                  <div className="mb-2 text-sm font-semibold text-navy-900">Planned vs expected vs forecast</div>
-                  <SpendComparisonChart actual={a.actual} expected={a.expected} forecast={a.forecast} budget={a.budget} currency={cur} />
-                  <p className="mt-2 text-xs text-muted">{a.forecast_method}</p>
+                  <BudgetMeter a={a} />
                 </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-navy-50 px-3.5 py-2.5 text-[13px]">
+                  <span className="text-slate-600">Daily allowance for the group</span>
+                  <span className="font-semibold text-navy-900">
+                    {a.recommended_daily_allowance != null ? <Money amount={a.recommended_daily_allowance} currency={cur} /> : "Needs a budget"}
+                    {a.recommended_daily_allowance != null && toNumber(a.recommended_daily_allowance) === 0 && <span className="ml-1.5 font-normal text-warning">budget fully committed</span>}
+                  </span>
+                </div>
+                <p className="text-xs text-muted">{a.forecast_method}</p>
               </CardBody>
             </Card>
             <div className="flex flex-col gap-6">
@@ -76,37 +85,27 @@ export default function ExpenseOverviewPage() {
                 </CardBody>
               </Card>
               <Card>
-                <CardHeader title="Your position" subtitle={`In ${cur}, the trip's base currency`} />
-                <CardBody className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <div className="text-muted">Your share so far</div>
-                    <div className="text-lg font-semibold tabular text-navy-900"><Money amount={a.me.personal_share} currency={cur} /></div>
-                  </div>
-                  <div>
-                    <div className="text-muted">Your upcoming share</div>
-                    <div className="text-lg font-semibold tabular text-navy-900"><Money amount={a.me.upcoming_share} currency={cur} /></div>
-                  </div>
-                  <div>
-                    <div className="text-muted">You owe</div>
-                    <div className={toNumber(a.me.owe) > 0 ? "text-lg font-semibold tabular text-danger" : "text-lg font-semibold tabular text-navy-900"}><Money amount={a.me.owe} currency={cur} /></div>
-                  </div>
-                  <div>
-                    <div className="text-muted">You&apos;re owed</div>
-                    <div className={toNumber(a.me.owed) > 0 ? "text-lg font-semibold tabular text-success" : "text-lg font-semibold tabular text-navy-900"}><Money amount={a.me.owed} currency={cur} /></div>
-                  </div>
-                  <Link href={`/trips/${trip.id}/settlements`} className="col-span-2 text-sm font-medium text-navy-700 hover:underline">
+                <CardHeader title="Your position" subtitle="Your own share of the trip" />
+                <CardBody className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                  {[
+                    { label: "Your share so far", value: a.me.personal_share, cls: "text-navy-900" },
+                    { label: "Your upcoming share", value: a.me.upcoming_share, cls: "text-navy-900" },
+                    { label: "You owe", value: a.me.owe, cls: toNumber(a.me.owe) > 0 ? "text-danger" : "text-navy-900" },
+                    { label: "You're owed", value: a.me.owed, cls: toNumber(a.me.owed) > 0 ? "text-success" : "text-navy-900" },
+                  ].map((r) => (
+                    <div key={r.label}>
+                      <div className="text-[13px] text-muted">{r.label}</div>
+                      <div className={`text-lg font-semibold tabular ${r.cls}`}>
+                        <Money amount={r.value} currency={cur} />
+                      </div>
+                    </div>
+                  ))}
+                  <Link href={`/trips/${trip.id}/settlements`} className="col-span-2 mt-1 text-[13px] font-semibold text-navy-700 hover:underline">
                     Go to settlements →
                   </Link>
                 </CardBody>
               </Card>
             </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Actual spent" value=<Money amount={a.actual} currency={cur} /> hint="Paid to vendors" icon={<Wallet className="h-4 w-4" />} />
-            <Stat label="Pending vendor payments" value=<Money amount={a.pending} currency={cur} /> hint={`${a.pending_count} confirmed, not yet paid${a.overdue_count ? ` · ${a.overdue_count} overdue` : ""}`} tone={a.overdue_count ? "warning" : "default"} icon={<CalendarClock className="h-4 w-4" />} />
-            <Stat label="Outstanding reimbursements" value=<Money amount={a.outstanding_reimbursements} currency={cur} /> hint="Owed between members, not spending" icon={<HandCoins className="h-4 w-4" />} />
-            <Stat label="Daily allowance" value={a.recommended_daily_allowance != null ? <Money amount={a.recommended_daily_allowance} currency={cur} /> : "—"} hint={a.recommended_daily_allowance == null ? "Needs a budget" : toNumber(a.recommended_daily_allowance) === 0 ? "Expected spending already uses the whole budget" : "For the group, after everything expected"} />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
@@ -143,17 +142,17 @@ export default function ExpenseOverviewPage() {
                   ) : (
                     <ul className="divide-y divide-line">
                       {deadlines.map((e) => (
-                        <li key={e.id}>
-                          <Link href={`/trips/${trip.id}/expenses/transactions?expense=${e.id}`} className="flex items-center justify-between gap-3 py-2.5 text-sm hover:text-navy-700">
+                        <li key={e.id} className="relative flex items-center justify-between gap-3 py-2.5 text-sm">
                             <span className="min-w-0">
-                              <span className="block truncate font-medium">{e.description}</span>
+                              <Link href={`/trips/${trip.id}/expenses/transactions?expense=${e.id}`} className="block truncate font-medium hover:text-navy-700 outline-none after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-navy-400">
+                                {e.description}
+                              </Link>
                               <span className="text-xs text-muted">Due {formatDate(e.payment_deadline)}</span>
                             </span>
-                            <span className="flex items-center gap-2">
+                            <span className="relative z-10 flex shrink-0 items-center gap-2">
                               <span className="font-semibold tabular"><Money amount={e.base_amount} currency={cur} /></span>
                               <Badge tone={STATUS_META[e.effective_status].tone}>{STATUS_META[e.effective_status].label}</Badge>
                             </span>
-                          </Link>
                         </li>
                       ))}
                     </ul>
@@ -175,20 +174,22 @@ export default function ExpenseOverviewPage() {
                         const meta = CATEGORY_MAP[e.category];
                         const Icon = meta.icon;
                         return (
-                          <li key={e.id}>
-                            <Link href={`/trips/${trip.id}/expenses/transactions?expense=${e.id}`} className="flex items-center gap-3 py-2.5 text-sm hover:text-navy-700">
+                          <li key={e.id} className="relative flex items-center gap-3 py-2.5 text-sm">
                               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg" style={{ background: `${meta.color}1f`, color: meta.color }}>
                                 <Icon className="h-4 w-4" />
                               </span>
                               <span className="min-w-0 flex-1">
-                                <span className="block truncate font-medium">{e.description}</span>
+                                <Link href={`/trips/${trip.id}/expenses/transactions?expense=${e.id}`} className="block truncate font-medium hover:text-navy-700 outline-none after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-navy-400">
+                                  {e.description}
+                                </Link>
                                 <span className="text-xs text-muted">
                                   {formatDate(e.expense_date)} · {STATUS_META[e.effective_status].label}
                                 </span>
                               </span>
                               {e.payer && <Avatar id={e.payer.id} name={e.payer.name} src={e.payer.avatar} size={22} />}
-                              <span className="font-semibold tabular"><Money amount={e.base_amount} currency={cur} /></span>
-                            </Link>
+                              <span className="relative z-10 shrink-0 font-semibold tabular">
+                                <Money amount={e.amount} currency={e.currency} rate={expenseRate(e, cur)} />
+                              </span>
                           </li>
                         );
                       })}

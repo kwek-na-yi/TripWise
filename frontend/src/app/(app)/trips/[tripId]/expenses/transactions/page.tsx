@@ -21,6 +21,33 @@ import { useTrip } from "@/lib/trip-context";
 import type { EffectiveStatus, Expense } from "@/lib/types";
 import { Money, expenseRate } from "@/components/money";
 
+type SortKey = "date_desc" | "date_asc" | "amount_desc" | "amount_asc" | "deadline";
+const SORTS: { value: SortKey; label: string }[] = [
+  { value: "date_desc", label: "Newest first" },
+  { value: "date_asc", label: "Oldest first" },
+  { value: "amount_desc", label: "Highest amount" },
+  { value: "amount_asc", label: "Lowest amount" },
+  { value: "deadline", label: "Payment deadline" },
+];
+
+function sortExpenses(list: Expense[], key: SortKey) {
+  const arr = [...list];
+  // Amounts compare in the trip's base currency so mixed currencies sort correctly.
+  const amt = (e: Expense) => Number(e.base_amount);
+  switch (key) {
+    case "date_asc":
+      return arr.sort((a, b) => a.expense_date.localeCompare(b.expense_date) || a.id - b.id);
+    case "amount_desc":
+      return arr.sort((a, b) => amt(b) - amt(a));
+    case "amount_asc":
+      return arr.sort((a, b) => amt(a) - amt(b));
+    case "deadline":
+      return arr.sort((a, b) => (a.payment_deadline ?? "9999").localeCompare(b.payment_deadline ?? "9999") || a.expense_date.localeCompare(b.expense_date));
+    default:
+      return arr.sort((a, b) => b.expense_date.localeCompare(a.expense_date) || b.id - a.id);
+  }
+}
+
 const STATUS_FILTERS: { value: "" | EffectiveStatus; label: string }[] = [
   { value: "", label: "All" },
   { value: "PLANNED", label: "Planned" },
@@ -40,6 +67,7 @@ function Transactions() {
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [mine, setMine] = useState(false);
+  const [sort, setSort] = useState<SortKey>("date_desc");
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(() => (params.get("expense") ? Number(params.get("expense")) : null));
@@ -53,14 +81,18 @@ function Transactions() {
   const selected = expenses.data?.find((e) => e.id === selectedId) ?? null;
 
   const grouped = useMemo(() => {
+    const sorted = sortExpenses(expenses.data ?? [], sort);
+    // Date sorts group by day; other sorts read best as one flat list.
+    if (sort !== "date_desc" && sort !== "date_asc") return [["", sorted] as [string, Expense[]]];
     const groups = new Map<string, Expense[]>();
-    for (const e of expenses.data ?? []) {
+    for (const e of sorted) {
       const list = groups.get(e.expense_date) ?? [];
       list.push(e);
       groups.set(e.expense_date, list);
     }
     return [...groups.entries()];
-  }, [expenses.data]);
+  }, [expenses.data, sort]);
+  const filtered = !!(status || category || debounced || mine);
 
   function upsert(e: Expense) {
     expenses.setData((list) => {
@@ -86,24 +118,21 @@ function Transactions() {
         }
       />
       <ExpenseTabs tripId={trip.id} />
-      <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex gap-1 overflow-x-auto scrollbar-none">
-          {STATUS_FILTERS.map((f) => (
-            <button
-              key={f.value}
-              onClick={() => setStatus(f.value)}
-              className={clsx("whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition", status === f.value ? "bg-navy-800 text-white" : "bg-white text-navy-700 border border-line hover:border-line-strong")}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
+      <div className="mb-5 flex flex-col gap-3">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search" className="w-48 pl-9" aria-label="Search expenses" />
+            <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search description, location, booking ref…" className="pl-9" aria-label="Search expenses" />
           </div>
-          <Select value={category} onChange={(e) => setCategory(e.target.value)} className="w-44" aria-label="Filter by category">
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+          <Select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className="sm:w-44" aria-label="Sort expenses">
+            {SORTS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
+          <Select value={category} onChange={(e) => setCategory(e.target.value)} className="sm:w-44" aria-label="Filter by category">
             <option value="">All categories</option>
             {CATEGORIES.map((c) => (
               <option key={c.value} value={c.value}>
@@ -111,7 +140,29 @@ function Transactions() {
               </option>
             ))}
           </Select>
-          <Checkbox label="Involving me" checked={mine} onChange={(e) => setMine(e.target.checked)} />
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex gap-1 overflow-x-auto scrollbar-none" role="group" aria-label="Filter by status">
+            {STATUS_FILTERS.map((f) => (
+              <button
+                key={f.value}
+                onClick={() => setStatus(f.value)}
+                aria-pressed={status === f.value}
+                className={clsx("whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors", status === f.value ? "bg-navy-900 text-white" : "border border-line bg-white text-slate-600 hover:border-line-strong hover:text-navy-900")}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-4">
+            <Checkbox label="Involving me" checked={mine} onChange={(e) => setMine(e.target.checked)} />
+            {expenses.data && (
+              <span className="text-[13px] text-muted" aria-live="polite">
+                {expenses.data.length} expense{expenses.data.length === 1 ? "" : "s"}
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
@@ -127,8 +178,8 @@ function Transactions() {
         <Card>
           <EmptyState
             icon={<Receipt className="h-6 w-6" />}
-            title={status || category || debounced || mine ? "No matching expenses" : "No expenses yet"}
-            description={status || category || debounced || mine ? "Try clearing some filters." : "Add your first booking, meal or ticket. Planned costs help forecast the budget."}
+            title={filtered ? "No matching expenses" : "No expenses yet"}
+            description={filtered ? "Try clearing some filters." : "Add your first booking, meal or ticket. Planned costs help forecast the budget."}
             action={
               <Button icon={<Plus className="h-4 w-4" />} onClick={() => setCreating(true)}>
                 Add expense
@@ -140,20 +191,23 @@ function Transactions() {
         <div className="flex flex-col gap-6">
           {grouped.map(([date, items]) => (
             <section key={date}>
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted">{formatDate(date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</h3>
+              {date && <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted">{formatDate(date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</h3>}
               <Card className="divide-y divide-line overflow-hidden">
                 {items.map((e) => {
                   const cat = CATEGORY_MAP[e.category];
                   const st = STATUS_META[e.effective_status];
                   const share = e.splits.find((s) => s.user.id === user?.id);
                   return (
-                    <button key={e.id} onClick={() => setSelectedId(e.id)} className="flex w-full items-center gap-4 px-4 py-3.5 text-left transition hover:bg-navy-50 sm:px-5" data-testid="expense-row">
+                    <div key={e.id} className="relative flex w-full items-center gap-3 px-4 py-3.5 transition-colors hover:bg-navy-50 sm:gap-4 sm:px-5" data-testid="expense-row">
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: cat.color }}>
                         <cat.icon className="h-4.5 w-4.5" />
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="truncate font-medium text-navy-900">{e.description}</span>
+                          {/* Stretched button: the whole row opens the expense; amounts stay separately focusable. */}
+                          <button type="button" onClick={() => setSelectedId(e.id)} className="truncate text-left font-semibold text-navy-900 outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-navy-400">
+                            {e.description}
+                          </button>
                           {e.has_receipt && <Paperclip className="h-3.5 w-3.5 shrink-0 text-muted" aria-label="Has receipt" />}
                         </div>
                         <div className="mt-0.5 flex items-center gap-2 text-xs text-muted">
@@ -165,18 +219,33 @@ function Transactions() {
                           ) : (
                             <span>Payer not decided</span>
                           )}
-                          <span>·</span>
-                          <span>{e.splits.length} sharing</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="shrink-0">{e.splits.length} sharing</span>
+                          {sort === "deadline" && e.payment_deadline && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="shrink-0">Due {formatDate(e.payment_deadline)}</span>
+                            </>
+                          )}
+                          {!date && sort !== "deadline" && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="shrink-0">{formatDate(e.expense_date)}</span>
+                            </>
+                          )}
+                        </div>
+                        <div className="mt-1 sm:hidden">
+                          <Badge tone={st.tone}>{st.label}</Badge>
                         </div>
                       </div>
                       <div className="hidden sm:block">
                         <Badge tone={st.tone}>{st.label}</Badge>
                       </div>
-                      <div className="text-right">
+                      <div className="relative z-10 shrink-0 text-right">
                         <div className="font-semibold tabular text-navy-900"><Money amount={e.amount} currency={e.currency} rate={expenseRate(e, trip.base_currency)} /></div>
                         <div className="text-xs tabular text-muted">{share ? <>Your share <Money amount={share.share_amount} currency={e.currency} rate={expenseRate(e, trip.base_currency)} /></> : e.currency !== trip.base_currency ? <Money amount={e.base_amount} currency={trip.base_currency} /> : "Not involved"}</div>
                       </div>
-                    </button>
+                    </div>
                   );
                 })}
               </Card>

@@ -2,6 +2,7 @@
 
 import { clsx } from "clsx";
 import { AlertOctagon, AlertTriangle, CheckCircle2, Info, OctagonAlert } from "lucide-react";
+import type { ReactNode } from "react";
 import { money, toNumber } from "@/lib/format";
 import type { HealthFlag, TripAnalytics } from "@/lib/types";
 import { Money } from "@/components/money";
@@ -81,6 +82,34 @@ export function BudgetMeter({ a }: { a: TripAnalytics }) {
         <span className="inline-flex items-center gap-1.5"><span className={clsx("h-2.5 w-2.5 rounded-sm", over ? "bg-danger/60" : "bg-navy-300")} />Still to pay <Money amount={expected - actual} currency={cur} /></span>
         {forecast > expected && <span className="inline-flex items-center gap-1.5"><span className="w-3 border-t-[1.5px] border-dashed border-muted" />Forecast <Money amount={forecast} currency={cur} /></span>}
       </div>
+    </div>
+  );
+}
+
+/** The six headline figures for a trip's money, in one scannable strip. */
+export function FinanceStrip({ a }: { a: TripAnalytics }) {
+  const cur = a.currency;
+  const budget = toNumber(a.budget);
+  const remaining = toNumber(a.remaining_budget);
+  const overrun = toNumber(a.forecast_overrun);
+  const items: { label: string; value: ReactNode; hint: ReactNode; tone?: "danger" | "warning" | "success" }[] = [
+    { label: "Budget", value: budget ? <Money amount={a.budget} currency={cur} /> : "—", hint: budget ? "Planned for the group" : "Not set" },
+    { label: "Actual", value: <Money amount={a.actual} currency={cur} />, hint: a.budget_utilisation ? `${a.budget_utilisation}% of budget, paid` : "Paid to vendors" },
+    { label: "Expected", value: <Money amount={a.expected} currency={cur} />, hint: `${a.pending_count} pending${a.overdue_count ? ` · ${a.overdue_count} overdue` : ""}`, tone: a.overdue_count ? "warning" : undefined },
+    { label: "Forecast", value: <Money amount={a.forecast} currency={cur} />, hint: overrun > 0 ? `${money(overrun, cur)} over budget` : "Projected final spend", tone: overrun > 0 ? "danger" : undefined },
+    { label: "Remaining", value: budget ? <Money amount={a.remaining_budget} currency={cur} /> : "—", hint: budget ? `${money(a.remaining_after_expected, cur)} after expected` : "Needs a budget", tone: budget && remaining < 0 ? "danger" : undefined },
+    { label: "Outstanding", value: <Money amount={a.outstanding_reimbursements} currency={cur} />, hint: "Owed between members" },
+  ];
+  const toneCls = { danger: "text-danger", warning: "text-warning", success: "text-success" };
+  return (
+    <div className="grid grid-cols-2 overflow-hidden rounded-[var(--radius-card)] border border-line bg-line shadow-[var(--shadow-card)] [gap:1px] sm:grid-cols-3 xl:grid-cols-6">
+      {items.map((it) => (
+        <div key={it.label} className="min-w-0 bg-white px-4 py-3.5">
+          <div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">{it.label}</div>
+          <div className={clsx("mt-1 truncate text-lg font-semibold tabular", it.tone ? toneCls[it.tone] : "text-navy-900")}>{it.value}</div>
+          <div className={clsx("mt-0.5 truncate text-xs", it.tone ? toneCls[it.tone] : "text-muted")}>{it.hint}</div>
+        </div>
+      ))}
     </div>
   );
 }

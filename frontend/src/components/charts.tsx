@@ -16,15 +16,16 @@ import { money, toNumber } from "@/lib/format";
 import type { CategoryTotal, DailyPoint, MemberContribution } from "@/lib/types";
 
 export const VIZ = {
-  grid: "#ece5d9",
-  axis: "#6c6a66",
-  text: "#1b2333",
-  textSecondary: "#6c6a66",
+  grid: "#e2e8f0",
+  axis: "#64748b",
+  text: "#17243a",
+  textSecondary: "#64748b",
   surface: "#ffffff",
-  emphasis: "#223a66",
-  mid: "#5d7bb0",
-  soft: "#a9bbdb",
-  muted: "#d8d2c7",
+  /** One-hue navy ramp for actual → expected → forecast (magnitude states). */
+  emphasis: "#1c3154",
+  mid: "#4a70a8",
+  soft: "#a3bcdd",
+  muted: "#cbd5e1",
   /** Validated categorical slots 1–2 (see lib/expenses.ts). */
   series1: "#3d64b0",
   series2: "#e07b4f",
@@ -164,7 +165,7 @@ export function SpendComparisonChart({ actual, expected, forecast, budget, curre
     <ChartFrame
       legend={b > 0 ? <LegendKey color={VIZ.textSecondary} label={`Budget ${money(b, currency)}`} dashed /> : <span>No budget set</span>}
       chart={
-        <div className="h-[180px]" role="img" aria-label={`Actual ${money(actual, currency)}, expected ${money(expected, currency)}, forecast ${money(forecast, currency)}, budget ${money(budget, currency)}`}>
+        <div className="h-[200px]" role="img" aria-label={`Actual ${money(actual, currency)}, expected ${money(expected, currency)}, forecast ${money(forecast, currency)}, budget ${money(budget, currency)}`}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} layout="vertical" margin={{ top: 8, right: 72, bottom: 0, left: 8 }} barCategoryGap="28%">
               <CartesianGrid horizontal={false} stroke={VIZ.grid} />

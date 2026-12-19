@@ -57,9 +57,9 @@ export default function AnalyticsPage() {
         <div className="flex flex-col gap-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Stat label="Planned budget" value={toNumber(a.budget) ? <Money amount={a.budget} currency={cur} /> : "—"} />
-            <Stat label="Actual" value=<Money amount={a.actual} currency={cur} /> hint={a.budget_utilisation ? `${a.budget_utilisation}% of budget` : "Paid to vendors"} />
-            <Stat label="Expected" value=<Money amount={a.expected} currency={cur} /> hint={`${money(a.pending, cur)} pending · ${money(a.planned, cur)} planned`} />
-            <Stat label="Forecast" value=<Money amount={a.forecast} currency={cur} /> tone={toNumber(a.forecast_overrun) > 0 ? "negative" : "default"} hint={toNumber(a.forecast_overrun) > 0 ? `${money(a.forecast_overrun, cur)} over budget` : a.daily_run_rate ? `Run rate ${money(a.daily_run_rate, cur)}/day` : "Equals expected until the trip starts"} />
+            <Stat label="Actual" value={<Money amount={a.actual} currency={cur} />} hint={a.budget_utilisation ? `${a.budget_utilisation}% of budget` : "Paid to vendors"} />
+            <Stat label="Expected" value={<Money amount={a.expected} currency={cur} />} hint={`${money(a.pending, cur)} pending · ${money(a.planned, cur)} planned`} />
+            <Stat label="Forecast" value={<Money amount={a.forecast} currency={cur} />} tone={toNumber(a.forecast_overrun) > 0 ? "negative" : "default"} hint={toNumber(a.forecast_overrun) > 0 ? `${money(a.forecast_overrun, cur)} over budget` : a.daily_run_rate ? `Run rate ${money(a.daily_run_rate, cur)}/day` : "Equals expected until the trip starts"} />
           </div>
 
           <div className="grid gap-6 xl:grid-cols-2">
