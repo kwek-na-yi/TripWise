@@ -303,6 +303,14 @@ export function CumulativeChart({ daily, budget, currency }: { daily: DailyPoint
 // Category split (tall segmented bar) and ranked category meter list
 // ---------------------------------------------------------------------------
 
+/** White or near-black text, whichever has more contrast on `hex` (WCAG relative luminance). */
+function readableOn(hex: string) {
+  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const [r, g, b] = [1, 3, 5].map((i) => lin(parseInt(hex.slice(i, i + 2), 16) / 255));
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.05 ? "#ffffff" : "#0b1426";
+}
+
 export function CategorySplitBar({ categories, currency }: { categories: CategoryTotal[]; currency: string }) {
   const total = categories.reduce((s, c) => s + toNumber(c.expected), 0);
   if (!total) return null;
@@ -321,7 +329,7 @@ export function CategorySplitBar({ categories, currency }: { categories: Categor
           const pct = (p.value / total) * 100;
           return (
             <div key={p.key} className="group relative flex items-center overflow-visible rounded px-1.5" style={{ width: `${pct}%`, background: p.color }} tabIndex={0} aria-label={`${p.label}: ${money(p.value, currency)} (${Math.round(pct)}%)`}>
-              {pct >= 9 && <span className="text-[11px] font-semibold text-white">{Math.round(pct)}%</span>}
+              {pct >= 9 && <span className="text-[11px] font-semibold" style={{ color: readableOn(p.color) }}>{Math.round(pct)}%</span>}
               <span className="pointer-events-none absolute bottom-full left-0 z-10 mb-1 hidden whitespace-nowrap rounded-lg border border-line bg-white px-2 py-1 text-xs text-ink shadow-[var(--shadow-pop)] group-hover:block group-focus:block">
                 <span className="font-semibold tabular">{money(p.value, currency)}</span> <span className="text-muted">{p.label}</span>
               </span>

@@ -56,7 +56,7 @@ function NextTripHero({ row }: { row: OverviewTripRow }) {
                 <Money amount={finance.expected} currency={finance.currency} compact /> / <Money amount={budget} currency={finance.currency} compact />
               </span>
             </div>
-            <ProgressBar value={toNumber(finance.expected)} max={budget} tone="accent" className="mt-2 bg-white/20" />
+            <ProgressBar value={toNumber(finance.expected)} max={budget} tone="accent" className="mt-2 bg-white/20" label="Expected spending against the budget" />
           </div>
         )}
       </div>

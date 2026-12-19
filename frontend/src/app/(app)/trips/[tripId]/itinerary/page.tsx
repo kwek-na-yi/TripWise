@@ -179,15 +179,16 @@ function StopRow({
           )}
         </div>
       )}
-      <div className={clsx("flex gap-3 rounded-xl border bg-white p-3.5 transition-[box-shadow,border-color] hover:border-navy-200 hover:shadow-[var(--shadow-card)]", critical ? "border-danger/40" : "border-line", highlighted && "ring-2 ring-navy-400 ring-offset-1", stop.visited && "opacity-70", drag?.draggable && "cursor-grab active:cursor-grabbing")}>
-        <div className="flex w-16 shrink-0 flex-col items-center gap-1">
-          <span className={clsx("flex h-10 w-10 items-center justify-center rounded-xl", stop.visited ? "bg-success-soft text-success" : "bg-navy-100 text-navy-700")}>
+      <div className={clsx("relative flex gap-2.5 rounded-xl border bg-white p-3 transition-[box-shadow,border-color] sm:gap-3 sm:p-3.5 hover:border-navy-200 hover:shadow-[var(--shadow-card)]", critical ? "border-danger/40" : "border-line", highlighted && "ring-2 ring-navy-400 ring-offset-1", stop.visited && "opacity-70", drag?.draggable && "cursor-grab active:cursor-grabbing")}>
+        <div className="flex w-14 shrink-0 flex-col items-center gap-1 sm:w-16">
+          <span className={clsx("flex h-9 w-9 items-center justify-center rounded-xl sm:h-10 sm:w-10", stop.visited ? "bg-success-soft text-success" : "bg-navy-100 text-navy-700")}>
             {stop.visited ? <CheckCircle2 className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
           </span>
           <span className="whitespace-nowrap text-xs font-semibold tabular text-navy-900">{start ? formatTime12(start) : "—"}</span>
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
+          {/* On phones the controls float top-right, so only the title line leaves room for them. */}
+          <div className="flex flex-wrap items-center gap-2 pr-24 sm:pr-0">
             <span className={clsx("font-semibold text-navy-900", stop.visited && "line-through decoration-1")}>{stop.title}</span>
             {stop.is_locked && (
               <Badge tone="navy">
@@ -223,8 +224,12 @@ function StopRow({
               </p>
             );
           })}
+          <label className="mt-2 inline-flex cursor-pointer items-center gap-1.5 text-xs text-muted">
+            <input type="checkbox" className="h-4 w-4 accent-[var(--color-success)]" checked={stop.visited} disabled={busy} onChange={() => onToggle("visited")} />
+            Visited
+          </label>
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-1">
+        <div className="absolute right-1.5 top-1.5 sm:static sm:shrink-0">
           <div className="flex">
             <button type="button" aria-label={`Move ${stop.title} up`} disabled={busy || index === 0 || lockedUp} title={lockedUp ? "Locked stops stay in place" : undefined} onClick={() => onMove(-1)} className="rounded-lg p-1.5 text-muted hover:bg-navy-100 hover:text-navy-800 disabled:opacity-30">
               <ArrowUp className="h-4 w-4" />
@@ -264,10 +269,6 @@ function StopRow({
               )}
             </div>
           </div>
-          <label className="mt-auto inline-flex cursor-pointer items-center gap-1.5 text-xs text-muted">
-            <input type="checkbox" className="h-4 w-4 accent-[var(--color-success)]" checked={stop.visited} disabled={busy} onChange={() => onToggle("visited")} />
-            Visited
-          </label>
         </div>
       </div>
     </li>
@@ -426,9 +427,9 @@ function ItineraryInner() {
         />
       )}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Card>
-          <CardBody>
+          <CardBody className="p-3.5 sm:p-5">
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="text-xl font-semibold text-navy-900">{day.title || `Day ${day.index}`}</h2>

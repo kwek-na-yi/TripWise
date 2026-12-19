@@ -60,7 +60,7 @@ export function AvatarStack({ people, max = 4, size = 28 }: { people: { id: numb
   );
 }
 
-export function ProgressBar({ value, max = 100, tone = "navy", className, overflowTone = "danger", label }: { value: number; max?: number; tone?: "navy" | "accent" | "peach" | "success" | "warning"; className?: string; overflowTone?: "danger" | "warning"; label?: string }) {
+export function ProgressBar({ value, max = 100, tone = "navy", className, overflowTone = "danger", label = "Progress" }: { value: number; max?: number; tone?: "navy" | "accent" | "peach" | "success" | "warning"; className?: string; overflowTone?: "danger" | "warning"; label?: string }) {
   const pct = max > 0 ? (value / max) * 100 : 0;
   const over = pct > 100;
   const fill = over ? (overflowTone === "danger" ? "bg-danger-bright" : "bg-warning-bright") : { navy: "bg-navy-700", accent: "bg-navy-400", peach: "bg-navy-400", success: "bg-success-bright", warning: "bg-warning-bright" }[tone];

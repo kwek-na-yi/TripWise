@@ -37,15 +37,15 @@
 
   /* Text and lines */
   --color-ink: #17243a;
-  --color-muted: #64748b;
+  --color-muted: #5b6b81; /* ≥4.5:1 on the page and card backgrounds (WCAG AA) */
   --color-line: #e2e8f0;
   --color-line-strong: #cbd5e1;
 
   /* Status */
-  --color-success: #16845b;
+  --color-success: #137a53; /* ≥4.5:1 on success-soft and white */
   --color-success-bright: #16845b;
   --color-success-soft: #e7f5ee;
-  --color-warning: #a8650c;
+  --color-warning: #985b0a; /* ≥4.5:1 on warning-soft and white */
   --color-warning-bright: #d99027;
   --color-warning-soft: #fdf3e2;
   --color-danger: #c23f3b;
@@ -110,6 +110,11 @@
 }
 
 /* MapLibre: sit beneath dialogs, use the app font, and give controls larger touch targets. */
+/* Map attribution links must be distinguishable from the surrounding text without colour. */
+.maplibregl-map .maplibregl-ctrl-attrib a {
+  text-decoration: underline;
+}
+
 .maplibregl-map {
   font-family: var(--font-sans);
   z-index: 0;

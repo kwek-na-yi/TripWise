@@ -177,7 +177,7 @@ export default function InsightsPage() {
                               </span>
                             )}
                           </div>
-                          <ProgressBar value={current} max={target} className="mt-2" tone={current / target > 0.9 ? "warning" : "navy"} />
+                          <ProgressBar value={current} max={target} className="mt-2" tone={current / target > 0.9 ? "warning" : "navy"} label="Spending against this goal" />
                           <div className="mt-1 flex justify-between text-xs text-muted tabular">
                             <span>
                               <Money amount={current} currency={cur} /> paid of <Money amount={target} currency={cur} />

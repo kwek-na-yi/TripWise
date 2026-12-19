@@ -85,7 +85,7 @@ export function TripCard({ trip, finance }: { trip: Trip; finance?: TripFinance 
                 {budget > 0 && <span className="font-normal text-muted"> / <Money amount={budget} currency={trip.base_currency} compact /></span>}
               </span>
             </div>
-            {budget > 0 && <ProgressBar value={actual} max={budget} className="mt-2" />}
+            {budget > 0 && <ProgressBar value={actual} max={budget} className="mt-2" label="Spent against the budget" />}
             <div className="mt-2 flex items-baseline justify-between text-xs">
               <span className="text-muted">Outstanding payments</span>
               <span className={clsx("font-semibold tabular", toNumber(finance.outstanding) > 0 ? "text-warning" : "text-success")}><Money amount={finance.outstanding} currency={trip.base_currency} compact /></span>

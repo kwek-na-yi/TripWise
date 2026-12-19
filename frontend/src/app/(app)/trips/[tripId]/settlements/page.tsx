@@ -299,7 +299,7 @@ export default function SettlementsPage() {
                               <div className="text-xl font-semibold tabular text-navy-900">
                                 <Money amount={p.remaining} currency={cur} /> <span className="text-sm font-normal text-muted">remaining</span>
                               </div>
-                              <ProgressBar value={toNumber(p.paid)} max={owed} tone="success" className="mt-2" />
+                              <ProgressBar value={toNumber(p.paid)} max={owed} tone="success" className="mt-2" label="Paid so far" />
                               <div className="mt-1 text-xs text-muted tabular">
                                 <Money amount={p.paid} currency={cur} /> of <Money amount={p.owed} currency={cur} /> paid back
                                 {toNumber(p.awaiting) > 0 && ` · ${money(p.awaiting, cur)} awaiting confirmation`}
