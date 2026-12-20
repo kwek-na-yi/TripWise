@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Fragment, Suspense, useMemo, useState, type DragEvent } from "react";
+import { AIBadge } from "@/components/ai/ai-bits";
 import { DayPlanner } from "@/components/ai/day-planner";
 import { DayMap } from "@/components/itinerary/day-map";
 import { TravelCompareModal } from "@/components/itinerary/travel-compare";
@@ -44,6 +45,7 @@ import { ConfirmDialog, Modal } from "@/components/ui/dialog";
 import { EmptyState, ErrorState, LoadingState, Notice } from "@/components/ui/feedback";
 import { Field, Input, SegmentedControl, Select } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
+import { splitAiNote } from "@/lib/ai-note";
 import { api, ApiError } from "@/lib/api";
 import { formatDate, minutesToLabel, todayISO } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
@@ -157,6 +159,7 @@ function StopRow({
   const info = day.analysis.stops[String(stop.id)];
   const critical = issues.some((i) => i.level === "critical");
   const start = hhmm(stop.start_time);
+  const note = splitAiNote(stop.notes);
   const [menu, setMenu] = useState(false);
   return (
     <li
@@ -196,7 +199,7 @@ function StopRow({
               title={`Photo: ${stop.location.photo_credit || "Unknown author"}, ${stop.location.photo_license}, Wikimedia Commons`}
               loading="lazy"
               referrerPolicy="no-referrer"
-              className="h-11 w-11 rounded-xl object-cover ring-1 ring-line sm:h-12 sm:w-12"
+              className="h-11 w-11 rounded-xl bg-navy-100 object-cover ring-1 ring-line sm:h-12 sm:w-12"
             />
           ) : (
             <span className={clsx("flex h-9 w-9 items-center justify-center rounded-xl sm:h-10 sm:w-10", stop.visited ? "bg-success-soft text-success" : "bg-navy-100 text-navy-700")}>
@@ -238,7 +241,8 @@ function StopRow({
                 </span>
               ))}
           </div>
-          {stop.notes && <p className="mt-1.5 whitespace-pre-line text-sm text-ink">{stop.notes}</p>}
+          {note.text && <p className="mt-1.5 whitespace-pre-line text-sm text-ink">{note.text}</p>}
+          {note.ai && <AIBadge className="mt-1.5" />}
           {issues.map((i, k) => {
             const m = ISSUE_META[i.level];
             const IIcon = m.icon;
