@@ -386,7 +386,7 @@ function ItineraryInner() {
         }
       />
 
-      <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none sm:mx-0 sm:px-0" role="tablist" aria-label="Trip days">
+      <div className="relative -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none sm:mx-0 sm:px-0" role="tablist" aria-label="Trip days">
         {days.map((d) => {
           const crit = d.analysis.issues.some((i) => i.level === "critical");
           const active = d.id === day.id;

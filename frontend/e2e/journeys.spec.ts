@@ -365,6 +365,9 @@ test.describe.serial("TripWise core journeys", () => {
               .map((el) => `${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 40)}"`),
           );
           if (wide.length) found.push(`phone ${path}: wider than the screen: ${wide.join("; ")}`);
+          // The page itself must not scroll sideways (catches absolutely positioned children escaping a scroller).
+          const { sw, cw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+          if (sw > cw + 1) found.push(`phone ${path}: page scrolls sideways (${sw}px wide on a ${cw}px screen)`);
         }
       }
     }
