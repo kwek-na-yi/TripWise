@@ -4,7 +4,7 @@ import { PhotoPlaceholder, PlacePhoto } from "@/components/place-photo";
 import { clsx } from "clsx";
 import {
   Coffee,
-  Heart,
+  Bookmark,
   Store,
   ThumbsDown,
   ThumbsUp,
@@ -167,7 +167,8 @@ export function WishButton({
           : "border-line bg-white/90 text-muted hover:text-peach-600",
       )}
     >
-      <Heart className={clsx("h-4 w-4", r.wishlist.mine && "fill-current")} />
+      {/* A bookmark, not a heart: across TripWise the heart means "I'm keen" (a group vote). */}
+      <Bookmark className={clsx("h-4 w-4", r.wishlist.mine && "fill-current")} />
     </button>
   );
 }
