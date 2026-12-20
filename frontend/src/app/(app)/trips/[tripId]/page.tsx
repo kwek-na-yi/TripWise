@@ -28,6 +28,7 @@ export default function TripOverviewPage() {
   const today = todayISO();
   const days = itinerary.data?.days ?? [];
   const nextDay = days.find((d) => d.date >= today && d.stops.some((s) => !s.visited)) ?? null;
+  const planned = days.reduce((n, d) => n + d.stops.length, 0);
   const emptyDay = days.find((d) => d.in_trip && d.date >= today && d.stops.length === 0) ?? null;
   const base = `/trips/${trip.id}`;
   const a = analytics.data;
@@ -115,11 +116,25 @@ export default function TripOverviewPage() {
                     </li>
                   ))}
               </ol>
+            ) : planned > 0 ? (
+              // Plans exist, just none left from today on: say so, rather than "No plans yet".
+              <EmptyState
+                title={emptyDay?.date === today ? "Nothing planned for today" : "Nothing more planned"}
+                description={`${planned} activit${planned === 1 ? "y is" : "ies are"} planned on earlier days.${emptyDay ? ` Day ${emptyDay.index} (${formatDate(emptyDay.date, { weekday: "short", day: "numeric", month: "short" })}) is still open.` : ""}`}
+                action={
+                  emptyDay ? (
+                    <ButtonLink href={`${base}/itinerary?day=${emptyDay.id}&plan=`} icon={<Sparkles className="h-4 w-4" />}>
+                      Plan Day {emptyDay.index} with AI
+                    </ButtonLink>
+                  ) : undefined
+                }
+                className="py-6"
+              />
             ) : (
               <EmptyState title="No plans yet" description="Describe what you'd like to do and get a suggested timeline." action={<ButtonLink href={`${base}/itinerary?plan=`} icon={<Sparkles className="h-4 w-4" />}>Plan a day</ButtonLink>} className="py-6" />
             )}
             {emptyDay && nextDay && (
-              <Link href={`${base}/itinerary?plan=`} className="mt-3 flex items-center gap-2 rounded-xl bg-navy-50 px-3.5 py-2.5 text-[13px] text-navy-800 hover:bg-navy-100">
+              <Link href={`${base}/itinerary?day=${emptyDay.id}&plan=`} className="mt-3 flex items-center gap-2 rounded-xl bg-navy-50 px-3.5 py-2.5 text-[13px] text-navy-800 hover:bg-navy-100">
                 <Sparkles className="h-4 w-4 shrink-0" /> Day {emptyDay.index} ({formatDate(emptyDay.date, { weekday: "short", day: "numeric", month: "short" })}) is still empty. Plan it with AI
               </Link>
             )}
