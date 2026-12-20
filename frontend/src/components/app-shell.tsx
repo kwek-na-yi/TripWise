@@ -22,6 +22,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { NameOnboarding } from "@/components/auth/name-onboarding";
 import { Logo } from "@/components/brand";
 import { Avatar } from "@/components/ui/data";
+import { useFocusTrap } from "@/components/ui/dialog";
 import { useAuth } from "@/lib/auth";
 import { formatDateRange } from "@/lib/format";
 import { useChatUnread, useUnreadCount } from "@/lib/notifications";
@@ -191,13 +192,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const shownTrip = trip && pathname.startsWith(`/trips/${trip.id}`) ? trip : null;
   const chatUnread = useChatUnread(shownTrip?.id ?? null, !!shownTrip && pathname.startsWith(`/trips/${shownTrip.id}/chat`));
 
-  // Close the mobile drawer on navigation / Escape.
-  useEffect(() => {
-    if (!drawer) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawer(false);
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [drawer]);
+  // The mobile drawer behaves like any dialog: focus moves in, Tab stays inside, Escape closes,
+  // and focus returns to the menu button.
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const closeDrawer = useCallback(() => setDrawer(false), []);
+  useFocusTrap(drawerRef, drawer, closeDrawer);
 
   const mobileActive = useMemo(() => (href: string) => pathname === href || pathname.startsWith(`${href}/`), [pathname]);
 
@@ -228,7 +227,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {/* Mobile drawer */}
         {drawer && (
-          <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
+          <div ref={drawerRef} tabIndex={-1} className="fixed inset-0 z-50 outline-none lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
             <div className="absolute inset-0 bg-navy-950/60 animate-fade-in" onClick={() => setDrawer(false)} />
             <div className="absolute inset-y-0 left-0 w-[min(300px,85vw)] bg-navy-900 shadow-[var(--shadow-pop)] animate-fade-in">
               <button type="button" onClick={() => setDrawer(false)} className="absolute right-3 top-3.5 rounded-lg p-2 text-navy-200 hover:bg-white/10" aria-label="Close navigation">
@@ -259,7 +258,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <item.icon className="h-5 w-5" />
                     {item.label}
                     {item.key === "group" && chatUnread > 0 && (
-                      <span className="absolute right-[30%] top-2 h-2 w-2 rounded-full bg-peach-400" aria-label={`${chatUnread} unread messages`} />
+                      <span className="absolute right-[30%] top-2 h-2 w-2 rounded-full bg-peach-400">
+                        <span className="sr-only">, {chatUnread} unread messages</span>
+                      </span>
                     )}
                   </Link>
                 );
