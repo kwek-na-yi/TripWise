@@ -429,7 +429,8 @@ function ItineraryInner() {
   const weather = useApi<TripWeather>(`/trips/${trip.id}/weather`);
   const forecast = useMemo(() => new Map((weather.data?.days ?? []).map((w) => [w.date, w])), [weather.data]);
   const locations = useApi<SavedLocation[]>(`/trips/${trip.id}/locations`);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  // ?day=<id> opens that day (links from the trip summary); otherwise today, then Day 1.
+  const [selectedId, setSelectedId] = useState<number | null>(() => Number(params.get("day")) || null);
   const [mapLocation, setMapLocation] = useState<number | null>(null);
   const [view, setView] = useState<"list" | "map">("list");
   const [comparing, setComparing] = useState<{ from: ItineraryStop; to: ItineraryStop } | null>(null);
