@@ -225,14 +225,16 @@ function PlanReview({ plan, tripId, dayIndex, onChange, onReset }: { plan: TripP
     if (!todo.length) return;
     setAdding(which.length === 1 ? which[0].id : "all");
     let added = 0;
+    const unpinned: string[] = [];
     const done = new Set<number>();
     try {
       for (const p of todo) {
-        const res = await api<{ added: unknown[] }>(`/trips/${tripId}/ai/plans/${p.id}/apply`, { body: { refs: picked[p.id] } });
+        const res = await api<{ added: unknown[]; unpinned?: string[] }>(`/trips/${tripId}/ai/plans/${p.id}/apply`, { body: { refs: picked[p.id] } });
         added += res.added.length;
+        unpinned.push(...(res.unpinned ?? []));
         done.add(p.id);
       }
-      toast(`Added ${added} ${added === 1 ? "activity" : "activities"} to the itinerary`);
+      toast(`Added ${added} ${added === 1 ? "activity" : "activities"} to the itinerary${unpinned.length ? `. Not found on the map, so add a pin yourself: ${unpinned.join(", ")}` : ""}`);
     } catch (err) {
       toast(err instanceof ApiError ? err.message : "Couldn't add everything. Check the itinerary.", "error");
     } finally {
@@ -261,7 +263,9 @@ function PlanReview({ plan, tripId, dayIndex, onChange, onReset }: { plan: TripP
             </span>
           </div>
           {plan.summary && <p className="mt-1 text-sm text-navy-700">{plan.summary}</p>}
-          <p className="mt-1 text-xs text-muted">Check opening hours, prices and travel times before you go. Each day also appears in that day&apos;s AI planner on the itinerary, where you can refine it.</p>
+          <p className="mt-1 text-xs text-muted">
+            Adding never changes or removes what&apos;s already planned. Named places TripWise finds on the map are saved to the board and pinned; anything else is added by name. Check opening hours, prices and travel times before you go.
+          </p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           <Button variant="ghost" onClick={discard}>

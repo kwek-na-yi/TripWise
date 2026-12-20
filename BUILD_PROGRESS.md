@@ -24,10 +24,11 @@ _Last updated: 20 December 2026_
 | #14 | `feature/map-place-details` | Map: place photos in the list and the selected-place panel, Wikipedia link, photo lookup from the map page | Merged |
 | #15 | `feature/settle-up-focus` | Settle up: your own balances first, other members' debts folded under "Between other members" | Merged |
 | #16 | `feature/account-security` | Accounts: UUID public IDs, Google first-visit name prompt, Google pre-hijack protection, 1-hour single-use reset links, sign-out everywhere after reset/change, per-account login lockout and reset-email limit, reset sent off-request (no timing leak), honest email-failure reporting (register, resend, invites), TripWise AI email branding with the app's font stack | Merged |
+| #17 | `feature/ai-to-itinerary` | AI ideas linked to real places (Geoapify/OSM: name, address, coordinates, provider ID; name + precision + distance checked, never guessed); one-click Add to board / Add to day / View on map, idempotent; AI plans may name well-known public places, which are verified and pinned on apply, others reported; preview explains what adding does | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
-| Backend `python manage.py test apps` | **264 passed** |
+| Backend `python manage.py test apps` | **271 passed** |
 | Frontend unit tests, typecheck, lint | 25 passed, clean |
 | Playwright `npx playwright test` | **18 / 18 passed** (AI endpoints are mocked in the browser; no Gemini usage) |
 | `npm run build` | Succeeds |
@@ -44,6 +45,19 @@ _Last updated: 20 December 2026_
    which is ruled out. Nothing is faked meanwhile: members enter notes, and the `verified_*` fields stay empty.
 7. ~~Accessibility and mobile pass~~ (PR #9). ~~Navigation and money-language pass~~ (PR #10).
 8. ~~Deployment docs~~ (PR #8)
+9. ~~Account security, Google onboarding, password reset, email branding~~ (PR #16)
+10. ~~AI recommendations to board and itinerary, verified places~~ (PR #17)
+
+### Outstanding (December 2026 audit)
+
+- **Google sign-in, live:** backend paths are tested with mocked verified tokens, and the name prompt was tested in
+  the browser. The real Google consent screen can't be automated; try it by hand on the login page.
+- **User IDs between co-members:** trip APIs still use integer user IDs, guarded by membership. The UUID
+  (`public_id`) exists and is shown in Settings. Moving every API to it is a larger change.
+- **Grounding coverage:** only precise, name-matching places within 60 km are linked; streets, areas and less-mapped
+  places are saved without a pin (by design). Hours, prices and ratings are not shown: no free, legitimate source.
+- **Next:** remaining page reviews (chat, assistant, notifications, settings); consider an e2e journey for
+  ideas to board with a mocked provider.
 
 ### Resuming
 

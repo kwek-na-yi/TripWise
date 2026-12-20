@@ -15,7 +15,7 @@ from .gemini import AIError, AINotConfigured
 from .interfaces import AIUnavailable
 from .models import AIConversation, AIDayPlan, AIMessage
 from .serializers import AIConversationSerializer, AIDayPlanSerializer, AIMessageSerializer, AIPostSerializer
-from .services import assistant, finance, food, planning, recommendations
+from .services import assistant, finance, food, grounding, planning, recommendations
 
 
 class StatusView(TripScopedMixin, APIView):
@@ -188,8 +188,9 @@ class PlanApplyView(TripScopedMixin, APIView):
         s = self.In(data=request.data)
         s.is_valid(raise_exception=True)
         plan = planning.get_plan(self.trip, request.user, pk)
-        stops = planning.apply(plan, user=request.user, refs=s.validated_data["refs"])
-        return Response({"added": StopSerializer(stops, many=True).data, "day": plan.day_id})
+        report: dict = {}
+        stops = planning.apply(plan, user=request.user, refs=s.validated_data["refs"], report=report)
+        return Response({"added": StopSerializer(stops, many=True).data, "day": plan.day_id, "unpinned": report.get("unpinned", [])})
 
 
 class TripPlanCreateSerializer(serializers.Serializer):
@@ -256,4 +257,44 @@ class RecommendView(TripScopedMixin, APIView):
         d = s.validated_data
         fn = {"activities": recommendations.suggest, "food": food.suggest, "budget": finance.explain}[d["kind"]]
         result = fn(trip=self.trip, user=request.user, prompt_text=d["prompt"], fresh=d["fresh"])
+        if d["kind"] == "activities":
+            # Link each idea to its real place (address, coordinates, provider ID) where the provider finds it.
+            result = {**result, "items": grounding.ground_ideas(self.trip, result["items"], user=request.user)}
         return Response({"kind": d["kind"], "result": result, "ai_generated": True})
+
+
+class IdeaSaveView(TripScopedMixin, APIView):
+    """One click from an AI idea to the group board, and optionally straight into a day.
+    Place facts are looked up again on the server (from cache), never taken from the client."""
+
+    class In(serializers.Serializer):
+        title = serializers.CharField(max_length=160)
+        area = serializers.CharField(max_length=160, required=False, allow_blank=True, default="")
+        category = serializers.CharField(max_length=16, required=False, allow_blank=True, default="")
+        why = serializers.CharField(max_length=600, required=False, allow_blank=True, default="")
+        check = serializers.CharField(max_length=300, required=False, allow_blank=True, default="")
+        duration_minutes = serializers.IntegerField(required=False, allow_null=True, min_value=5, max_value=720)
+        day = serializers.IntegerField(required=False, allow_null=True)
+        start_time = serializers.TimeField(required=False, allow_null=True)
+
+    def post(self, request, trip_id):
+        s = self.In(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        day = None
+        if d.get("day"):
+            day = ItineraryDay.objects.filter(trip=self.trip, pk=d["day"]).first()
+            if day is None:
+                return Response({"error": {"code": "not_found", "message": "That day isn't part of this trip.", "details": None}}, status=status.HTTP_404_NOT_FOUND)
+        out = grounding.save_idea(self.trip, request.user, d, day=day, start_time=d.get("start_time"))
+        loc, stop = out["place"], out["stop"]
+        return Response(
+            {
+                "place": {"id": loc.id, "name": loc.name, "address": loc.address, "latitude": loc.latitude, "longitude": loc.longitude, "verified": loc.data_source == "EXTERNAL"},
+                "created": out["created"],
+                "pinned": out["pinned"],
+                "stop": {"id": stop.id, "day": stop.day_id, "date": stop.day.date.isoformat()} if stop else None,
+                "stop_created": out["stop_created"],
+            },
+            status=status.HTTP_201_CREATED if out["created"] or out["stop_created"] else status.HTTP_200_OK,
+        )
