@@ -52,8 +52,12 @@ export default function CurrencyPage() {
   return (
     <div className="mx-auto max-w-5xl">
       <PageHeader title="Currency converter" subtitle="Quick conversions for planning. Historical expenses always keep the rate they were recorded with." />
-      <Notice tone="warning" icon={<Info className="h-4 w-4" />} title="Development exchange rates" className="mb-6">
-        Live exchange-rate data isn&apos;t connected yet. Conversions use clearly labelled sample rates, or your own manual rates below.
+      <Notice tone="info" icon={<Info className="h-4 w-4" />} className="mb-6">
+        Daily mid-market rates,{" "}
+        <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+          Rates By Exchange Rate API
+        </a>
+        . Banks and money changers add their own margin, so add the rate you actually got below if it differs.
       </Notice>
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <Card>
@@ -63,7 +67,7 @@ export default function CurrencyPage() {
           </CardBody>
         </Card>
         <Card>
-          <CardHeader title="Your manual rates" subtitle="Override the sample rate with the rate you actually got, e.g. at a money changer." />
+          <CardHeader title="Your manual rates" subtitle="Use the rate you actually got, e.g. at a money changer, instead of the daily rate." />
           <CardBody>
             <form onSubmit={addOverride} className="grid grid-cols-2 gap-3" noValidate>
               <Field label="1 unit of" htmlFor="ov-base">
@@ -93,7 +97,7 @@ export default function CurrencyPage() {
               ) : overrides.error ? (
                 <ErrorState message={overrides.error.message} onRetry={overrides.reload} className="py-6" />
               ) : !overrides.data?.length ? (
-                <EmptyState title="No manual rates" description="Sample rates are used until you add one." className="py-6" />
+                <EmptyState title="No manual rates" description="The daily rate is used until you add one." className="py-6" />
               ) : (
                 <ul className="divide-y divide-line">
                   {overrides.data.map((o) => (

@@ -394,7 +394,7 @@ export function ExpenseFormModal({ trip, expense, open, onClose, onSaved }: { tr
                     : expense && expense.currency === form.currency && expense.rate_source !== "MANUAL"
                       ? `Keeps the original rate (${Number(expense.exchange_rate).toFixed(4)}) recorded on ${formatDate(expense.created_at)}.`
                       : rate
-                        ? `1 ${form.currency} = ${Number(rate.rate).toFixed(4)} ${trip.base_currency} · ${rate.is_sample ? "sample rate (development data)" : rate.source === "MANUAL" ? "your saved rate" : "live rate"}`
+                        ? `1 ${form.currency} = ${Number(rate.rate).toFixed(4)} ${trip.base_currency} · ${rate.is_sample ? "sample rate (development data)" : rate.source === "MANUAL" ? "your saved rate" : "today's rate"}`
                         : "Rate unavailable — enter it manually."}
                 </div>
               </div>

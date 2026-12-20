@@ -15,7 +15,7 @@ export function sourceLabel(c: Pick<Conversion, "source" | "is_sample">) {
   if (c.source === "MANUAL") return { label: "Your manual rate", tone: "navy" as const };
   if (c.source === "IDENTITY") return { label: "Same currency", tone: "neutral" as const };
   if (c.is_sample) return { label: "Sample rate · development data", tone: "warning" as const };
-  return { label: "Live rate", tone: "success" as const };
+  return { label: "Daily rate", tone: "success" as const };
 }
 
 export function CurrencyConverter({ compact = false, defaultTo = "TWD", onConverted }: { compact?: boolean; defaultTo?: string; onConverted?: (c: Conversion) => void }) {

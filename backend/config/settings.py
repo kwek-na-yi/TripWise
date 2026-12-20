@@ -228,7 +228,7 @@ PASSWORD_RESET_LINK_TIMEOUT = int(os.environ.get("PASSWORD_RESET_LINK_TIMEOUT", 
 
 # --- Integrations (all optional) --------------------------------------------------
 GOOGLE_OAUTH_CLIENT_ID = os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "")
-EXCHANGE_RATE_PROVIDER = os.environ.get("EXCHANGE_RATE_PROVIDER", "sample")
+EXCHANGE_RATE_PROVIDER = os.environ.get("EXCHANGE_RATE_PROVIDER", "open-er-api")
 # Every expense also stores its rate into this currency when recorded (SGD-first display).
 HOME_CURRENCY = os.environ.get("HOME_CURRENCY", "SGD").upper()
 AI_PROVIDER = os.environ.get("AI_PROVIDER", "none")
@@ -264,10 +264,11 @@ SEARCH_CACHE_DAYS = int(os.environ.get("SEARCH_CACHE_DAYS", 7))
 WEATHER_PROVIDER = os.environ.get("WEATHER_PROVIDER", "open-meteo")  # "open-meteo" or "none"
 WEATHER_CACHE_HOURS = int(os.environ.get("WEATHER_CACHE_HOURS", 3))
 
-# The test suite must never contact Gemini, Geoapify or Open-Meteo; tests opt in with mocked transports.
+# The test suite must never contact Gemini, Geoapify, Open-Meteo or the exchange-rate service; tests opt in with mocked transports.
 if len(sys.argv) > 1 and sys.argv[1] == "test":
     AI_PROVIDER, GEMINI_API_KEY = "none", ""
     GEOAPIFY_API_KEY, PLACES_PROVIDER, WEATHER_PROVIDER = "", "none", "none"
+    EXCHANGE_RATE_PROVIDER = "sample"  # nor fetch live exchange rates
     # Nor use the developer's Google client or SMTP account (Django's runner uses the in-memory mail backend).
     GOOGLE_OAUTH_CLIENT_ID = ""
     EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD = "", "", ""

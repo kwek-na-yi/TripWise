@@ -12,18 +12,23 @@ with today's rate; this service is only used for new conversions.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
+from django.conf import settings
+from django.core.cache import cache
 from django.db.models import Q
+from django.utils import timezone
 
 from apps.core.money import q
 
 from .models import Currency, CurrencyRate
-from .providers import get_provider
+from .providers import SampleRateProvider, get_provider
 
 RATE_PLACES = Decimal("0.0000000001")
+logger = logging.getLogger(__name__)
 
 
 class RateUnavailable(Exception):
@@ -74,10 +79,31 @@ def _via_usd(base: str, quote: str, source: str) -> tuple[Decimal, datetime] | N
     return (usd_to_quote / usd_to_base), as_of
 
 
+REFRESH_AFTER = timedelta(hours=12)
+RETRY_AFTER = 3600  # seconds between attempts when the provider is down (and its terms ask for <= 1/hour)
+
+
+def ensure_fresh() -> None:
+    """Fetch today's live rates when the stored ones are over 12 hours old: at most one attempt an hour."""
+    provider = get_provider()
+    if provider.is_sample or settings.TESTING:
+        return
+    latest = CurrencyRate.objects.filter(source=CurrencyRate.Source.PROVIDER, provider=provider.name).order_by("-created_at").values_list("created_at", flat=True).first()
+    if latest and timezone.now() - latest < REFRESH_AFTER:
+        return
+    if not cache.add("fx-refresh-attempt", 1, RETRY_AFTER):
+        return  # another request is fetching, or the last attempt was under an hour ago
+    try:
+        store_snapshot(provider.fetch("USD"))
+    except Exception:  # noqa: BLE001 - stored (older) rates keep working
+        logger.warning("Exchange-rate refresh from %s failed", provider.name)
+
+
 def resolve_rate(base: str, quote: str, user=None) -> ResolvedRate:
     base, quote = base.upper(), quote.upper()
     if base == quote:
         return ResolvedRate(base, quote, Decimal(1), "IDENTITY", None, False)
+    ensure_fresh()
 
     if user is not None and getattr(user, "is_authenticated", False):
         manual = _latest(base, quote, CurrencyRate.Source.MANUAL, user)
@@ -92,8 +118,8 @@ def resolve_rate(base: str, quote: str, user=None) -> ResolvedRate:
         if crossed:
             return ResolvedRate(base, quote, crossed[0], source, crossed[1], is_sample)
 
-    # Fall back to the in-code sample table so conversion works even before seeding.
-    snap = get_provider().fetch("USD")
+    # Fall back to the in-code sample table so conversion works even before seeding (flagged as sample).
+    snap = SampleRateProvider().fetch("USD")
     if base in snap.rates and quote in snap.rates:
         return ResolvedRate(base, quote, snap.rates[quote] / snap.rates[base], "SAMPLE" if snap.is_sample else "PROVIDER", snap.as_of, snap.is_sample)
     raise RateUnavailable(f"No exchange rate available for {base} → {quote}.")
