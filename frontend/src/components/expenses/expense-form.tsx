@@ -17,6 +17,7 @@ import { useDisplayMode } from "@/lib/rates";
 import type { Conversion, Expense, ExpenseCategory, ExpenseStatus, ParsedExpense, PaymentMethod, SavedLocation, SplitMethod, Trip } from "@/lib/types";
 import { Money } from "@/components/money";
 import { revealInStrip } from "@/lib/reveal";
+import { rovingKeyDown } from "@/lib/roving";
 
 interface Participant {
   included: boolean;
@@ -378,7 +379,7 @@ export function ExpenseFormModal({ trip, expense, open, onClose, onSaved }: { tr
 
         {/* 2. Category: one row that scrolls on phones. */}
         <Field label="Category">
-          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 scrollbar-none sm:flex-wrap sm:overflow-visible" role="radiogroup" aria-label="Category">
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 scrollbar-none sm:flex-wrap sm:overflow-visible" role="radiogroup" aria-label="Category" onKeyDown={rovingKeyDown}>
             {CATEGORIES.map((c) => (
               <button key={c.value} ref={form.category === c.value ? revealInStrip : undefined} type="button" role="radio" aria-checked={form.category === c.value} onClick={() => set("category", c.value)} className={clsx(chip(form.category === c.value), "shrink-0 whitespace-nowrap")}>
                 <c.icon className="h-3.5 w-3.5" /> {c.label}
@@ -402,7 +403,7 @@ export function ExpenseFormModal({ trip, expense, open, onClose, onSaved }: { tr
             />
           </Field>
           <Field label={form.status === "PAID" ? "Paid by" : "Who pays the vendor"} error={errors.payer}>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={form.status === "PAID" ? "Paid by" : "Who pays the vendor"}>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={form.status === "PAID" ? "Paid by" : "Who pays the vendor"} onKeyDown={rovingKeyDown}>
               {trip.members.map((m) => {
                 const on = form.payer === String(m.user.id);
                 return (

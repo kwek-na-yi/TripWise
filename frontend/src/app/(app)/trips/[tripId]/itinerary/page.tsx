@@ -55,6 +55,7 @@ import { TimeField } from "@/components/ui/time-input";
 import type { DaySpending, Itinerary, ItineraryDay, ItineraryIssue, ItineraryStop, SavedLocation, StopKind, TripWeather } from "@/lib/types";
 import { revealInStrip } from "@/lib/reveal";
 import { useMenuKeyboard } from "@/components/ui/menu";
+import { rovingKeyDown, rovingTabIndex } from "@/lib/roving";
 
 const KIND_ICON: Record<StopKind, typeof MapPin> = { ACTIVITY: MapPin, MEAL: UtensilsCrossed, TRANSPORT: Train, REST: Coffee, STAY: BedDouble };
 
@@ -524,7 +525,7 @@ function ItineraryInner() {
         }
       />
 
-      <div className="relative -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none sm:mx-0 sm:px-0" role="tablist" aria-label="Trip days">
+      <div className="relative -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none sm:mx-0 sm:px-0" role="tablist" aria-label="Trip days" onKeyDown={rovingKeyDown}>
         {days.map((d) => {
           const crit = d.analysis.issues.some((i) => i.level === "critical");
           const active = d.id === day.id;
@@ -535,6 +536,7 @@ function ItineraryInner() {
               type="button"
               role="tab"
               aria-selected={active}
+              tabIndex={rovingTabIndex(active)}
               onClick={() => {
                 setSelectedId(d.id);
                 setMapLocation(null);

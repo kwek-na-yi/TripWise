@@ -3,6 +3,7 @@
 import { clsx } from "clsx";
 import { currencySymbol } from "@/lib/format";
 import { useDisplayMode } from "@/lib/rates";
+import { rovingKeyDown, rovingTabIndex } from "@/lib/roving";
 
 /**
  * The single, global currency switch: SGD (home) first, or each amount's local/original
@@ -18,13 +19,14 @@ export function CurrencyToggle({ local, className, size = "md" }: { local?: stri
   return (
     <div className={clsx("inline-flex items-center gap-2", className)}>
       <span className="sr-only sm:not-sr-only sm:text-xs sm:font-medium sm:text-muted">Show amounts in</span>
-      <div role="radiogroup" aria-label="Show amounts in" className="inline-flex rounded-full border border-line bg-white p-0.5 shadow-[var(--shadow-card)]">
+      <div role="radiogroup" aria-label="Show amounts in" onKeyDown={rovingKeyDown} className="inline-flex rounded-full border border-line bg-white p-0.5 shadow-[var(--shadow-card)]">
         {options.map((o) => (
           <button
             key={o.value}
             type="button"
             role="radio"
             aria-checked={mode === o.value}
+            tabIndex={rovingTabIndex(mode === o.value)}
             onClick={() => setMode(o.value)}
             title={o.value === "home" ? `Approximate ${home} values, using each expense's recorded rate where available` : "Original amounts in the currency they were spent in"}
             className={clsx(
