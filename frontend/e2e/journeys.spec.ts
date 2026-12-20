@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { isoDate, login, register, startExpense, uniqueEmail } from "./helpers";
+import { isoDate, login, PASSWORD, register, startExpense, uniqueEmail } from "./helpers";
 
 /**
  * The 12 core journeys, run in order against one fresh trip:
@@ -388,5 +388,31 @@ test.describe.serial("TripWise core journeys", () => {
     await expect(a).not.toHaveURL(/\/login/);
     await a.unroute("**/api/**");
     await expect(a.getByRole("heading", { name: /Welcome/ })).toBeVisible({ timeout: 15_000 });
+  });
+
+  test("15. Sign in with Google lands on Home (Google itself stood in by a fake script)", async ({ browser }: { browser: Browser }) => {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    // What the backend returns after verifying a Google credential: a normal session for that account.
+    const session = await (await page.request.post("/api/auth/login", { data: { email: bea.email, password: PASSWORD } })).json();
+    await page.route("**/api/auth/google", (r) =>
+      r.request().method() === "POST"
+        ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ access: session.access, user: session.user }) })
+        : r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ enabled: true, client_id: "e2e.apps.googleusercontent.com" }) }),
+    );
+    await page.route("https://accounts.google.com/gsi/client", (r) =>
+      r.fulfill({
+        contentType: "text/javascript",
+        body: `window.google = { accounts: { id: {
+          initialize(o) { window.__cb = o.callback; },
+          renderButton(el) { const b = document.createElement("button"); b.textContent = "Continue with Google"; b.onclick = () => window.__cb({ credential: "e2e" }); el.appendChild(b); },
+        } } };`,
+      }),
+    );
+    await page.goto("/login");
+    await page.getByRole("button", { name: "Continue with Google" }).click();
+    await expect(page).toHaveURL(/\/overview/);
+    await expect(page.getByRole("heading", { name: /Welcome/ })).toBeVisible();
+    await ctx.close();
   });
 });

@@ -54,9 +54,26 @@ def _describe(exc: Exception) -> str:
     return f"{type(exc).__name__}{f' (SMTP {code})' if code else ''}"
 
 
+# Reserved for testing and local use (RFC 2606 / RFC 6761): no mail server exists for them, so sending
+# only produces bounce messages in the sender's inbox (test and demo accounts use these domains).
+RESERVED_TLDS = {"test", "example", "invalid", "localhost", "local"}
+RESERVED_DOMAINS = {"example.com", "example.net", "example.org"}
+
+
+def is_undeliverable(address: str) -> bool:
+    domain = address.rsplit("@", 1)[-1].strip().lower().rstrip(".")
+    return domain in RESERVED_DOMAINS or domain.rsplit(".", 1)[-1] in RESERVED_TLDS or any(domain.endswith("." + d) for d in RESERVED_DOMAINS)
+
+
 def send_email(template: str, to: str | list[str], context: dict, *, subject: str, connection=None) -> bool:
     """Render and send one email. Returns True if the server accepted it, False otherwise. Never raises."""
     recipients = [to] if isinstance(to, str) else list(to)
+    if settings.EMAIL_BACKEND == "django.core.mail.backends.smtp.EmailBackend":
+        # Only real delivery is filtered: console/in-memory backends never leave the machine.
+        recipients = [r for r in recipients if not is_undeliverable(r)]
+    if not recipients:
+        logger.info("Email '%s' not sent: the address is on a reserved test domain that can't receive mail.", template)
+        return False
     try:
         rendered = render_email(template, context, subject=subject)
         msg = EmailMultiAlternatives(rendered.subject, rendered.text, settings.DEFAULT_FROM_EMAIL, recipients, connection=connection)

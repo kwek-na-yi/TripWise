@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { api, setAccessToken } from "@/lib/api";
+import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { Me } from "@/lib/types";
 
@@ -28,7 +28,12 @@ export function GoogleSignIn({ onSuccess }: { onSuccess: () => void }) {
   const [config, setConfig] = useState<GoogleConfig | null>(null);
   const [error, setError] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
-  const { setUser } = useAuth();
+  const { signIn } = useAuth();
+  // Pages pass a new onSuccess on every render; keep the latest without reloading Google's script.
+  const done = useRef(onSuccess);
+  useEffect(() => {
+    done.current = onSuccess;
+  }, [onSuccess]);
 
   useEffect(() => {
     api<GoogleConfig>("/auth/google", { auth: false }).then(setConfig).catch(() => setConfig(null));
@@ -48,9 +53,9 @@ export function GoogleSignIn({ onSuccess }: { onSuccess: () => void }) {
         callback: async ({ credential }) => {
           try {
             const res = await api<{ access: string; user: Me }>("/auth/google", { body: { credential }, auth: false });
-            setAccessToken(res.access);
-            setUser(res.user);
-            onSuccess();
+            // Marks the session as signed in (not just the user), so the app doesn't bounce back to /login.
+            signIn(res.access, res.user);
+            done.current();
           } catch (e) {
             setError((e as Error).message);
           }
@@ -62,7 +67,7 @@ export function GoogleSignIn({ onSuccess }: { onSuccess: () => void }) {
     return () => {
       script.remove();
     };
-  }, [config, onSuccess, setUser]);
+  }, [config, signIn]);
 
   if (!config?.enabled) return null;
   return (
