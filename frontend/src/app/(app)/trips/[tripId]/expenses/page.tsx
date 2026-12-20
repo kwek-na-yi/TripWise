@@ -7,7 +7,7 @@ import { CategorySplitBar } from "@/components/charts";
 import { ExpenseFormModal } from "@/components/expenses/expense-form";
 import { BudgetExplainer } from "@/components/ai/budget-explainer";
 import { BudgetMeter, FinanceStrip, HealthBadge, HealthFlags } from "@/components/finance";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
 import { Avatar, Badge } from "@/components/ui/data";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
@@ -20,7 +20,7 @@ import type { Expense, TripAnalytics } from "@/lib/types";
 import { Money, expenseRate } from "@/components/money";
 
 export default function ExpenseOverviewPage() {
-  const { trip } = useTrip();
+  const { trip, isManager } = useTrip();
   const toast = useToast();
   const analytics = useApi<TripAnalytics>(`/trips/${trip.id}/analytics`);
   const expenses = useApi<Expense[]>(`/trips/${trip.id}/expenses`, { ordering: "-created_at" });
@@ -55,6 +55,33 @@ export default function ExpenseOverviewPage() {
         </div>
       ) : analytics.error || !a ? (
         <ErrorState message={analytics.error?.message} onRetry={analytics.reload} />
+      ) : expenses.data && expenses.data.length === 0 ? (
+        // A new trip: one clear starting point instead of a page of zeros.
+        <Card>
+          <EmptyState
+            icon={<Receipt className="h-6 w-6" />}
+            title="No expenses yet"
+            description={`Add what the group spends or has booked. TripWise splits each cost, converts it to ${cur} and works out who owes whom, so settling up at the end takes a minute.`}
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button icon={<Plus className="h-4 w-4" />} onClick={() => setCreating(true)}>
+                  Add the first expense
+                </Button>
+                {isManager && toNumber(trip.budget) <= 0 && (
+                  <ButtonLink variant="secondary" href={`/trips/${trip.id}/manage?edit=1`}>
+                    Set a group budget
+                  </ButtonLink>
+                )}
+              </div>
+            }
+            className="py-14"
+          />
+          <ul className="grid gap-3 border-t border-line p-5 text-sm text-slate-700 sm:grid-cols-3">
+            <li><span className="font-semibold text-navy-900">Paid or planned.</span> Record bookings before you pay them, so the budget shows what&apos;s coming.</li>
+            <li><span className="font-semibold text-navy-900">Any currency.</span> Enter amounts as they appear on the receipt; totals stay in {cur}.</li>
+            <li><span className="font-semibold text-navy-900">Fair splits.</span> Split equally, by shares or exact amounts, between the people involved.</li>
+          </ul>
+        </Card>
       ) : (
         <div className="flex flex-col gap-6">
           <FinanceStrip a={a} />

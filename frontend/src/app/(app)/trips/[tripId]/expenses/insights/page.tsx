@@ -14,7 +14,7 @@ import { Field, FormError, Input, Select } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
 import { CATEGORIES } from "@/lib/expenses";
-import { money, toNumber } from "@/lib/format";
+import { money, plural, toNumber } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
 import type { GoalProgress, TripAnalytics } from "@/lib/types";
@@ -107,8 +107,8 @@ export default function InsightsPage() {
         <div className="flex flex-col gap-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Stat label="Forecast final spend" value={<Money amount={a.forecast} currency={cur} />} hint={toNumber(a.forecast_overrun) > 0 ? `${money(a.forecast_overrun, cur)} over budget` : toNumber(a.budget) > 0 ? "Within budget" : "No budget set"} tone={toNumber(a.forecast_overrun) > 0 ? "negative" : "default"} />
-            <Stat label="Average per day" value={a.average_daily != null ? <Money amount={a.average_daily} currency={cur} /> : "—"} hint={a.timeline.elapsed_days ? `Over ${a.timeline.elapsed_days} day(s) so far` : `Trip starts in ${a.timeline.days_until_start} day(s)`} />
-            <Stat label="Recommended per day" value={a.recommended_daily_allowance != null ? <Money amount={a.recommended_daily_allowance} currency={cur} /> : "—"} hint={a.recommended_daily_allowance == null ? "Needs a budget" : toNumber(a.recommended_daily_allowance) === 0 ? "Nothing left after expected spending" : `For the remaining ${a.timeline.elapsed_days ? a.timeline.remaining_days : a.timeline.total_days} day(s)`} />
+            <Stat label="Average per day" value={a.average_daily != null ? <Money amount={a.average_daily} currency={cur} /> : "—"} hint={a.timeline.elapsed_days ? `Over ${plural(a.timeline.elapsed_days, "day")} so far` : a.timeline.days_until_start === 0 ? "Trip starts today" : `Trip starts in ${plural(a.timeline.days_until_start, "day")}`} />
+            <Stat label="Recommended per day" value={a.recommended_daily_allowance != null ? <Money amount={a.recommended_daily_allowance} currency={cur} /> : "—"} hint={a.recommended_daily_allowance == null ? "Needs a budget" : toNumber(a.recommended_daily_allowance) === 0 ? "Nothing left after expected spending" : `For the remaining ${plural(a.timeline.elapsed_days ? a.timeline.remaining_days : a.timeline.total_days, "day")}`} />
             <Stat label="Budget used" value={a.budget_utilisation ? `${a.budget_utilisation}%` : "—"} hint={a.expected_utilisation ? `${a.expected_utilisation}% once everything expected is paid` : undefined} />
           </div>
 
@@ -153,7 +153,7 @@ export default function InsightsPage() {
               />
               <CardBody>
                 {a.goals.length === 0 ? (
-                  <EmptyState icon={<Target className="h-6 w-6" />} title="No goals yet" description={isManager ? "Set a target, e.g. food under NT$15,000." : "Trip admins can set spending goals."} className="py-6" />
+                  <EmptyState icon={<Target className="h-6 w-6" />} title="No goals yet" description={isManager ? `Set a target, e.g. food under ${money(toNumber(trip.budget) > 0 ? Math.round(toNumber(trip.budget) * 0.3) : 500, cur)}.` : "Trip admins can set spending goals."} className="py-6" />
                 ) : (
                   <ul className="flex flex-col gap-4">
                     {a.goals.map((g) => {
