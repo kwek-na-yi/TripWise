@@ -18,6 +18,7 @@ import type { Conversion, Expense, ExpenseCategory, ExpenseStatus, ParsedExpense
 import { Money } from "@/components/money";
 import { revealInStrip } from "@/lib/reveal";
 import { rovingKeyDown } from "@/lib/roving";
+import { cleanAmount } from "@/lib/amount-input";
 
 interface Participant {
   included: boolean;
@@ -307,7 +308,7 @@ export function ExpenseFormModal({ trip, expense, open, onClose, onSaved }: { tr
                 id="exp-amount"
                 inputMode="decimal"
                 value={form.amount}
-                onChange={(e) => set("amount", e.target.value.replace(/[^0-9.]/g, ""))}
+                onChange={(e) => set("amount", cleanAmount(e.target.value))}
                 className="h-14! bg-white text-2xl! font-semibold tabular"
                 placeholder="0.00"
                 invalid={!!errors.amount}
@@ -346,7 +347,7 @@ export function ExpenseFormModal({ trip, expense, open, onClose, onSaved }: { tr
             <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
               <Checkbox label="Use the rate I actually got" checked={form.manual_rate} onChange={(e) => set("manual_rate", e.target.checked)} />
               {form.manual_rate && (
-                <Input aria-label="Exchange rate" inputMode="decimal" className="w-36 bg-white tabular" value={form.exchange_rate} onChange={(e) => set("exchange_rate", e.target.value.replace(/[^0-9.]/g, ""))} placeholder={`${trip.base_currency} per ${form.currency}`} invalid={!!errors.exchange_rate} />
+                <Input aria-label="Exchange rate" inputMode="decimal" className="w-36 bg-white tabular" value={form.exchange_rate} onChange={(e) => set("exchange_rate", cleanAmount(e.target.value, 10, 10))} placeholder={`${trip.base_currency} per ${form.currency}`} invalid={!!errors.exchange_rate} />
               )}
             </div>
           )}
@@ -478,11 +479,11 @@ export function ExpenseFormModal({ trip, expense, open, onClose, onSaved }: { tr
                     </span>
                   )}
                   {p.included && form.split_method === "FIXED" && (
-                    <Input aria-label={`Amount for ${m.user.name}`} inputMode="decimal" className="w-28 tabular" value={p.amount} onChange={(e) => setParts((all) => ({ ...all, [m.user.id]: { ...all[m.user.id], amount: e.target.value.replace(/[^0-9.]/g, "") } }))} placeholder="0.00" />
+                    <Input aria-label={`Amount for ${m.user.name}`} inputMode="decimal" className="w-28 tabular" value={p.amount} onChange={(e) => setParts((all) => ({ ...all, [m.user.id]: { ...all[m.user.id], amount: cleanAmount(e.target.value) } }))} placeholder="0.00" />
                   )}
                   {p.included && form.split_method === "PERCENTAGE" && (
                     <div className="flex items-center gap-1">
-                      <Input aria-label={`Percentage for ${m.user.name}`} inputMode="decimal" className="w-20 tabular" value={p.percentage} onChange={(e) => setParts((all) => ({ ...all, [m.user.id]: { ...all[m.user.id], percentage: e.target.value.replace(/[^0-9.]/g, "") } }))} placeholder="0" />
+                      <Input aria-label={`Percentage for ${m.user.name}`} inputMode="decimal" className="w-20 tabular" value={p.percentage} onChange={(e) => setParts((all) => ({ ...all, [m.user.id]: { ...all[m.user.id], percentage: cleanAmount(e.target.value, 3, 3) } }))} placeholder="0" />
                       <span className="text-sm text-muted">%</span>
                     </div>
                   )}

@@ -13,6 +13,7 @@ import { COMMON_CURRENCIES } from "@/lib/currencies";
 import { formatDateTime } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import type { RateOverride } from "@/lib/types";
+import { cleanAmount } from "@/lib/amount-input";
 
 export default function CurrencyPage() {
   const overrides = useApi<RateOverride[]>("/currencies/overrides");
@@ -85,7 +86,7 @@ export default function CurrencyPage() {
                 </Select>
               </Field>
               <Field label="Rate" htmlFor="ov-rate" className="col-span-2" error={error ?? undefined}>
-                <Input id="ov-rate" inputMode="decimal" placeholder="e.g. 23.85" value={form.rate} onChange={(e) => setForm((f) => ({ ...f, rate: e.target.value.replace(/[^0-9.]/g, "") }))} />
+                <Input id="ov-rate" inputMode="decimal" placeholder="e.g. 23.85" value={form.rate} onChange={(e) => setForm((f) => ({ ...f, rate: cleanAmount(e.target.value, 10, 10) }))} />
               </Field>
               <Button type="submit" loading={busy} className="col-span-2">
                 Save manual rate

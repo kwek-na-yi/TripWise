@@ -14,6 +14,7 @@ import { useTrip } from "@/lib/trip-context";
 const MAX_MINUTES = 3 * 24 * 60;
 import { DurationField, TimeField } from "@/components/ui/time-input";
 import type { ItineraryDay, ItineraryStop, SavedLocation, StopKind } from "@/lib/types";
+import { cleanAmount } from "@/lib/amount-input";
 
 export const STOP_KINDS: { value: StopKind; label: string }[] = [
   { value: "ACTIVITY", label: "Activity" },
@@ -288,7 +289,7 @@ export function StopFormModal({
                 </option>
               ))}
             </Select>
-            <Input id="stop-cost" inputMode="decimal" className="min-w-0 flex-1 tabular" value={form.estimated_cost} onChange={(e) => set("estimated_cost", e.target.value.replace(/[^0-9.]/g, ""))} placeholder="No estimate" invalid={!!errors.estimated_cost} />
+            <Input id="stop-cost" inputMode="decimal" className="min-w-0 flex-1 tabular" value={form.estimated_cost} onChange={(e) => set("estimated_cost", cleanAmount(e.target.value))} placeholder="No estimate" invalid={!!errors.estimated_cost} />
           </div>
         </Field>
         <Field label="Notes" htmlFor="stop-notes" className="sm:col-span-2">

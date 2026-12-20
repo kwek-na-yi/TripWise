@@ -18,6 +18,7 @@ import { useTrip } from "@/lib/trip-context";
 import type { Balances, PairBalance, PairStatus, Reimbursement, ReimbursementMethod, ReimbursementStatus, UserSummary } from "@/lib/types";
 import { Money } from "@/components/money";
 import { useDisplayMode, useReferenceRate } from "@/lib/rates";
+import { cleanAmount } from "@/lib/amount-input";
 
 const PAIR_STATUS: Record<PairStatus, { label: string; tone: "danger" | "warning" | "navy" | "success" }> = {
   UNPAID: { label: "Unpaid", tone: "danger" },
@@ -110,7 +111,7 @@ function PayModal({ draft, currency, tripId, onClose, onDone }: { draft: PayDraf
           <Avatar id={draft.recipient.id} name={draft.recipient.name} src={draft.recipient.avatar} size={36} />
         </div>
         <Field label={`Amount (${currency})`} htmlFor="pay-amount" hint={`Outstanding: ${money(max, currency)}${approx(max)}. ${k && typed > 0 && Math.abs(typed - max) > 0.005 ? `This payment is about ${money(typed * k, home)}. ` : ""}Partial payments are fine.`}>
-          <Input id="pay-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} className="tabular text-lg" />
+          <Input id="pay-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(cleanAmount(e.target.value))} className="tabular text-lg" />
         </Field>
         <div className="flex gap-2">
           {[0.25, 0.5, 1].map((f) => (
