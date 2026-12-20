@@ -428,7 +428,7 @@ export interface OverviewTripRow {
 export interface Overview {
   home_currency: string;
   counts: { total: number; ongoing: number; upcoming: number; completed: number };
-  personal: { currency: string; owe: Money; owed: Money; net: Money; total_share: Money; unconverted_currencies: string[]; rate_note: string };
+  personal: { currency: string; owe: Money; owed: Money; net: Money; total_share: Money; unconverted_currencies: string[]; rate_note: string; converted?: boolean };
   trips: OverviewTripRow[];
   next_trip: OverviewTripRow | null;
   next_up: {

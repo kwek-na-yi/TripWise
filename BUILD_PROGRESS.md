@@ -30,6 +30,7 @@ _Last updated: 20 December 2026_
 | #20 | `fix/empty-trip-states` | New trips: one clear starting point on Expenses and Settle up instead of a page of zeros; empty itinerary days drop the duplicate AI card and empty stats; Food hides filters until something is saved; board offers Get ideas; proper plurals; goal example in the trip currency | Merged |
 | #22 | `fix/phone-rows` | Phones: expense rows show full titles (two lines) and payer names, with the sharing count beside the status; member rows put role and a labelled Remove on their own line; desktop role menus line up | Merged |
 | #23 | `fix/settle-phone` | Settle up on phones: member balances as a stacked list (the table overflowed), pair names no longer truncated by the status badge, stat tiles in a 2×2 grid | Merged |
+| #24 | `fix/home-and-food-phone` | Home: converted cross-trip totals marked ≈ (server flags `personal.converted`); hero card grows with its content so the status badge never hides under the photo credit. Food on phones: no empty photo blocks, filters in one row, names wrap to two lines | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
