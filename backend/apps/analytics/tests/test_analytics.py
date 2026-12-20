@@ -51,6 +51,9 @@ class AnalyticsTests(APITestCase):
         self.assertEqual(s["forecast"], D("3500.00"))
         self.assertEqual(s["budget_utilisation"], D("10.0"))
         self.assertEqual(s["health"]["flags"][0]["level"], "critical")
+        # Structured fields let the client phrase the flag in the display currency.
+        self.assertEqual(s["health"]["flags"][0]["code"], "overdue")
+        self.assertEqual(s["health"]["flags"][0]["amount"], "2000.00")
 
     def test_reimbursements_do_not_change_expenditure(self):
         t = self.trip()

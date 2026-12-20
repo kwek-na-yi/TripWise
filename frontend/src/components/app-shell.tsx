@@ -8,7 +8,7 @@ import {
   Bell,
   ChevronsUpDown,
   Coins,
-  LayoutDashboard,
+  Home,
   LogOut,
   Menu,
   Plane,
@@ -32,7 +32,7 @@ import type { Trip } from "@/lib/types";
 /* ------------------------------------------------------------------ */
 
 const GLOBAL_NAV: { href: string; label: string; short: string; icon: LucideIcon }[] = [
-  { href: "/overview", label: "Overview", short: "Overview", icon: LayoutDashboard },
+  { href: "/overview", label: "Home", short: "Home", icon: Home },
   { href: "/trips", label: "My Trips", short: "Trips", icon: Plane },
   { href: "/currency", label: "Currency Converter", short: "Currency", icon: Coins },
   { href: "/notifications", label: "Notifications", short: "Alerts", icon: Bell },

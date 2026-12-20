@@ -333,6 +333,10 @@ export interface GoalProgress {
 export interface HealthFlag {
   level: "critical" | "serious" | "warning" | "info";
   message: string;
+  /** Present on current servers: lets the client phrase the flag in the display currency. */
+  code?: "overdue" | "forecast_over" | "near_budget" | "outstanding" | "pending";
+  amount?: Money;
+  count?: number;
 }
 
 export interface MemberContribution {

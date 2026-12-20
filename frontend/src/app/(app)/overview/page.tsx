@@ -1,5 +1,6 @@
 "use client";
 
+import { ActivityFeed } from "@/components/activity-feed";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -9,11 +10,11 @@ import { JoinTripModal, TripFormModal } from "@/components/trips/trip-form";
 import { STATUS_BADGE, TripCard, TripCover } from "@/components/trips/trip-card";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
-import { Avatar, Badge, ProgressBar, Stat } from "@/components/ui/data";
+import { Badge, ProgressBar, Stat } from "@/components/ui/data";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { Disclosure } from "@/components/ui/form";
 import { useAuth } from "@/lib/auth";
-import { formatDate, formatDateRange, timeAgo, toNumber } from "@/lib/format";
+import { formatDate, formatDateRange, toNumber } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { formatTime12 } from "@/lib/time-input";
 import type { Overview, OverviewTripRow } from "@/lib/types";
@@ -49,12 +50,17 @@ function NextTripHero({ row }: { row: OverviewTripRow }) {
           </div>
         </div>
         {budget > 0 && (
-          <div className="w-full max-w-[240px] rounded-2xl bg-white/10 p-3 backdrop-blur">
-            <div className="flex justify-between text-xs text-navy-100/90">
-              <span>Expected</span>
-              <span className="tabular">
-                <Money amount={finance.expected} currency={finance.currency} compact /> / <Money amount={budget} currency={finance.currency} compact />
-              </span>
+          <div className="w-full max-w-[300px] rounded-2xl bg-white/10 p-3 backdrop-blur">
+            <div className="text-xs text-navy-100/90">
+              {toNumber(finance.expected) > budget ? (
+                <>
+                  Heading <Money amount={toNumber(finance.expected) - budget} currency={finance.currency} compact className="font-semibold text-white" /> over the <Money amount={budget} currency={finance.currency} compact /> budget
+                </>
+              ) : (
+                <>
+                  <Money amount={budget - toNumber(finance.expected)} currency={finance.currency} compact className="font-semibold text-white" /> left of the <Money amount={budget} currency={finance.currency} compact /> budget
+                </>
+              )}
             </div>
             <ProgressBar value={toNumber(finance.expected)} max={budget} tone="accent" className="mt-2 bg-white/20" label="Expected spending against the budget" />
           </div>
@@ -256,24 +262,7 @@ export default function OverviewPage() {
                   {o.activity.length === 0 ? (
                     <p className="text-sm text-muted">No activity yet.</p>
                   ) : (
-                    <ul className="flex flex-col gap-3">
-                      {o.activity.slice(0, 6).map((a) => (
-                        <li key={a.id} className="flex gap-3 text-sm">
-                          <Avatar id={a.actor?.id} name={a.actor?.name ?? "?"} src={a.actor?.avatar} size={28} />
-                          <div className="min-w-0">
-                            <div>
-                              <span className="font-medium text-navy-900">{a.actor?.name ?? "Someone"}</span> {a.summary}
-                            </div>
-                            <div className="text-xs text-muted">
-                              <Link href={`/trips/${a.trip.id}`} className="hover:underline">
-                                {a.trip.name}
-                              </Link>{" "}
-                              · {timeAgo(a.created_at)}
-                            </div>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
+                    <ActivityFeed entries={o.activity} showTrip />
                   )}
                 </CardBody>
               </Card>
