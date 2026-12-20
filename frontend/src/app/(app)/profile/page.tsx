@@ -73,7 +73,7 @@ export default function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Your profile" subtitle="How other travellers see you in shared trips." />
+      <PageHeader title="Your profile" subtitle="Your name, photo and email are what other members of your trips see." />
       <Card className="mb-6">
         <CardBody className="flex flex-col items-center gap-5 sm:flex-row">
           <div className="relative">
@@ -115,10 +115,10 @@ export default function ProfilePage() {
             <Field label="Last name" htmlFor="last_name">
               <Input id="last_name" value={form.last_name} onChange={set("last_name")} />
             </Field>
-            <Field label="Phone" htmlFor="phone" hint="Optional — visible to members of your trips.">
+            <Field label="Phone" htmlFor="phone" hint="Optional. Private to you: not shown to other members.">
               <Input id="phone" value={form.phone} onChange={set("phone")} />
             </Field>
-            <Field label="Bio" htmlFor="bio" className="sm:col-span-2" hint={`${form.bio.length}/280`}>
+            <Field label="Bio" htmlFor="bio" className="sm:col-span-2" hint={`Private to you · ${form.bio.length}/280`}>
               <Textarea id="bio" maxLength={280} value={form.bio} onChange={set("bio")} placeholder="Foodie, early riser, keeper of the spreadsheet…" />
             </Field>
             <div className="sm:col-span-2 flex justify-end">
