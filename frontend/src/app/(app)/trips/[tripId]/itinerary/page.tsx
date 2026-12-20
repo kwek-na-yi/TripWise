@@ -450,7 +450,9 @@ function ItineraryInner() {
   const issuesByStop = useMemo(() => {
     const map = new Map<number, ItineraryIssue[]>();
     for (const i of day?.analysis.issues ?? []) {
-      if (i.code === "packed" || i.code === "outside_trip") continue;
+      // Day-wide notes, and "travel time not set", which the connector between stops already says
+      // (repeating it on every card buried the plan); it's summed up once for the day instead.
+      if (i.code === "packed" || i.code === "outside_trip" || i.code === "travel_unknown") continue;
       const target = i.code === "split_cluster" ? i.stop_ids[0] : i.stop_ids[i.stop_ids.length - 1];
       map.set(target, [...(map.get(target) ?? []), i]);
     }
@@ -493,6 +495,7 @@ function ItineraryInner() {
   if (res.error || !day) return <ErrorState message={res.error?.message} onRetry={res.reload} />;
 
   const dayLevel = day.analysis.issues.filter((i) => i.code === "packed" || i.code === "outside_trip");
+  const unknownTravel = day.analysis.issues.filter((i) => i.code === "travel_unknown").length;
   const visited = day.stops.filter((s) => s.visited).length;
 
   return (
@@ -611,6 +614,12 @@ function ItineraryInner() {
                 {i.message}
               </Notice>
             ))}
+            {unknownTravel > 0 && (
+              <p className="mb-4 flex items-start gap-1.5 text-xs leading-5 text-muted" data-testid="travel-unknown-note">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                {unknownTravel === 1 ? "One travel time isn't set" : `${unknownTravel} travel times aren't set`}, so timing checks assume no travel there. Use &ldquo;Compare ways to get here&rdquo; between stops to add real ones.
+              </p>
+            )}
             {scheduleIssues && scheduleIssues.some((i) => i.level === "critical") && (
               <Notice tone="danger" title="Auto-schedule couldn't fit everything" className="mb-4">
                 {scheduleIssues
