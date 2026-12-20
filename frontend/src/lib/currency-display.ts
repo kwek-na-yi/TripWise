@@ -61,8 +61,13 @@ export function describeConversion(args: {
 
   if (currency === home) return { kind: "same", home, ...empty, label: "" };
 
+  // A sample rate stored with an expense (seed/offline data) was never a real rate: once a live
+  // rate is known, use that, so the row agrees with the totals instead of showing a second figure.
+  const liveReference = !!referenceRate && !referenceRate.is_sample && toNum(referenceRate.rate) > 0;
+  const storedIsPlaceholder = transactionRate?.source === "SAMPLE" && liveReference;
+
   // 1) The transaction's own rate, when it converts straight into the home currency.
-  if (transactionRate && transactionRate.to === home && transactionRate.source !== "IDENTITY") {
+  if (transactionRate && transactionRate.to === home && transactionRate.source !== "IDENTITY" && !storedIsPlaceholder) {
     const rate = toNum(transactionRate.value);
     if (Number.isFinite(rate) && rate > 0 && Number.isFinite(amount)) {
       const source = transactionRate.source ?? null;

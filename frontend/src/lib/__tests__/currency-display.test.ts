@@ -35,6 +35,21 @@ describe("describeConversion", () => {
     assert.equal(sample.isSample, true);
   });
 
+  it("replaces a stored sample rate with today's live rate, but keeps it when only samples exist", () => {
+    const LIVE = { rate: "0.039312", source: "PROVIDER", as_of: "2026-12-20T00:00:00Z", is_sample: false };
+    const stored = { value: "0.0417445483", to: "SGD", source: "SAMPLE" };
+    const live = describeConversion({ amount: "4800", currency: "TWD", home: "SGD", transactionRate: stored, referenceRate: LIVE });
+    assert.equal(live.kind, "reference");
+    assert.equal(live.isSample, false);
+    assert.equal(Math.round((live.converted ?? 0) * 100) / 100, 188.7);
+    const offline = describeConversion({ amount: "4800", currency: "TWD", home: "SGD", transactionRate: stored, referenceRate: SAMPLE });
+    assert.equal(offline.kind, "historical");
+    assert.equal(offline.isSample, true);
+    // Real stored rates always win over today's rate.
+    const real = describeConversion({ amount: "4800", currency: "TWD", home: "SGD", transactionRate: { ...stored, source: "PROVIDER" }, referenceRate: LIVE });
+    assert.equal(real.kind, "historical");
+  });
+
   it("falls back to a clearly labelled reference rate when the stored rate is into another currency", () => {
     // e.g. a JPY expense on a TWD-based trip: its stored rate converts into TWD, not SGD.
     const c = describeConversion({
