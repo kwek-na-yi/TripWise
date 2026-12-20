@@ -32,7 +32,8 @@ test.describe.serial("TripWise core journeys", () => {
 
   test("1. register", async () => {
     await register(a, alex.name, alex.email);
-    await expect(a.getByRole("heading", { name: /Welcome back, Alex/ })).toBeVisible();
+    // A brand-new account has no trips yet, so it is greeted rather than welcomed back.
+    await expect(a.getByRole("heading", { name: /^Welcome, Alex/ })).toBeVisible();
   });
 
   test("2. login", async () => {
@@ -40,7 +41,8 @@ test.describe.serial("TripWise core journeys", () => {
     await a.goto("/overview");
     await expect(a).toHaveURL(/\/login/);
     await login(a, alex.email);
-    await expect(a.getByRole("heading", { name: /Welcome back, Alex/ })).toBeVisible();
+    // A brand-new account has no trips yet, so it is greeted rather than welcomed back.
+    await expect(a.getByRole("heading", { name: /^Welcome, Alex/ })).toBeVisible();
   });
 
   test("3. create trip", async () => {
@@ -50,7 +52,9 @@ test.describe.serial("TripWise core journeys", () => {
     await dialog.locator("#trip-destination").fill("Seoul, South Korea");
     await dialog.locator("#trip-start").fill(isoDate(0));
     await dialog.locator("#trip-end").fill(isoDate(3));
-    // Keep everything in one currency so the amounts below are exact.
+    // Keep everything in one currency so the amounts below are exact. Currencies live under
+    // "More options" (the local one is normally detected from the destination).
+    await dialog.getByRole("button", { name: /More options/ }).click();
     await dialog.locator("#trip-base").selectOption("SGD");
     await dialog.locator("#trip-dest-cur").selectOption("SGD");
     await dialog.locator("#trip-budget").fill("2000");

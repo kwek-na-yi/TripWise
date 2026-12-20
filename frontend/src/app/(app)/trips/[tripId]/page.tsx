@@ -5,6 +5,7 @@ import { ArrowRight, CalendarDays, CalendarRange, Compass, MapPin, Receipt, Spar
 import { ActivityFeed } from "@/components/activity-feed";
 import { BudgetMeter, HealthBadge, HealthFlags } from "@/components/finance";
 import { CoverCredit, TripCover } from "@/components/trips/trip-card";
+import { GetStarted } from "@/components/trips/get-started";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Avatar, Badge, ProgressBar } from "@/components/ui/data";
@@ -15,7 +16,7 @@ import { useApi } from "@/lib/hooks";
 import { formatTime12 } from "@/lib/time-input";
 import { useTrip } from "@/lib/trip-context";
 import type { Paginated } from "@/lib/api";
-import type { ActivityEntry, Itinerary, TripAnalytics } from "@/lib/types";
+import type { ActivityEntry, Itinerary, SavedLocation, TripAnalytics } from "@/lib/types";
 import { Money } from "@/components/money";
 
 export default function TripOverviewPage() {
@@ -23,6 +24,7 @@ export default function TripOverviewPage() {
   const activity = useApi<Paginated<ActivityEntry>>(`/trips/${trip.id}/activity`, { page_size: 30 });
   const analytics = useApi<TripAnalytics>(`/trips/${trip.id}/analytics`);
   const itinerary = useApi<Itinerary>(`/trips/${trip.id}/itinerary`);
+  const places = useApi<SavedLocation[]>(`/trips/${trip.id}/locations`);
   const today = new Date().toISOString().slice(0, 10);
   const days = itinerary.data?.days ?? [];
   const nextDay = days.find((d) => d.date >= today && d.stops.some((s) => !s.visited)) ?? null;
@@ -57,6 +59,16 @@ export default function TripOverviewPage() {
           </div>
         </div>
       </div>
+      {itinerary.data && places.data && (
+        <GetStarted
+          steps={[
+            { key: "invite", title: "Invite your group", detail: "Share a code or send email invites so everyone can plan and split costs.", href: `${base}/manage`, done: trip.members.length > 1 },
+            { key: "ideas", title: "Collect places", detail: "Suggest spots on the group board; everyone says what they're keen on.", href: `${base}/board`, done: places.data.length > 0 },
+            { key: "plan", title: "Plan the days", detail: "Let TripWise draft the days from your board, then keep what you like.", href: `${base}/plan`, done: itinerary.data.days.some((d) => d.stops.length > 0) },
+            { key: "budget", title: "Set a budget", detail: "Optional, but it lets TripWise warn you before you overspend.", href: isManager ? `${base}/manage?edit=1` : `${base}/expenses`, done: toNumber(trip.budget) > 0 },
+          ]}
+        />
+      )}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           { href: `${base}/plan`, icon: Sparkles, label: "Plan the trip with AI" },

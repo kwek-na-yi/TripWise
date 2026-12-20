@@ -188,7 +188,8 @@ export default function ManageTripPage() {
   const { user } = useAuth();
   const router = useRouter();
   const toast = useToast();
-  const [editing, setEditing] = useState(false);
+  // "?edit=1" (from the trip's setup checklist) opens the trip form straight away for admins.
+  const [editing, setEditing] = useState(() => isManager && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("edit") === "1");
   const [removing, setRemoving] = useState<Membership | null>(null);
   const [deleting, setDeleting] = useState(false);
   const me = trip.members.find((m) => m.user.id === user?.id);

@@ -11,7 +11,7 @@ from apps.core.permissions import TripScopedMixin
 
 from apps.itinerary.models import ItineraryDay, ItineraryStop
 
-from . import board, external, geoapify, photos, weather
+from . import board, destinations, external, geoapify, photos, weather
 from .models import SavedLocation
 from .providers import get_places_provider
 from .serializers import SavedLocationSerializer
@@ -230,3 +230,10 @@ class PlacePhotosView(TripScopedMixin, APIView):
 
     def post(self, request, trip_id):
         return Response(photos.refresh(self.trip, user=request.user))
+
+
+class DestinationLookupView(APIView):
+    """Where a typed destination is and its local currency, to prefill trip setup (keyless, cached)."""
+
+    def get(self, request):
+        return Response(destinations.lookup(request.query_params.get("q", "")[:120]))
