@@ -27,6 +27,7 @@ _Last updated: 20 December 2026_
 | #17 | `feature/ai-to-itinerary` | AI ideas linked to real places (Geoapify/OSM: name, address, coordinates, provider ID; name + precision + distance checked, never guessed); one-click Add to board / Add to day / View on map, idempotent; AI plans may name well-known public places, which are verified and pinned on apply, others reported; preview explains what adding does | Merged |
 | #18 | `fix/polish-round-1` | Ask TripWise: chat first on phones, compact shortcuts, labelled New, "Ask now" for questions saved while AI was off, thinking indicator; notifications: icon actions so text gets the width, grouped money (1,000.00 TWD) in new messages; board: slim photo placeholder on phones | Merged |
 | #19 | `perf/fewer-requests` | Identical in-flight GETs share one request (about 40% fewer API calls per page); trips expose `destination_photo_checked`, so the cover lookup stops posting on every visit | Merged |
+| #20 | `fix/empty-trip-states` | New trips: one clear starting point on Expenses and Settle up instead of a page of zeros; empty itinerary days drop the duplicate AI card and empty stats; Food hides filters until something is saved; board offers Get ideas; proper plurals; goal example in the trip currency | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
