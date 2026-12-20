@@ -6,7 +6,9 @@ import { Modal } from "@/components/ui/dialog";
 import { Checkbox, Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
 import { api, ApiError } from "@/lib/api";
 import { formatDate, minutesToLabel } from "@/lib/format";
+import { useDisplayMode } from "@/lib/rates";
 import { durationBetween, endOf, formatTime12, minutesOf } from "@/lib/time-input";
+import { useTrip } from "@/lib/trip-context";
 
 /** Longest single activity (an overnight train, a two-night island stay); matches the API. */
 const MAX_MINUTES = 3 * 24 * 60;
@@ -64,8 +66,14 @@ export function StopFormModal({
     travel_mode: stop?.travel_mode ?? "",
     notes: stop?.notes ?? "",
     is_locked: stop?.is_locked ?? false,
+    estimated_cost: stop?.estimated_cost == null ? "" : String(Number(stop.estimated_cost)),
+    estimated_cost_currency: stop?.estimated_cost_currency || "",
     };
   });
+  const { trip } = useTrip();
+  const { home } = useDisplayMode();
+  const costCurrencies = [...new Set([trip.base_currency, trip.destination_currency, home].filter(Boolean))];
+  const costCurrency = form.estimated_cost_currency || trip.base_currency;
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -94,6 +102,7 @@ export function StopFormModal({
     if (!(dur >= 5 && dur <= MAX_MINUTES)) errs.duration_minutes = "Between 5 minutes and 3 days, e.g. 1h 30m or 26h.";
     if (!startOk) errs.start_time = "Type a time like 7pm or 19:30, or leave it empty.";
     if (form.travel_minutes && !(Number(form.travel_minutes) >= 0 && Number(form.travel_minutes) <= 1440)) errs.travel_minutes = "Between 0 and 1440 minutes.";
+    if (form.estimated_cost && !(Number(form.estimated_cost) >= 0)) errs.estimated_cost = "A number, e.g. 350.";
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setBusy(true);
@@ -110,6 +119,8 @@ export function StopFormModal({
       travel_mode: form.travel_mode.trim(),
       notes: form.notes,
       is_locked: form.is_locked,
+      estimated_cost: form.estimated_cost === "" ? null : form.estimated_cost,
+      ...(form.estimated_cost === "" ? {} : { estimated_cost_currency: costCurrency }),
     };
     try {
       if (stop) await api(`/trips/${tripId}/itinerary/stops/${stop.id}`, { method: "PATCH", body });
@@ -260,6 +271,25 @@ export function StopFormModal({
         </Field>
         <Field label="How (optional)" htmlFor="stop-mode">
           <Input id="stop-mode" value={form.travel_mode} onChange={(e) => set("travel_mode", e.target.value)} maxLength={20} placeholder="MRT, walk, taxi…" />
+        </Field>
+        <Field
+          label="Estimated cost per person"
+          htmlFor="stop-cost"
+          optional
+          error={errors.estimated_cost}
+          className="sm:col-span-2"
+          hint="Your own estimate (a ticket, a typical meal). It feeds the day's spending estimate; it is never recorded as an expense."
+        >
+          <div className="flex gap-2">
+            <Select aria-label="Estimate currency" className="w-28! shrink-0" value={costCurrency} onChange={(e) => set("estimated_cost_currency", e.target.value)}>
+              {costCurrencies.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </Select>
+            <Input id="stop-cost" inputMode="decimal" className="min-w-0 flex-1 tabular" value={form.estimated_cost} onChange={(e) => set("estimated_cost", e.target.value.replace(/[^0-9.]/g, ""))} placeholder="No estimate" invalid={!!errors.estimated_cost} />
+          </div>
         </Field>
         <Field label="Notes" htmlFor="stop-notes" className="sm:col-span-2">
           <Textarea id="stop-notes" value={form.notes} onChange={(e) => set("notes", e.target.value)} maxLength={2000} className="min-h-[64px]" />

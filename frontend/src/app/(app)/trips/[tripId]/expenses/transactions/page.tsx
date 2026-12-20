@@ -66,6 +66,8 @@ function Transactions() {
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [mine, setMine] = useState(false);
+  // From an itinerary day's spending panel: only expenses dated that day.
+  const [onDate, setOnDate] = useState(() => (/^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") ? params.get("date")! : ""));
   const [sort, setSort] = useState<SortKey>("date_desc");
   const [creating, setCreating] = useState(() => params.get("new") === "1");
   const [editing, setEditing] = useState<Expense | null>(null);
@@ -76,7 +78,7 @@ function Transactions() {
     return () => clearTimeout(t);
   }, [search]);
 
-  const expenses = useApi<Expense[]>(`/trips/${trip.id}/expenses`, { status, category, search: debounced, mine: mine ? 1 : undefined });
+  const expenses = useApi<Expense[]>(`/trips/${trip.id}/expenses`, { status, category, search: debounced, mine: mine ? 1 : undefined, date_from: onDate || undefined, date_to: onDate || undefined });
   const selected = expenses.data?.find((e) => e.id === selectedId) ?? null;
 
   const grouped = useMemo(() => {
@@ -91,7 +93,7 @@ function Transactions() {
     }
     return [...groups.entries()];
   }, [expenses.data, sort]);
-  const filtered = !!(status || category || debounced || mine);
+  const filtered = !!(status || category || debounced || mine || onDate);
 
   function upsert(e: Expense) {
     expenses.setData((list) => {
@@ -154,6 +156,20 @@ function Transactions() {
             ))}
           </div>
           <div className="flex items-center gap-4">
+            {onDate && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOnDate("");
+                  router.replace(`/trips/${trip.id}/expenses/transactions`);
+                }}
+                className="inline-flex items-center gap-1 rounded-full bg-navy-100 px-3 py-1 text-[13px] font-semibold text-navy-900 hover:bg-navy-200"
+                aria-label={`Showing ${formatDate(onDate, { weekday: "short", day: "numeric", month: "short" })} only. Show all dates`}
+                data-testid="date-filter"
+              >
+                {formatDate(onDate, { weekday: "short", day: "numeric", month: "short" })} <span aria-hidden>×</span>
+              </button>
+            )}
             <Checkbox label="Involving me" checked={mine} onChange={(e) => setMine(e.target.checked)} />
             {expenses.data && (
               <span className="text-[13px] text-muted" aria-live="polite">

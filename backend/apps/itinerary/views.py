@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 
 from apps.accounts.serializers import UserSummarySerializer
 from apps.core.permissions import TripScopedMixin
+from apps.currencies.models import Currency
 from apps.locations.models import SavedLocation
 from apps.locations.serializers import LocationRefSerializer
 
@@ -35,6 +36,7 @@ class StopSerializer(serializers.ModelSerializer):
         fields = [
             "id", "day", "position", "title", "kind", "location", "start_time", "starts_next_day", "starts_at", "ends_at", "end_time", "ends_on_later_day",
             "duration_minutes", "travel_minutes", "travel_mode", "is_locked", "visited", "notes", "updated_by", "updated_at",
+            "estimated_cost", "estimated_cost_currency",
         ]
 
     def get_starts_at(self, obj):
@@ -66,9 +68,22 @@ class StopWriteSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ItineraryStop
-        fields = ["day", "title", "kind", "location", "start_time", "starts_next_day", "duration_minutes", "travel_minutes", "travel_mode", "is_locked", "visited", "notes"]
+        fields = [
+            "day", "title", "kind", "location", "start_time", "starts_next_day", "duration_minutes", "travel_minutes", "travel_mode", "is_locked", "visited", "notes",
+            "estimated_cost", "estimated_cost_currency",
+        ]
+
+    def validate_estimated_cost_currency(self, v):
+        v = (v or "").upper()
+        if v and not Currency.objects.filter(code=v).exists():
+            raise serializers.ValidationError("Choose a supported currency.")
+        return v
 
     def validate(self, attrs):
+        if attrs.get("estimated_cost") is not None and not attrs.get("estimated_cost_currency") and not getattr(self.instance, "estimated_cost_currency", ""):
+            attrs["estimated_cost_currency"] = self.context["trip"].base_currency_id
+        if "estimated_cost" in attrs and attrs["estimated_cost"] is None:
+            attrs["estimated_cost_currency"] = ""
         # Without a start time, "next day" means nothing.
         if "start_time" in attrs and attrs["start_time"] is None:
             attrs["starts_next_day"] = False
@@ -102,6 +117,9 @@ def itinerary_payload(trip):
         ds = by_day.get(d.id, [])
         out.append({**DaySerializer(d).data, "index": i, "in_trip": trip.start_date <= d.date <= trip.end_date, "stops": StopSerializer(ds, many=True).data, "analysis": services.analyse(d, ds)})
     _flag_overnight_clashes(days, by_day, out)
+    spending = services.day_spending(trip, days, by_day)
+    for d, o in zip(days, out):
+        o["spending"] = spending[d.id]
     return {
         "days": out,
         "totals": {"stops": len(stops), "visited": sum(1 for s in stops if s.visited), "issues": len({(x["code"], tuple(x["stop_ids"])) for d in out for x in d["analysis"]["issues"] if x["level"] == "critical"})},
