@@ -8,7 +8,7 @@ import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
 import { Avatar, Badge, ProgressBar, Stat } from "@/components/ui/data";
 import { Modal } from "@/components/ui/dialog";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/feedback";
-import { Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
+import { Disclosure, Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -209,6 +209,40 @@ export default function SettlementsPage() {
 
   const toConfirm = (history.data ?? []).filter((r) => r.status === "AWAITING_CONFIRMATION" && r.recipient.id === user?.id);
   const b = balances.data;
+  const mine = (b?.pairs ?? []).filter((p) => p.involves_me);
+  const others = (b?.pairs ?? []).filter((p) => !p.involves_me);
+
+  const pairRow = (p: PairBalance) => {
+    const st = PAIR_STATUS[p.status];
+    const owed = toNumber(p.owed);
+    return (
+      <li key={`${p.debtor.id}-${p.creditor.id}`} className={clsx("rounded-2xl border p-4", p.involves_me ? "border-navy-200 bg-navy-50/40" : "border-line")} data-testid="balance-row">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+            <Avatar id={p.debtor.id} name={p.debtor.name} src={p.debtor.avatar} size={28} />
+            <span className="truncate font-medium text-navy-900">{p.debtor.id === user?.id ? "You" : p.debtor.name}</span>
+            <ArrowRight className="h-4 w-4 shrink-0 text-muted" />
+            <Avatar id={p.creditor.id} name={p.creditor.name} src={p.creditor.avatar} size={28} />
+            <span className="truncate font-medium text-navy-900">{p.creditor.id === user?.id ? "You" : p.creditor.name}</span>
+          </div>
+          <Badge tone={st.tone}>{st.label}</Badge>
+        </div>
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-[180px] flex-1">
+            <div className="text-xl font-semibold tabular text-navy-900">
+              <Money amount={p.remaining} currency={cur} /> <span className="text-sm font-normal text-muted">remaining</span>
+            </div>
+            <ProgressBar value={toNumber(p.paid)} max={owed} tone="success" className="mt-2" label="Paid so far" />
+            <div className="mt-1 text-xs text-muted tabular">
+              <Money amount={p.paid} currency={cur} /> of <Money amount={p.owed} currency={cur} /> paid back
+              {toNumber(p.awaiting) > 0 && ` · ${money(p.awaiting, cur)} awaiting confirmation`}
+            </div>
+          </div>
+          {pairAction(p)}
+        </div>
+      </li>
+    );
+  };
 
   function pairAction(p: PairBalance) {
     if (p.status === "SETTLED" || toNumber(p.available_to_pay) <= 0) return null;
@@ -273,44 +307,25 @@ export default function SettlementsPage() {
 
           <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
             <Card>
-              <CardHeader title="Balances" subtitle="From paid expenses only. Opposite debts between two people cancel out." />
+              <CardHeader title="Your balances" subtitle="From paid expenses only. Opposite debts between two people cancel out." />
               <CardBody>
                 {b.pairs.length === 0 ? (
                   <EmptyState icon={<CheckCircle2 className="h-6 w-6" />} title="All square" description="No one owes anything yet. Debts appear once a shared expense is marked paid." className="py-8" />
                 ) : (
-                  <ul className="flex flex-col gap-3">
-                    {b.pairs.map((p) => {
-                      const st = PAIR_STATUS[p.status];
-                      const owed = toNumber(p.owed);
-                      return (
-                        <li key={`${p.debtor.id}-${p.creditor.id}`} className={clsx("rounded-2xl border p-4", p.involves_me ? "border-navy-200 bg-navy-50/40" : "border-line")} data-testid="balance-row">
-                          <div className="flex flex-wrap items-center gap-3">
-                            <div className="flex min-w-0 flex-1 items-center gap-2 text-sm">
-                              <Avatar id={p.debtor.id} name={p.debtor.name} src={p.debtor.avatar} size={28} />
-                              <span className="truncate font-medium text-navy-900">{p.debtor.id === user?.id ? "You" : p.debtor.name}</span>
-                              <ArrowRight className="h-4 w-4 shrink-0 text-muted" />
-                              <Avatar id={p.creditor.id} name={p.creditor.name} src={p.creditor.avatar} size={28} />
-                              <span className="truncate font-medium text-navy-900">{p.creditor.id === user?.id ? "You" : p.creditor.name}</span>
-                            </div>
-                            <Badge tone={st.tone}>{st.label}</Badge>
-                          </div>
-                          <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
-                            <div className="min-w-[180px] flex-1">
-                              <div className="text-xl font-semibold tabular text-navy-900">
-                                <Money amount={p.remaining} currency={cur} /> <span className="text-sm font-normal text-muted">remaining</span>
-                              </div>
-                              <ProgressBar value={toNumber(p.paid)} max={owed} tone="success" className="mt-2" label="Paid so far" />
-                              <div className="mt-1 text-xs text-muted tabular">
-                                <Money amount={p.paid} currency={cur} /> of <Money amount={p.owed} currency={cur} /> paid back
-                                {toNumber(p.awaiting) > 0 && ` · ${money(p.awaiting, cur)} awaiting confirmation`}
-                              </div>
-                            </div>
-                            {pairAction(p)}
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  <>
+                    {mine.length > 0 ? (
+                      <ul className="flex flex-col gap-3">{mine.map(pairRow)}</ul>
+                    ) : (
+                      <p className="flex items-center gap-2 text-sm text-slate-700">
+                        <CheckCircle2 className="h-4 w-4 text-success" /> You don&apos;t owe anyone and no one owes you.
+                      </p>
+                    )}
+                    {others.length > 0 && (
+                      <Disclosure className="mt-4" label={`Between other members (${others.length})`} defaultOpen={mine.length === 0}>
+                        <ul className="flex flex-col gap-3">{others.map(pairRow)}</ul>
+                      </Disclosure>
+                    )}
+                  </>
                 )}
               </CardBody>
             </Card>

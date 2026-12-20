@@ -21,7 +21,8 @@ _Last updated: 20 December 2026_
 | #11 | `feature/place-photos` | Real, freely licensed photos of saved places (Wikipedia/Wikidata/Commons), matched by coordinates and name, with credit and licence; Wikipedia links; placeholders otherwise | Merged |
 | #12 | `feature/visual-trips` | Destination photo for trips without an uploaded cover (article by name, accepted only within 30 km of the geocoded destination), credited on Home, My Trips and the trip overview; place thumbnails on itinerary stops | Merged |
 | #13 | `feature/easier-trip-setup` | Create-trip form: name, destination, dates and optional budget up front; local currency detected from the destination (keyless geocoding + ISO country currency); other settings under More options. "Get your trip ready" checklist on new trips; "Welcome" for new accounts | Merged |
-| #14 | `feature/map-place-details` | Map: place photos in the list and the selected-place panel, Wikipedia link, photo lookup from the map page | In progress |
+| #14 | `feature/map-place-details` | Map: place photos in the list and the selected-place panel, Wikipedia link, photo lookup from the map page | Merged |
+| #15 | `feature/settle-up-focus` | Settle up: your own balances first, other members' debts folded under "Between other members" | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
