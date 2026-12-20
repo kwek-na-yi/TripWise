@@ -84,9 +84,10 @@ test.describe.serial("TripWise core journeys", () => {
 
   test("6. add an expense (equal split)", async () => {
     const dialog = await startExpense(a, tripId, "Korean BBQ dinner", "120");
-    await dialog.getByRole("button", { name: "Review" }).click();
-    await expect(dialog.getByText("Check the details. Nothing is saved until you confirm.")).toBeVisible();
-    await dialog.getByRole("button", { name: "Confirm & save" }).click();
+    // What will be saved is spelled out above the button before anything is sent.
+    await expect(dialog.getByTestId("expense-summary")).toContainText("paid");
+    await expect(dialog.getByTestId("expense-summary")).toContainText("Korean BBQ dinner, split 2 ways");
+    await dialog.getByRole("button", { name: "Add expense" }).click();
     await expect(dialog).toBeHidden();
     await expect(a.getByText("Korean BBQ dinner").first()).toBeVisible();
   });
@@ -96,14 +97,28 @@ test.describe.serial("TripWise core journeys", () => {
     await dialog.getByRole("radio", { name: "Fixed", exact: true }).click();
     await dialog.getByLabel(`Amount for ${alex.name}`).fill("30");
     await dialog.getByLabel(`Amount for ${bea.name}`).fill("60");
-    await dialog.getByRole("button", { name: "Review" }).click();
+    await expect(dialog.getByTestId("expense-summary")).toContainText("doesn't add up yet");
+    await dialog.getByRole("button", { name: "Add expense" }).click();
     // 30 + 60 ≠ 100: blocked before anything is saved
-    await expect(dialog.getByRole("button", { name: "Confirm & save" })).toBeHidden();
+    await expect(dialog.getByText("Fixed amounts total 90.00 but the expense is 100.00.")).toBeVisible();
+    await expect(dialog).toBeVisible();
     await dialog.getByLabel(`Amount for ${bea.name}`).fill("70");
-    await dialog.getByRole("button", { name: "Review" }).click();
-    await dialog.getByRole("button", { name: "Confirm & save" }).click();
+    await dialog.getByRole("button", { name: "Add expense" }).click();
     await expect(dialog).toBeHidden();
     await expect(a.getByText("Museum tickets").first()).toBeVisible();
+  });
+
+  test("7b. edit an expense: the form opens filled in and saves in one step", async () => {
+    await a.goto(`/trips/${tripId}/expenses/transactions`);
+    await a.getByRole("button", { name: "Museum tickets", exact: true }).first().click();
+    await a.getByRole("dialog").getByRole("button", { name: "Edit" }).click();
+    const dialog = a.getByRole("dialog", { name: "Edit expense" });
+    await expect(dialog.locator("#exp-amount")).toHaveValue("100");
+    await expect(dialog.getByLabel(`Amount for ${bea.name}`)).toHaveValue("70");
+    await dialog.locator("#exp-desc").fill("Museum tickets (with audio guide)");
+    await dialog.getByRole("button", { name: "Save changes" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(a.getByText("Museum tickets (with audio guide)").first()).toBeVisible();
   });
 
   test("8. member records a reimbursement", async () => {

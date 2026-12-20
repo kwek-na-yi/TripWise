@@ -1,19 +1,19 @@
 "use client";
 
 import { clsx } from "clsx";
-import { ArrowLeft, Paperclip, Sparkles, Wand2 } from "lucide-react";
+import { Check, ChevronDown, Paperclip, Sparkles, Wand2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Avatar, Badge } from "@/components/ui/data";
 import { Modal } from "@/components/ui/dialog";
-import { Notice } from "@/components/ui/feedback";
 import { Checkbox, Field, FormError, Input, SegmentedControl, Select, Textarea } from "@/components/ui/form";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { COMMON_CURRENCIES } from "@/lib/currencies";
-import { CATEGORIES, CATEGORY_MAP, PAYMENT_METHODS, STATUS_META } from "@/lib/expenses";
+import { CATEGORIES, PAYMENT_METHODS } from "@/lib/expenses";
 import { formatDate, money, todayISO } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
+import { useDisplayMode } from "@/lib/rates";
 import type { Conversion, Expense, ExpenseCategory, ExpenseStatus, ParsedExpense, PaymentMethod, SavedLocation, SplitMethod, Trip } from "@/lib/types";
 import { Money } from "@/components/money";
 
@@ -86,7 +86,7 @@ export function ExpenseFormModal({ trip, expense, open, onClose, onSaved }: { tr
   const [parts, setParts] = useState<Record<number, Participant>>(init.parts);
   const [receipt, setReceipt] = useState<File | null>(null);
   const [removeReceipt, setRemoveReceipt] = useState(false);
-  const [step, setStep] = useState<"edit" | "confirm">("edit");
+  const [quickOpen, setQuickOpen] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -94,6 +94,7 @@ export function ExpenseFormModal({ trip, expense, open, onClose, onSaved }: { tr
   const [parseNotes, setParseNotes] = useState<string[] | null>(null);
   const [parsing, setParsing] = useState(false);
   const [rate, setRate] = useState<Conversion | null>(null);
+  const { home } = useDisplayMode();
   const locations = useApi<SavedLocation[]>(open ? `/trips/${trip.id}/locations` : null);
 
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((f) => ({ ...f, [k]: v }));
@@ -183,10 +184,10 @@ export function ExpenseFormModal({ trip, expense, open, onClose, onSaved }: { tr
     return Object.keys(errs).length === 0;
   }
 
-  function review(e: React.FormEvent) {
+  function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (validate()) setStep("confirm");
+    if (validate()) void save();
   }
 
   async function save() {
@@ -242,137 +243,77 @@ export function ExpenseFormModal({ trip, expense, open, onClose, onSaved }: { tr
         setErrors(err.fieldErrors());
         setError(err.message);
       } else setError("Could not save the expense.");
-      setStep("edit");
     } finally {
       setBusy(false);
     }
   }
 
   const payerName = trip.members.find((m) => String(m.user.id) === form.payer)?.user.name;
-  const cat = CATEGORY_MAP[form.category];
+  const everyone = included.length === trip.members.length;
+  const shareOf = (id: number) => {
+    const p = parts[id];
+    if (form.split_method === "EQUAL") return included.length ? amountNum / included.length : 0;
+    if (form.split_method === "FIXED") return Number(p.amount) || 0;
+    return (amountNum * (Number(p.percentage) || 0)) / 100;
+  };
+  const splitBalanced = form.split_method === "EQUAL" || (form.split_method === "FIXED" ? Math.abs(fixedTotal - amountNum) < 0.001 : Math.abs(pctTotal - 100) < 0.0001);
+  const setIncluded = (id: number, on: boolean) => setParts((all) => ({ ...all, [id]: { ...all[id], included: on } }));
+  const setAll = (on: boolean) =>
+    setParts((all) => Object.fromEntries(Object.entries(all).map(([id, p]) => [id, { ...p, included: on || Number(id) === user?.id }])));
+  const rateNote = form.manual_rate
+    ? "your manual rate"
+    : expense && expense.currency === form.currency && expense.rate_source !== "MANUAL"
+      ? `the rate recorded on ${formatDate(expense.created_at)}`
+      : rate
+        ? rate.is_sample
+          ? "a sample rate (development data)"
+          : rate.source === "MANUAL"
+            ? "your saved rate"
+            : "today's rate"
+        : null;
+  const chip = (on: boolean) =>
+    clsx(
+      "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-400",
+      on ? "border-navy-800 bg-navy-800 text-white" : "border-line bg-white text-navy-800 hover:border-line-strong",
+    );
 
   return (
     <Modal
       open={open}
       onClose={onClose}
       size="xl"
-      title={step === "confirm" ? "Confirm expense" : expense ? "Edit expense" : "Add expense"}
-      description={step === "confirm" ? "Check the details. Nothing is saved until you confirm." : undefined}
+      title={expense ? "Edit expense" : "Add expense"}
       footer={
-        step === "edit" ? (
-          <>
-            <Button variant="secondary" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" form="expense-form">
-              Review
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button variant="secondary" icon={<ArrowLeft className="h-4 w-4" />} onClick={() => setStep("edit")} disabled={busy}>
-              Back to edit
-            </Button>
-            <Button onClick={save} loading={busy}>
-              Confirm & save
-            </Button>
-          </>
-        )
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button type="submit" form="expense-form" loading={busy}>
+            {expense ? "Save changes" : "Add expense"}
+          </Button>
+        </>
       }
     >
-      {step === "confirm" ? (
-        <div className="flex flex-col gap-5">
-          <div className="flex items-start justify-between gap-4 rounded-2xl bg-navy-50 p-5">
-            <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl text-white" style={{ background: cat.color }}>
-                <cat.icon className="h-5 w-5" />
-              </span>
-              <div>
-                <div className="font-semibold text-navy-900">{form.description}</div>
-                <div className="text-sm text-muted">
-                  {cat.label} · {formatDate(form.expense_date)}
-                </div>
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="text-2xl font-semibold tabular text-navy-900"><Money amount={amountNum} currency={form.currency} /></div>
-              {needsRate && <div className="text-xs text-muted tabular">≈ <Money amount={baseEstimate} currency={trip.base_currency} /> at {effectiveRate.toFixed(4)}</div>}
-            </div>
-          </div>
-          <div className="grid gap-4 text-sm sm:grid-cols-3">
-            <div>
-              <div className="text-muted">Status</div>
-              <Badge tone={STATUS_META[form.status].tone}>{STATUS_META[form.status].label}</Badge>
-            </div>
-            <div>
-              <div className="text-muted">Main payer</div>
-              <div className="font-medium text-navy-900">{payerName ?? "Not decided"}</div>
-            </div>
-            <div>
-              <div className="text-muted">Split</div>
-              <div className="font-medium text-navy-900">{form.split_method === "EQUAL" ? "Equally" : form.split_method === "FIXED" ? "Fixed amounts" : "Percentages"}</div>
-            </div>
-          </div>
-          <div>
-            <div className="mb-2 text-sm text-muted">Participants (final amounts are calculated exactly by the server)</div>
-            <ul className="divide-y divide-line rounded-2xl border border-line">
-              {included.map((m) => {
-                const p = parts[m.user.id];
-                const est = form.split_method === "EQUAL" ? amountNum / included.length : form.split_method === "FIXED" ? Number(p.amount) : (amountNum * Number(p.percentage)) / 100;
-                return (
-                  <li key={m.user.id} className="flex items-center justify-between px-4 py-2.5 text-sm">
-                    <span className="flex items-center gap-2">
-                      <Avatar id={m.user.id} name={m.user.name} src={m.user.avatar} size={24} /> {m.user.name}
-                    </span>
-                    <span className="tabular font-medium text-navy-900">
-                      {form.split_method === "PERCENTAGE" && <span className="mr-2 text-muted">{p.percentage}%</span>}≈ <Money amount={est} currency={form.currency} />
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-          {(receipt || form.notes || form.booking_reference) && (
-            <div className="text-sm text-muted">
-              {receipt && <div>Receipt: {receipt.name}</div>}
-              {form.booking_reference && <div>Booking ref: {form.booking_reference}</div>}
-              {form.notes && <div>Notes: {form.notes}</div>}
-            </div>
-          )}
-        </div>
-      ) : (
-        <form id="expense-form" onSubmit={review} className="flex flex-col gap-6" noValidate>
-          <FormError message={error} />
-          {!expense && (
-            <div className="rounded-2xl border border-dashed border-line-strong bg-navy-50 p-4">
-              <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-navy-900">
-                <Wand2 className="h-4 w-4 text-navy-500" /> Quick entry
-                <Badge tone="beige">Rule-based · not AI</Badge>
-              </div>
-              <div className="flex gap-2">
-                <Input value={quickText} onChange={(e) => setQuickText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), runParser())} placeholder="e.g. Dinner at Raohe NT$1,200 paid by Bob split with Carol" aria-label="Describe the expense in a sentence" />
-                <Button variant="secondary" onClick={runParser} loading={parsing} icon={<Sparkles className="h-4 w-4" />}>
-                  Fill form
-                </Button>
-              </div>
-              {parseNotes && (
-                <p className="mt-2 text-xs text-muted">
-                  Fields were filled from your text — please review them.{parseNotes.length > 0 && ` ${parseNotes.join(" ")}`}
-                </p>
-              )}
-            </div>
-          )}
+      <form id="expense-form" onSubmit={submit} className="flex flex-col gap-6" noValidate>
+        <FormError message={error} />
 
-          {/* Phones: description on its own row, amount and currency side by side. */}
-          <div className="grid grid-cols-[1fr_7.5rem] gap-4 sm:grid-cols-[2fr_1fr_1fr]">
-            <Field label="Description" htmlFor="exp-desc" className="col-span-2 sm:col-span-1" error={errors.description} required>
-              <Input id="exp-desc" value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Hotpot dinner" invalid={!!errors.description} />
-            </Field>
+        {/* 1. What and how much: the amount leads, with its value in the trip and home currency as you type. */}
+        <section className="rounded-2xl bg-navy-50 p-4 sm:p-5" aria-label="Amount and description">
+          <div className="grid grid-cols-[1fr_6.5rem] gap-3 sm:grid-cols-[1fr_8rem]">
             <Field label="Amount" htmlFor="exp-amount" error={errors.amount} required>
-              <Input id="exp-amount" inputMode="decimal" value={form.amount} onChange={(e) => set("amount", e.target.value.replace(/[^0-9.]/g, ""))} className="tabular" placeholder="0.00" invalid={!!errors.amount} />
+              <Input
+                id="exp-amount"
+                inputMode="decimal"
+                value={form.amount}
+                onChange={(e) => set("amount", e.target.value.replace(/[^0-9.]/g, ""))}
+                className="h-14! bg-white text-2xl! font-semibold tabular"
+                placeholder="0.00"
+                invalid={!!errors.amount}
+                autoFocus={!expense}
+              />
             </Field>
             <Field label="Currency" htmlFor="exp-currency" error={errors.currency}>
-              <Select id="exp-currency" value={form.currency} onChange={(e) => set("currency", e.target.value)}>
+              <Select id="exp-currency" value={form.currency} onChange={(e) => set("currency", e.target.value)} className="h-14! bg-white text-base! font-semibold">
                 {COMMON_CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
                     {c.code}
@@ -381,186 +322,263 @@ export function ExpenseFormModal({ trip, expense, open, onClose, onSaved }: { tr
               </Select>
             </Field>
           </div>
-
-          {needsRate && (
-            <div className="flex flex-col gap-3 rounded-2xl bg-navy-50 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <div className="font-medium text-navy-900 tabular">
-                  ≈ <Money amount={baseEstimate} currency={trip.base_currency} /> <span className="font-normal text-muted">in trip currency</span>
-                </div>
-                <div className="text-xs text-muted">
-                  {form.manual_rate
-                    ? "Using your manual rate."
-                    : expense && expense.currency === form.currency && expense.rate_source !== "MANUAL"
-                      ? `Keeps the original rate (${Number(expense.exchange_rate).toFixed(4)}) recorded on ${formatDate(expense.created_at)}.`
-                      : rate
-                        ? `1 ${form.currency} = ${Number(rate.rate).toFixed(4)} ${trip.base_currency} · ${rate.is_sample ? "sample rate (development data)" : rate.source === "MANUAL" ? "your saved rate" : "today's rate"}`
-                        : "Rate unavailable — enter it manually."}
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <Checkbox label="Manual rate" checked={form.manual_rate} onChange={(e) => set("manual_rate", e.target.checked)} />
-                {form.manual_rate && (
-                  <Input aria-label="Exchange rate" inputMode="decimal" className="w-32 tabular" value={form.exchange_rate} onChange={(e) => set("exchange_rate", e.target.value.replace(/[^0-9.]/g, ""))} placeholder={`${trip.base_currency} per ${form.currency}`} invalid={!!errors.exchange_rate} />
+          <div className="mt-2 min-h-5 text-[13px] text-slate-600" aria-live="polite" data-testid="amount-conversion">
+            {amountNum > 0 && needsRate && (
+              <>
+                {effectiveRate > 0 ? (
+                  <>
+                    ≈ <Money amount={baseEstimate} currency={trip.base_currency} convert={trip.base_currency !== home} /> for the trip{rateNote && <span className="text-muted"> · {rateNote}</span>}
+                  </>
+                ) : (
+                  <span className="text-warning">No rate available for {form.currency}: enter one below.</span>
                 )}
-              </div>
+              </>
+            )}
+            {amountNum > 0 && !needsRate && form.currency !== home && (
+              <>
+                <Money amount={amountNum} currency={form.currency} /> <span className="text-muted">at today&apos;s rate, for your reference</span>
+              </>
+            )}
+          </div>
+          {needsRate && (
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+              <Checkbox label="Use the rate I actually got" checked={form.manual_rate} onChange={(e) => set("manual_rate", e.target.checked)} />
+              {form.manual_rate && (
+                <Input aria-label="Exchange rate" inputMode="decimal" className="w-36 bg-white tabular" value={form.exchange_rate} onChange={(e) => set("exchange_rate", e.target.value.replace(/[^0-9.]/g, ""))} placeholder={`${trip.base_currency} per ${form.currency}`} invalid={!!errors.exchange_rate} />
+              )}
             </div>
           )}
-
-          <Field label="Category">
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Category">
-              {CATEGORIES.map((c) => (
-                <button
-                  key={c.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={form.category === c.value}
-                  onClick={() => set("category", c.value)}
-                  className={clsx("inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition", form.category === c.value ? "border-navy-800 bg-navy-800 text-white" : "border-line bg-white text-navy-800 hover:border-line-strong")}
-                >
-                  <c.icon className="h-3.5 w-3.5" /> {c.label}
+          <Field label="What was it for?" htmlFor="exp-desc" error={errors.description} required className="mt-4">
+            <Input id="exp-desc" value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Hotpot dinner" invalid={!!errors.description} className="bg-white" />
+          </Field>
+          {!expense && (
+            <div className="mt-3">
+              {!quickOpen ? (
+                <button type="button" onClick={() => setQuickOpen(true)} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-navy-700 hover:underline">
+                  <Wand2 className="h-3.5 w-3.5" /> Or type it in one line
                 </button>
-              ))}
+              ) : (
+                <div className="rounded-xl border border-dashed border-line-strong bg-white p-3">
+                  <div className="mb-2 flex items-center gap-2 text-[13px] font-semibold text-navy-900">
+                    <Wand2 className="h-3.5 w-3.5 text-navy-500" /> Quick entry <Badge tone="beige">Rule-based · not AI</Badge>
+                  </div>
+                  <div className="flex gap-2">
+                    <Input value={quickText} onChange={(e) => setQuickText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), runParser())} placeholder="Dinner at Raohe NT$1,200 paid by Bob split with Carol" aria-label="Describe the expense in a sentence" autoFocus />
+                    <Button variant="secondary" onClick={runParser} loading={parsing} icon={<Sparkles className="h-4 w-4" />}>
+                      Fill in
+                    </Button>
+                  </div>
+                  {parseNotes && <p className="mt-2 text-xs text-muted">Filled in from your text; check the fields.{parseNotes.length > 0 && ` ${parseNotes.join(" ")}`}</p>}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* 2. Category: one row that scrolls on phones. */}
+        <Field label="Category">
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 scrollbar-none sm:flex-wrap sm:overflow-visible" role="radiogroup" aria-label="Category">
+            {CATEGORIES.map((c) => (
+              <button key={c.value} type="button" role="radio" aria-checked={form.category === c.value} onClick={() => set("category", c.value)} className={clsx(chip(form.category === c.value), "shrink-0 whitespace-nowrap")}>
+                <c.icon className="h-3.5 w-3.5" /> {c.label}
+              </button>
+            ))}
+          </div>
+        </Field>
+
+        {/* 3. Paid or not, by whom, when. */}
+        <div className="flex flex-col gap-4">
+          <Field label="Status">
+            <SegmentedControl<ExpenseStatus>
+              aria-label="Status"
+              value={form.status}
+              onChange={(v) => set("status", v)}
+              options={[
+                { value: "PAID", label: "Paid" },
+                { value: "PENDING", label: "Still to pay" },
+                { value: "PLANNED", label: "Planned" },
+              ]}
+            />
+          </Field>
+          <Field label={form.status === "PAID" ? "Paid by" : "Who pays the vendor"} error={errors.payer}>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={form.status === "PAID" ? "Paid by" : "Who pays the vendor"}>
+              {trip.members.map((m) => {
+                const on = form.payer === String(m.user.id);
+                return (
+                  <button key={m.user.id} type="button" role="radio" aria-checked={on} onClick={() => set("payer", String(m.user.id))} className={clsx(chip(on), "pl-1.5")}>
+                    <Avatar id={m.user.id} name={m.user.name} src={m.user.avatar} size={22} />
+                    {m.user.id === user?.id ? "You" : m.user.name}
+                  </button>
+                );
+              })}
+              {form.status === "PLANNED" && (
+                <button type="button" role="radio" aria-checked={!form.payer} onClick={() => set("payer", "")} className={chip(!form.payer)}>
+                  Not decided
+                </button>
+              )}
             </div>
           </Field>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Status" className="sm:col-span-3">
-              <SegmentedControl<ExpenseStatus>
-                value={form.status}
-                onChange={(v) => set("status", v)}
-                options={[
-                  { value: "PLANNED", label: "Planned" },
-                  { value: "PENDING", label: "Pending payment" },
-                  { value: "PAID", label: "Paid" },
-                ]}
-              />
-            </Field>
-            <Field label="Main payer" htmlFor="exp-payer" error={errors.payer} hint="Who pays (or will pay) the vendor.">
-              <Select id="exp-payer" value={form.payer} onChange={(e) => set("payer", e.target.value)} invalid={!!errors.payer}>
-                <option value="">{form.status === "PLANNED" ? "Not decided yet" : "Choose…"}</option>
-                {trip.members.map((m) => (
-                  <option key={m.user.id} value={m.user.id}>
-                    {m.user.name}
-                    {m.user.id === user?.id ? " (you)" : ""}
-                  </option>
-                ))}
-              </Select>
-            </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Date" htmlFor="exp-date">
               <Input id="exp-date" type="date" value={form.expense_date} onChange={(e) => set("expense_date", e.target.value)} />
             </Field>
-            {/* A deadline only matters until it's paid. */}
             {form.status !== "PAID" && (
-              <Field label="Payment deadline" htmlFor="exp-deadline" hint="Becomes overdue after this date.">
+              <Field label="Pay by" htmlFor="exp-deadline" optional hint="Becomes overdue after this date.">
                 <Input id="exp-deadline" type="date" value={form.payment_deadline} onChange={(e) => set("payment_deadline", e.target.value)} />
               </Field>
             )}
           </div>
+        </div>
 
-          <div className="rounded-2xl border border-line p-4">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <div className="text-sm font-semibold text-navy-900">Split between</div>
-              <SegmentedControl<SplitMethod>
-                value={form.split_method}
-                onChange={(v) => set("split_method", v)}
-                options={[
-                  { value: "EQUAL", label: "Equally" },
-                  { value: "FIXED", label: "Fixed" },
-                  { value: "PERCENTAGE", label: "Percent" },
-                ]}
-              />
+        {/* 4. Split. */}
+        <section className="rounded-2xl border border-line p-4" aria-labelledby="split-heading">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 id="split-heading" className="text-sm font-semibold text-navy-900">
+                Split between
+              </h3>
+              <button type="button" onClick={() => setAll(!everyone)} className="text-[13px] font-semibold text-navy-700 hover:underline">
+                {everyone ? "Only me" : "Everyone"}
+              </button>
             </div>
-            <ul className="flex flex-col gap-2">
-              {trip.members.map((m) => {
-                const p = parts[m.user.id];
-                return (
-                  <li key={m.user.id} className="flex items-center gap-3">
-                    <Checkbox
-                      label={
-                        <span className="flex items-center gap-2">
-                          <Avatar id={m.user.id} name={m.user.name} src={m.user.avatar} size={24} />
-                          {m.user.name}
-                        </span>
-                      }
-                      checked={p.included}
-                      onChange={(e) => setParts((all) => ({ ...all, [m.user.id]: { ...all[m.user.id], included: e.target.checked } }))}
-                      className="flex-1"
-                    />
-                    {p.included && form.split_method === "EQUAL" && <span className="text-sm tabular text-muted">{included.length ? <Money amount={amountNum / included.length} currency={form.currency} /> : "—"}</span>}
-                    {p.included && form.split_method === "FIXED" && (
-                      <Input aria-label={`Amount for ${m.user.name}`} inputMode="decimal" className="w-32 tabular" value={p.amount} onChange={(e) => setParts((all) => ({ ...all, [m.user.id]: { ...all[m.user.id], amount: e.target.value.replace(/[^0-9.]/g, "") } }))} placeholder="0.00" />
-                    )}
-                    {p.included && form.split_method === "PERCENTAGE" && (
-                      <div className="flex items-center gap-1">
-                        <Input aria-label={`Percentage for ${m.user.name}`} inputMode="decimal" className="w-24 tabular" value={p.percentage} onChange={(e) => setParts((all) => ({ ...all, [m.user.id]: { ...all[m.user.id], percentage: e.target.value.replace(/[^0-9.]/g, "") } }))} placeholder="0" />
-                        <span className="text-sm text-muted">%</span>
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-            {form.split_method !== "EQUAL" && (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-sm">
-                <span className={clsx("tabular", (form.split_method === "FIXED" ? Math.abs(fixedTotal - amountNum) < 0.001 : Math.abs(pctTotal - 100) < 0.0001) ? "text-success" : "text-warning")}>
-                  {form.split_method === "FIXED"
-                    ? `${money(fixedTotal, form.currency)} of ${money(amountNum, form.currency)} assigned · ${money(round2(amountNum - fixedTotal), form.currency)} remaining`
-                    : `${pctTotal}% of 100% assigned · ${round2(100 - pctTotal)}% remaining`}
-                </span>
-                <Button variant="ghost" size="sm" onClick={splitEvenly}>
-                  Fill evenly
-                </Button>
-              </div>
-            )}
-            {errors.splits && <p className="mt-2 text-xs text-danger">{errors.splits}</p>}
+            <SegmentedControl<SplitMethod>
+              aria-label="How to split"
+              size="sm"
+              value={form.split_method}
+              onChange={(v) => set("split_method", v)}
+              options={[
+                { value: "EQUAL", label: "Equally" },
+                { value: "FIXED", label: "Fixed" },
+                { value: "PERCENTAGE", label: "Percent" },
+              ]}
+            />
           </div>
-
-          <details className="group rounded-2xl border border-line p-4" open={!!(expense && (expense.booking_url || expense.notes || expense.location || expense.booking_reference))}>
-            <summary className="cursor-pointer text-sm font-semibold text-navy-900">More details — booking, place, notes, receipt</summary>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <Field label="Payment method" htmlFor="exp-method">
-                <Select id="exp-method" value={form.payment_method} onChange={(e) => set("payment_method", e.target.value as PaymentMethod)}>
-                  {PAYMENT_METHODS.map((m) => (
-                    <option key={m.value} value={m.value}>
-                      {m.label}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Place" htmlFor="exp-location" hint="Saved places from this trip.">
-                <Select id="exp-location" value={form.location} onChange={(e) => set("location", e.target.value)}>
-                  <option value="">None</option>
-                  {(locations.data ?? []).map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.name}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Booking link" htmlFor="exp-url" error={errors.booking_url}>
-                <Input id="exp-url" type="url" value={form.booking_url} onChange={(e) => set("booking_url", e.target.value)} placeholder="https://" invalid={!!errors.booking_url} />
-              </Field>
-              <Field label="Booking reference" htmlFor="exp-ref">
-                <Input id="exp-ref" value={form.booking_reference} onChange={(e) => set("booking_reference", e.target.value)} />
-              </Field>
-              <Field label="Notes" htmlFor="exp-notes" className="sm:col-span-2">
-                <Textarea id="exp-notes" value={form.notes} onChange={(e) => set("notes", e.target.value)} maxLength={2000} />
-              </Field>
-              <Field label="Receipt" htmlFor="exp-receipt" error={errors.receipt} hint="JPG, PNG, WebP, GIF or PDF up to 10 MB." className="sm:col-span-2">
-                <div className="flex flex-wrap items-center gap-3">
-                  <label htmlFor="exp-receipt" className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-line-strong bg-navy-50 px-3.5 py-2.5 text-sm text-muted hover:border-navy-300">
-                    <Paperclip className="h-4 w-4" /> {receipt ? receipt.name : expense?.has_receipt && !removeReceipt ? "Replace receipt" : "Attach receipt"}
-                  </label>
-                  <input id="exp-receipt" type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf" className="hidden" onChange={(e) => setReceipt(e.target.files?.[0] ?? null)} />
-                  {expense?.has_receipt && !receipt && <Checkbox label="Remove current receipt" checked={removeReceipt} onChange={(e) => setRemoveReceipt(e.target.checked)} />}
-                </div>
-              </Field>
+          <ul className="flex flex-col divide-y divide-line">
+            {trip.members.map((m) => {
+              const p = parts[m.user.id];
+              return (
+                <li key={m.user.id} className={clsx("flex min-h-12 items-center gap-3 py-1.5", !p.included && "opacity-60")}>
+                  <Checkbox
+                    label={
+                      <span className="flex items-center gap-2">
+                        <Avatar id={m.user.id} name={m.user.name} src={m.user.avatar} size={26} />
+                        {m.user.name}
+                        {m.user.id === user?.id && <span className="text-xs text-muted">(you)</span>}
+                      </span>
+                    }
+                    checked={p.included}
+                    onChange={(e) => setIncluded(m.user.id, e.target.checked)}
+                    className="min-w-0 flex-1"
+                  />
+                  {p.included && form.split_method === "EQUAL" && amountNum > 0 && (
+                    <span className="text-sm tabular text-slate-700">
+                      <Money amount={shareOf(m.user.id)} currency={form.currency} />
+                    </span>
+                  )}
+                  {p.included && form.split_method === "FIXED" && (
+                    <Input aria-label={`Amount for ${m.user.name}`} inputMode="decimal" className="w-28 tabular" value={p.amount} onChange={(e) => setParts((all) => ({ ...all, [m.user.id]: { ...all[m.user.id], amount: e.target.value.replace(/[^0-9.]/g, "") } }))} placeholder="0.00" />
+                  )}
+                  {p.included && form.split_method === "PERCENTAGE" && (
+                    <div className="flex items-center gap-1">
+                      <Input aria-label={`Percentage for ${m.user.name}`} inputMode="decimal" className="w-20 tabular" value={p.percentage} onChange={(e) => setParts((all) => ({ ...all, [m.user.id]: { ...all[m.user.id], percentage: e.target.value.replace(/[^0-9.]/g, "") } }))} placeholder="0" />
+                      <span className="text-sm text-muted">%</span>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {form.split_method !== "EQUAL" && (
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-sm">
+              <span className={clsx("tabular", splitBalanced ? "text-success" : "text-warning")}>
+                {form.split_method === "FIXED"
+                  ? `${money(fixedTotal, form.currency)} of ${money(amountNum, form.currency)} · ${money(round2(amountNum - fixedTotal), form.currency)} left`
+                  : `${pctTotal}% of 100% · ${round2(100 - pctTotal)}% left`}
+              </span>
+              <Button variant="ghost" size="sm" onClick={splitEvenly}>
+                Fill evenly
+              </Button>
             </div>
-          </details>
-          {form.status === "PLANNED" && <Notice tone="info">Planned expenses are estimates: they count toward expected spending but don&apos;t create debts until paid.</Notice>}
-        </form>
-      )}
+          )}
+          {errors.splits && <p className="mt-2 text-xs text-danger">{errors.splits}</p>}
+        </section>
+
+        {/* 5. Optional details. */}
+        <details className="group rounded-2xl border border-line" open={!!(expense && (expense.booking_url || expense.notes || expense.location || expense.booking_reference))}>
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-4 text-sm font-semibold text-navy-900 [&::-webkit-details-marker]:hidden">
+            <span>
+              More details <span className="font-normal text-muted">· receipt, place, booking, notes</span>
+            </span>
+            <ChevronDown className="h-4 w-4 text-muted transition group-open:rotate-180" />
+          </summary>
+          <div className="grid gap-4 px-4 pb-4 sm:grid-cols-2">
+            <Field label="Receipt" htmlFor="exp-receipt" error={errors.receipt} hint="JPG, PNG, WebP, GIF or PDF up to 10 MB." className="sm:col-span-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <label htmlFor="exp-receipt" className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-line-strong bg-navy-50 px-3.5 py-2.5 text-sm text-muted hover:border-navy-300">
+                  <Paperclip className="h-4 w-4" /> {receipt ? receipt.name : expense?.has_receipt && !removeReceipt ? "Replace receipt" : "Attach receipt"}
+                </label>
+                <input id="exp-receipt" type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf" className="sr-only" onChange={(e) => setReceipt(e.target.files?.[0] ?? null)} />
+                {expense?.has_receipt && !receipt && <Checkbox label="Remove current receipt" checked={removeReceipt} onChange={(e) => setRemoveReceipt(e.target.checked)} />}
+              </div>
+            </Field>
+            <Field label="Place" htmlFor="exp-location" hint="Saved places from this trip.">
+              <Select id="exp-location" value={form.location} onChange={(e) => set("location", e.target.value)}>
+                <option value="">None</option>
+                {(locations.data ?? []).map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Payment method" htmlFor="exp-method">
+              <Select id="exp-method" value={form.payment_method} onChange={(e) => set("payment_method", e.target.value as PaymentMethod)}>
+                {PAYMENT_METHODS.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Booking link" htmlFor="exp-url" error={errors.booking_url}>
+              <Input id="exp-url" type="url" value={form.booking_url} onChange={(e) => set("booking_url", e.target.value)} placeholder="https://" invalid={!!errors.booking_url} />
+            </Field>
+            <Field label="Booking reference" htmlFor="exp-ref">
+              <Input id="exp-ref" value={form.booking_reference} onChange={(e) => set("booking_reference", e.target.value)} />
+            </Field>
+            <Field label="Notes" htmlFor="exp-notes" className="sm:col-span-2">
+              <Textarea id="exp-notes" value={form.notes} onChange={(e) => set("notes", e.target.value)} maxLength={2000} />
+            </Field>
+          </div>
+        </details>
+
+        {/* 6. What will be saved, in one sentence, right above the button. */}
+        {amountNum > 0 && (
+          <div className="flex items-start gap-3 rounded-2xl border border-navy-200 bg-white p-4 text-sm" data-testid="expense-summary" aria-live="polite">
+            <span className={clsx("mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full", splitBalanced && included.length ? "bg-success-soft text-success" : "bg-warning-soft text-warning")}>
+              <Check className="h-3.5 w-3.5" />
+            </span>
+            <p className="leading-6 text-slate-700">
+              <span className="font-semibold text-navy-900">{form.status === "PLANNED" ? "Planned" : form.status === "PENDING" ? `${payerName ?? "Someone"} will pay` : `${payerName ?? "Someone"} paid`}</span>{" "}
+              <span className="font-semibold text-navy-900">
+                <Money amount={amountNum} currency={form.currency} convert={false} />
+              </span>
+              {form.description.trim() && <> for {form.description.trim()}</>}
+              {", "}
+              {included.length === 0
+                ? "split with nobody yet"
+                : included.length === 1
+                  ? `all on ${included[0].user.id === user?.id ? "you" : included[0].user.name}`
+                  : form.split_method === "EQUAL"
+                    ? <>split {included.length} ways, <Money amount={amountNum / included.length} currency={form.currency} convert={false} /> each</>
+                    : `split by ${form.split_method === "FIXED" ? "fixed amounts" : "percentage"}${splitBalanced ? "" : " (doesn't add up yet)"}`}
+              .{" "}
+              {form.status === "PLANNED" && <span className="text-muted">Counts toward expected spending; no one owes anything until it&apos;s paid.</span>}
+              {form.status === "PENDING" && <span className="text-muted">Shown as still to pay{form.payment_deadline ? ` by ${formatDate(form.payment_deadline)}` : ""}; shares are settled once it&apos;s paid.</span>}
+            </p>
+          </div>
+        )}
+      </form>
     </Modal>
   );
 }
