@@ -1,5 +1,9 @@
 # Deploying TripWise
 
+> **Status:** TripWise has not been deployed yet. Everything below is preparation: the images build
+> and pass their health checks locally (see the last section), but no public URL exists until
+> someone follows these steps with their own accounts.
+
 TripWise runs as three pieces. Locally they are `npm run dev`, `manage.py runserver` and PostgreSQL;
 in production:
 
@@ -35,8 +39,9 @@ Migrations run automatically when the backend container starts (`manage.py migra
 ## 2. Backend
 
 Deploy `backend/` as a Docker service (the Dockerfile collects static files at build time and starts
-Daphne on `$PORT`, default 8000). Health check path: **`/api/health/`** (returns `{"status": "ok"}`
-and checks the database).
+Daphne on `$PORT`, default 8000). Health check path: **`/api/health/`**. It returns 200 with
+`{"status": "ok", "database": true}`, or **503** with `"status": "degraded"` when the database can't
+be reached, so platforms stop routing traffic to a broken instance.
 
 ### Required environment
 
@@ -69,7 +74,24 @@ manually:
 | Google sign-in | `GOOGLE_OAUTH_CLIENT_ID` | In Google Cloud Console add your frontend URL to **Authorized JavaScript origins**. |
 | AI (Gemini) | `AI_PROVIDER=gemini`, `GEMINI_API_KEY`, limits `AI_USER_DAILY_LIMIT`, `AI_GLOBAL_DAILY_LIMIT` | The key stays on the server. Keep the limits low on a public deployment. |
 | Place search and routes | `GEOAPIFY_API_KEY`, `GEOAPIFY_DAILY_LIMIT` | Server key only. The daily cap counts Geoapify credits. |
+| Exchange rates | `EXCHANGE_RATE_PROVIDER` (default `open-er-api`) | Free, no key: ExchangeRate-API's open endpoint, daily rates with attribution shown in the app. The backend refreshes when stored rates are over 12 h old and tries at most once an hour. Set `sample` only for offline demos (rates are then flagged as sample). Expenses keep the rate they were recorded with. |
 | Multiple backend instances | `REDIS_URL` | Without it, chat messages reach only users connected to the same instance. One instance needs no Redis. |
+
+### Where to host the backend
+
+Any platform that runs a Dockerfile, keeps WebSockets open and offers a persistent disk works.
+Examples people use: Render, Railway, Fly.io, Koyeb, or a small VPS with Docker. Compare them on:
+
+- **WebSockets** for live chat (all of the above support them; some serverless platforms don't).
+- **Persistent volume** for `MEDIA_ROOT`, or uploads vanish on redeploy.
+- **Sleep on idle**: free plans often sleep; the first request after a nap is slow and live chat
+  drops until the service wakes.
+- **Managed PostgreSQL**: some free databases expire after a set period. Check before relying on one,
+  and keep `pg_dump` backups.
+
+Settings for any of them: build from `backend/Dockerfile`, health check `/api/health/`, port from
+`$PORT`, and the environment above. Vercel itself isn't suitable for the backend (no long-lived
+WebSockets or persistent disk).
 
 ### Uploaded files
 
@@ -123,4 +145,21 @@ secrets in them.
 ## Running the same setup locally with Docker
 
 `docker compose --profile full up -d --build` starts PostgreSQL, the backend and the frontend images
-together (see ENVIRONMENT_SETUP.md).
+together (see ENVIRONMENT_SETUP.md). Plain `docker compose up -d` starts only PostgreSQL, for
+development with `runserver` and `npm run dev`.
+
+- **Health checks:** `db` uses `pg_isready`; `backend` calls `/api/health/` from inside the
+  container (the slim image has no curl). The backend waits for a healthy database and the frontend
+  waits for a healthy backend, so `docker compose ps` shows `healthy` once everything is ready.
+- **Data lives in named volumes** (`pgdata` for the database, `media` for uploads). `docker compose
+  down` keeps them. **Never run `docker compose down -v`** unless you mean to delete every trip and
+  upload; back up first with `docker compose exec db pg_dump -U tripwise tripwise > backup.sql`.
+- **Map style in the frontend image:** `NEXT_PUBLIC_*` values are baked in at build time. Export
+  `NEXT_PUBLIC_GEOAPIFY_MAP_KEY` (a browser key restricted to your domain) or
+  `NEXT_PUBLIC_MAP_STYLE_URL` in your shell, or put them in a root `.env` (git-ignored), before
+  `--build`.
+- The backend container reads `backend/.env` (git-ignored) for its keys. Nothing secret is baked
+  into either image.
+
+Last verified on 21 Dec 2026: the backend image built, migrated a fresh database, served
+`/api/health/` and passed the in-container health check in about 15 seconds.

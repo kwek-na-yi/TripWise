@@ -20,7 +20,8 @@ def health(request):
             cursor.execute("SELECT 1")
     except Exception:  # pragma: no cover - only hit when the DB is down
         db_ok = False
-    return Response({"status": "ok" if db_ok else "degraded", "database": db_ok, "time": timezone.now()})
+    # 503 when the database is unreachable, so container health checks and load balancers notice.
+    return Response({"status": "ok" if db_ok else "degraded", "database": db_ok, "time": timezone.now()}, status=200 if db_ok else 503)
 
 
 PUBLIC_MEDIA_FOLDERS = ("covers", "avatars")

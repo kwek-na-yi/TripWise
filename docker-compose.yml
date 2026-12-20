@@ -33,6 +33,13 @@ services:
         condition: service_healthy
     volumes:
       - media:/app/media
+    healthcheck:
+      # The slim Python image has no curl; /api/health/ answers 503 when the database is unreachable.
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health/', timeout=4).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 40s
 
   frontend:
     build:
@@ -41,11 +48,16 @@ services:
       args:
         BACKEND_URL: http://backend:8000
         NEXT_PUBLIC_WS_URL: ws://localhost:8000
+        # Optional map style, read from the shell or a root .env (never committed).
+        NEXT_PUBLIC_GEOAPIFY_MAP_KEY: ${NEXT_PUBLIC_GEOAPIFY_MAP_KEY:-}
+        NEXT_PUBLIC_MAP_STYLE_URL: ${NEXT_PUBLIC_MAP_STYLE_URL:-}
+        NEXT_PUBLIC_MAP_ATTRIBUTION: ${NEXT_PUBLIC_MAP_ATTRIBUTION:-}
     profiles: ["full"]
     ports:
       - "3000:3000"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
 volumes:
   pgdata:
