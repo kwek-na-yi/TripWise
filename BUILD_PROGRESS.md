@@ -40,10 +40,11 @@ _Last updated: 21 December 2026_
 | #31 | `feature/multi-day-activities` | Activities up to 3 days long (overnight trains, two-night stays) with an "Ends on" date; later days show a "continues from …" row instead of a duplicate, and clashes with it are flagged on both days; cards show the real end date; stays don't make a day "packed"; "today" uses the local date | Merged |
 | #32 | `feature/smarter-day-planning` | Plan a day from picked Discovery Board places (only these / these plus ideas); opening hours from OpenStreetMap via Geoapify place details, checked per visit ("could not be verified" otherwise); travel between stops from Geoapify (walk, public transport with the provider's own line names, approximate) with steps and a directions link; a "may not fit" panel with reasons and one-click fixes; one automatic repair pass with the verified figures; applied stops carry travel time, mode and hours. Transit falls back to approximated transit (fixes Compare in Taipei) | Merged |
 | #33 | `feature/sgd-first-live-rates` | Live daily exchange rates (open.er-api.com, free, no key, attributed; refreshed at most every 12 h, retried at most hourly; sample table only as a flagged fallback); Analytics follows the SGD-first toggle (trip totals at today's rate, marked ≈, server sentences converted too) | Merged |
+| #34 | `feature/daily-spending` | Daily spending per itinerary day: members' own per-person estimates on activities (never filled in by the app or AI) beside paid/pending expenses recorded that date, by category; stops without an estimate listed, not guessed; links to that day's transactions (`?date=` filter with a removable chip) | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
-| Backend `python manage.py test apps` | **291 passed** |
+| Backend `python manage.py test apps` | **295 passed** |
 | Frontend unit tests, typecheck, lint | 25 passed, clean |
 | Playwright `npx playwright test` | **21 / 21 passed** (AI endpoints are mocked in the browser; no Gemini usage) |
 | `npm run build` | Succeeds |

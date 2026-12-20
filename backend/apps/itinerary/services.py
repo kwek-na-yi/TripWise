@@ -161,3 +161,91 @@ def auto_schedule(trip: Trip, actor, day: ItineraryDay) -> list[dict]:
             ItineraryStop.objects.filter(pk=s.pk).update(start_time=t, starts_next_day=next_day, updated_by=actor)
     _touch(trip, actor, f"auto-scheduled {day.date:%a %d %b}")
     return [i.as_dict() for i in issues]
+
+
+# --- Daily spending: members' estimates against what was actually recorded -------------------------
+
+KIND_CATEGORY = {"MEAL": "FOOD", "ACTIVITY": "ATTRACTIONS", "TRANSPORT": "TRANSPORT", "STAY": "ACCOMMODATION", "REST": "OTHER"}
+
+
+def day_spending(trip: Trip, days: list[ItineraryDay], by_day: dict[int, list[ItineraryStop]]) -> dict[int, dict]:
+    """Per day: the per-person estimates members entered on stops, and the expenses recorded for that date.
+
+    Estimates are only what members typed (never the app or the AI); stops without one are listed, not
+    guessed. Recorded spending is paid and pending expenses dated that day (planned ones are budget lines).
+    Amounts are in the trip currency; estimates in other currencies use today's rate and say so.
+    """
+    from decimal import Decimal
+
+    from django.db.models import Count, Sum
+
+    from apps.core.money import q
+    from apps.currencies.services import RateUnavailable, resolve_rate
+    from apps.expenses.models import Expense, ExpenseCategory
+
+    base = trip.base_currency_id
+    members = max(trip.memberships.count(), 1)
+    labels = dict(ExpenseCategory.choices)
+    rates: dict[str, Decimal | None] = {}
+
+    def to_base(amount: Decimal, cur: str) -> Decimal | None:
+        if not cur or cur == base:
+            return amount
+        if cur not in rates:
+            try:
+                rates[cur] = resolve_rate(cur, base).rate
+            except RateUnavailable:
+                rates[cur] = None
+        return amount * rates[cur] if rates[cur] is not None else None
+
+    recorded: dict = {}
+    rows = (
+        Expense.objects.filter(trip=trip, expense_date__in=[d.date for d in days])
+        .exclude(status=Expense.Status.PLANNED)
+        .values("expense_date", "category")
+        .annotate(total=Sum("base_amount"), n=Count("id"))
+    )
+    for r in rows:
+        recorded.setdefault(r["expense_date"], []).append(r)
+
+    out = {}
+    for d in days:
+        per_cat: dict[str, Decimal] = {}
+        converted, without, with_estimate = False, [], 0
+        for s in by_day.get(d.id, []):
+            if s.estimated_cost is None:
+                if s.kind in ("ACTIVITY", "MEAL"):
+                    without.append(s.title)
+                continue
+            value = to_base(s.estimated_cost, s.estimated_cost_currency)
+            if value is None:
+                without.append(s.title)
+                continue
+            converted = converted or (s.estimated_cost_currency not in ("", base))
+            with_estimate += 1
+            cat = KIND_CATEGORY.get(s.kind, "OTHER")
+            per_cat[cat] = per_cat.get(cat, Decimal(0)) + value
+        per_person = sum(per_cat.values(), Decimal(0))
+        rec = recorded.get(d.date, [])
+        rec_cats: dict[str, Decimal] = {}
+        for r in rec:
+            rec_cats[r["category"]] = rec_cats.get(r["category"], Decimal(0)) + (r["total"] or 0)
+        rec_total = sum(rec_cats.values(), Decimal(0))
+        out[d.id] = {
+            "currency": base,
+            "members": members,
+            "estimated": {
+                "per_person": str(q(per_person)),
+                "group": str(q(per_person * members)),
+                "categories": [{"category": c, "label": labels.get(c, c.title()), "per_person": str(q(v))} for c, v in sorted(per_cat.items(), key=lambda x: -x[1])],
+                "with_estimate": with_estimate,
+                "without": without[:20],
+                "converted_at_todays_rate": converted,
+            },
+            "recorded": {
+                "group": str(q(rec_total)),
+                "count": sum(r["n"] for r in rec),
+                "categories": [{"category": c, "label": labels.get(c, c.title()), "amount": str(q(v))} for c, v in sorted(rec_cats.items(), key=lambda x: -x[1])],
+            },
+        }
+    return out

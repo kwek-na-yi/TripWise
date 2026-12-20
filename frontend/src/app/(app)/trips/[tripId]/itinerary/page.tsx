@@ -36,7 +36,8 @@ import { DayPlanner } from "@/components/ai/day-planner";
 import { DayMap } from "@/components/itinerary/day-map";
 import { TravelCompareModal } from "@/components/itinerary/travel-compare";
 import { STOP_KINDS, StopFormModal } from "@/components/itinerary/stop-form";
-import { Button } from "@/components/ui/button";
+import { Money } from "@/components/money";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, PageHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/data";
 import { ConfirmDialog, Modal } from "@/components/ui/dialog";
@@ -49,7 +50,7 @@ import { useApi } from "@/lib/hooks";
 import { formatTime12 } from "@/lib/time-input";
 import { useTrip } from "@/lib/trip-context";
 import { TimeField } from "@/components/ui/time-input";
-import type { Itinerary, ItineraryDay, ItineraryIssue, ItineraryStop, SavedLocation, StopKind, TripWeather } from "@/lib/types";
+import type { DaySpending, Itinerary, ItineraryDay, ItineraryIssue, ItineraryStop, SavedLocation, StopKind, TripWeather } from "@/lib/types";
 
 const KIND_ICON: Record<StopKind, typeof MapPin> = { ACTIVITY: MapPin, MEAL: UtensilsCrossed, TRANSPORT: Train, REST: Coffee, STAY: BedDouble };
 
@@ -221,6 +222,11 @@ function StopRow({
               {start && stop.end_time ? `${formatTime12(start)} – ${stop.ends_at && stop.starts_at && stop.ends_at.slice(0, 10) > stop.starts_at.slice(0, 10) ? `${shortDay(stop.ends_at)}, ` : ""}${formatTime12(stop.end_time)} · ${minutesToLabel(stop.duration_minutes)}` : minutesToLabel(stop.duration_minutes)}
             </span>
             <span>{STOP_KINDS.find((k) => k.value === stop.kind)?.label}</span>
+            {stop.estimated_cost != null && (
+              <span title="A member's estimate per person, not a recorded expense" data-testid="stop-estimate">
+                est. <Money amount={stop.estimated_cost} currency={stop.estimated_cost_currency || "SGD"} /> pp
+              </span>
+            )}
             {stop.location &&
               (onShowOnMap && stop.location.latitude != null ? (
                 <button type="button" onClick={onShowOnMap} className="inline-flex items-center gap-1 truncate hover:text-navy-900 hover:underline" title="Show on the map">
@@ -290,6 +296,69 @@ function StopRow({
         </div>
       </div>
     </li>
+  );
+}
+
+/** The day's money: members' own estimates next to what the group actually recorded for that date. */
+function DaySpendingCard({ tripId, date, s }: { tripId: number; date: string; s: DaySpending }) {
+  const est = s.estimated;
+  const hasEstimate = est.with_estimate > 0;
+  const hasRecorded = s.recorded.count > 0;
+  return (
+    <Card data-testid="day-spending">
+      <CardBody>
+        <h3 className="mb-3 font-semibold text-navy-900">Spending</h3>
+        <dl className="grid grid-cols-2 gap-3 text-sm">
+          <div>
+            <dt className="text-muted">Estimated</dt>
+            <dd className="font-semibold">
+              {hasEstimate ? (
+                <>
+                  <Money amount={est.per_person} currency={s.currency} />
+                  <span className="font-normal text-muted"> pp</span>
+                </>
+              ) : (
+                <span className="font-normal text-muted">No estimate</span>
+              )}
+            </dd>
+            {hasEstimate && s.members > 1 && (
+              <dd className="text-xs text-muted">
+                <Money amount={est.group} currency={s.currency} /> for {s.members} people
+              </dd>
+            )}
+          </div>
+          <div>
+            <dt className="text-muted">Recorded</dt>
+            <dd className="font-semibold">{hasRecorded ? <Money amount={s.recorded.group} currency={s.currency} /> : <span className="font-normal text-muted">Nothing yet</span>}</dd>
+            {hasRecorded && (
+              <dd className="text-xs text-muted">
+                {s.recorded.count} expense{s.recorded.count === 1 ? "" : "s"}, paid or pending
+              </dd>
+            )}
+          </div>
+        </dl>
+        {est.categories.length > 0 && (
+          <ul className="mt-3 flex flex-col gap-1 text-[13px]">
+            {est.categories.map((c) => (
+              <li key={c.category} className="flex justify-between gap-2">
+                <span className="text-muted">{c.label}</span>
+                <span>
+                  <Money amount={c.per_person} currency={s.currency} /> pp
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-3 text-xs leading-5 text-muted">
+          {hasEstimate ? "Estimates are what members entered on activities, per person; they are not expenses." : "Add an estimated cost per person when editing an activity to see the day's total here."}
+          {est.without.length > 0 && hasEstimate && ` No estimate yet for ${est.without.slice(0, 3).join(", ")}${est.without.length > 3 ? ` and ${est.without.length - 3} more` : ""}.`}
+          {est.converted_at_todays_rate && " Some estimates were converted at today's rate."}
+        </p>
+        <ButtonLink href={`/trips/${tripId}/expenses/transactions?date=${date}`} size="sm" variant="secondary" className="mt-3">
+          {hasRecorded ? "See this day's expenses" : "Record an expense"}
+        </ButtonLink>
+      </CardBody>
+    </Card>
   );
 }
 
@@ -711,6 +780,7 @@ function ItineraryInner() {
               )}
             </CardBody>
           </Card>
+          {day.spending && view === "list" && <DaySpendingCard tripId={trip.id} date={day.date} s={day.spending} />}
           <p className="px-1 text-xs leading-5 text-muted">
             {weather.data?.available && (
               <>

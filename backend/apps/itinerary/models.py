@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.core.validators import MaxValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
@@ -47,6 +47,11 @@ class ItineraryStop(TimeStampedModel):
         help_text="Travel time from the previous stop, as entered by a member. Never estimated by the app.",
     )
     travel_mode = models.CharField(max_length=20, blank=True)
+    estimated_cost = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)],
+        help_text="Member-entered estimate per person (tickets, a meal...). Never filled in by the app or the AI.",
+    )
+    estimated_cost_currency = models.CharField(max_length=3, blank=True)
     is_locked = models.BooleanField(default=False, help_text="Locked stops keep their time and position during auto-scheduling.")
     visited = models.BooleanField(default=False)
     notes = models.TextField(blank=True, max_length=2000)

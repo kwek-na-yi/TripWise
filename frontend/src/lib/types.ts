@@ -484,6 +484,23 @@ export interface ItineraryStop {
   notes: string;
   updated_by: UserSummary | null;
   updated_at: string;
+  /** A member's own per-person estimate; never filled in by the app. */
+  estimated_cost?: Money | null;
+  estimated_cost_currency?: string;
+}
+
+export interface DaySpending {
+  currency: string;
+  members: number;
+  estimated: {
+    per_person: Money;
+    group: Money;
+    categories: { category: string; label: string; per_person: Money }[];
+    with_estimate: number;
+    without: string[];
+    converted_at_todays_rate: boolean;
+  };
+  recorded: { group: Money; count: number; categories: { category: string; label: string; amount: Money }[] };
 }
 
 export interface ItineraryIssue {
@@ -503,6 +520,7 @@ export interface ItineraryDay {
   in_trip: boolean;
   stops: ItineraryStop[];
   /** Activities from earlier days still running after this day's midnight (shown once, on their own day). */
+  spending?: DaySpending;
   carry_in?: { stop_id: number; title: string; day: number; kind: StopKind; starts_at: string; ends_at: string }[];
   analysis: {
     stops: Record<string, { end: number | null; straight_line_km: number | null; travel_known: boolean }>;
