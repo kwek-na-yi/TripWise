@@ -16,12 +16,13 @@ _Last updated: 20 December 2026_
 | #6 | `feature/itinerary-map-split` | Day map beside the itinerary, marker/stop highlighting, `/map?day=` links, 12-hour times everywhere | Merged |
 | #7 | `feature/transport-compare` | Compare walk, cycle, public transport and drive between two stops (Geoapify), walking pace, save as travel time | Merged |
 | #8 | `feature/deployment-ready` | DEPLOYMENT.md (Vercel + backend container + PostgreSQL); covers/avatars served without DEBUG (traversal-safe), WhiteNoise for admin static, `$PORT`, env HSTS/SSL redirect | Merged |
-| #9 | `feature/accessibility-mobile` | axe-core sweep to zero WCAG 2.1 A/AA violations (muted/success/warning text contrast, progress bar names, label/name mismatches, chart label contrast, map attribution underline); phone stop cards use the full width; e2e journey 13 guards it | In progress |
+| #9 | `feature/accessibility-mobile` | axe-core sweep to zero WCAG 2.1 A/AA violations (muted/success/warning text contrast, progress bar names, label/name mismatches, chart label contrast, map attribution underline); phone stop cards use the full width; e2e journey 13 guards it | Merged |
+| #10 | `feature/navigation-simplification` | Plain-language money (four figures, one currency, flags phrased client-side), folded activity feeds, "Home" vs trip "Overview", no sideways scrolling on phones, trip sections in the phone bottom bar, Plan / Map switch on the itinerary | In progress |
 
 | Check (latest branch) | Result |
 |---|---|
-| Backend `python manage.py test apps` | **230 passed** |
-| Frontend unit tests, typecheck, lint | 21 passed, clean |
+| Backend `python manage.py test apps` | **230 passed** (analytics test extended) |
+| Frontend unit tests, typecheck, lint | 25 passed, clean |
 | Playwright `npx playwright test` | **18 / 18 passed** (AI endpoints are mocked in the browser; no Gemini usage) |
 | `npm run build` | Succeeds |
 
@@ -35,7 +36,7 @@ _Last updated: 20 December 2026_
 6. **Blocked on a decision:** restaurant photos, reviews and menus. Legitimate sources (Google Places, Yelp,
    Foursquare) need billing or a paid plan, which is ruled out; OpenStreetMap has no photos or reviews.
    Nothing is faked meanwhile: members enter notes, and the `verified_*` fields stay empty.
-7. ~~Accessibility and mobile pass~~ (PR #9). Next: navigation simplification review with screenshots.
+7. ~~Accessibility and mobile pass~~ (PR #9). ~~Navigation and money-language pass~~ (PR #10).
 8. ~~Deployment docs~~ (PR #8)
 
 ### Resuming
