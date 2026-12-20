@@ -52,10 +52,30 @@ export function percent(value: string | number | null | undefined, digits = 0) {
   return `${toNumber(value).toFixed(digits)}%`;
 }
 
+let displayZone: string | undefined;
+
+/**
+ * The signed-in person's time zone from Settings. Moments in time (chat messages, "as of",
+ * activity) are shown in it; calendar dates like a trip's "2026-12-21" never shift. An unknown
+ * zone is ignored, which leaves the device's own zone.
+ */
+export function setDisplayTimeZone(tz: string | null | undefined) {
+  displayZone = undefined;
+  if (!tz) return;
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: tz });
+    displayZone = tz;
+  } catch {
+    /* not a zone this browser knows */
+  }
+}
+
+const inZone = (): Intl.DateTimeFormatOptions => (displayZone ? { timeZone: displayZone } : {});
+
 export function formatDate(value: string | null | undefined, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" }) {
   if (!value) return "—";
-  const d = value.length === 10 ? new Date(`${value}T00:00:00`) : new Date(value);
-  return d.toLocaleDateString("en-SG", opts);
+  if (value.length === 10) return new Date(`${value}T00:00:00`).toLocaleDateString("en-SG", opts);
+  return new Date(value).toLocaleDateString("en-SG", { ...inZone(), ...opts });
 }
 
 export function formatShortDate(value: string | null | undefined) {
@@ -73,13 +93,13 @@ export function formatDateRange(start: string, end: string) {
 
 export function formatDateTime(value: string | null | undefined) {
   if (!value) return "—";
-  return new Date(value).toLocaleString("en-SG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  return new Date(value).toLocaleString("en-SG", { ...inZone(), day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 }
 
 /** Accepts a clock time ("08:30" / "08:30:00") or a full ISO datetime. */
 export function formatTime(value: string | null | undefined) {
   if (!value) return "";
-  if (value.includes("T")) return new Date(value).toLocaleTimeString("en-SG", { hour: "numeric", minute: "2-digit" });
+  if (value.includes("T")) return new Date(value).toLocaleTimeString("en-SG", { ...inZone(), hour: "numeric", minute: "2-digit" });
   const [h, m] = value.split(":").map(Number);
   const d = new Date();
   d.setHours(h, m, 0, 0);
@@ -116,7 +136,14 @@ export function initials(name: string) {
     .join("");
 }
 
+/** The hour of day (0–23) now, in the chosen time zone. */
+export function currentHour(now = new Date()) {
+  if (!displayZone) return now.getHours();
+  return Number(new Intl.DateTimeFormat("en-GB", { timeZone: displayZone, hour: "numeric", hourCycle: "h23" }).format(now));
+}
+
 export function todayISO() {
+  if (displayZone) return new Intl.DateTimeFormat("en-CA", { timeZone: displayZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const d = new Date();
   const off = d.getTimezoneOffset();
   return new Date(d.getTime() - off * 60000).toISOString().slice(0, 10);

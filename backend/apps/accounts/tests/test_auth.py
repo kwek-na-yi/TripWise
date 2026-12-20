@@ -103,6 +103,17 @@ class LoginTests(APITestCase):
         self.assertEqual(res.data["display_name"], "Bobby")
         self.assertEqual(res.data["profile"]["home_currency"], "TWD")
 
+    def test_timezone_must_be_real(self):
+        self.client.force_authenticate(self.user)
+        res = self.client.patch("/api/auth/me/", {"profile": {"timezone": "Asia/Taipei"}}, format="json")
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertEqual(res.data["profile"]["timezone"], "Asia/Taipei")
+        for bad in ["Mars/Olympus_Mons", "", "asia/taipei"]:
+            res = self.client.patch("/api/auth/me/", {"profile": {"timezone": bad}}, format="json")
+            self.assertEqual(res.status_code, 400, bad)
+        self.user.profile.refresh_from_db()
+        self.assertEqual(self.user.profile.timezone, "Asia/Taipei")
+
     def test_invalid_currency(self):
         self.client.force_authenticate(self.user)
         res = self.client.patch("/api/auth/me/", {"profile": {"home_currency": "12"}}, format="json")
