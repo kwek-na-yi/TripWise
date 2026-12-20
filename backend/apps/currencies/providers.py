@@ -71,7 +71,34 @@ class SampleRateProvider(ExchangeRateProvider):
         return RateSnapshot(base=base, rates=rates, as_of=SAMPLE_AS_OF, provider=self.name, is_sample=True)
 
 
-PROVIDERS: dict[str, type[ExchangeRateProvider]] = {"sample": SampleRateProvider}
+class OpenERAPIProvider(ExchangeRateProvider):
+    """ExchangeRate-API's open access endpoint (https://www.exchangerate-api.com/docs/free).
+
+    Free, no key or account; daily mid-market rates for 160+ currencies including TWD (which the ECB
+    feed lacks). Terms: attribution ("Rates By Exchange Rate API") and no more than one request an
+    hour, which ``services.ensure_fresh`` respects (it fetches at most about once a day).
+    """
+
+    name = "open-er-api"
+    url = "https://open.er-api.com/v6/latest/{base}"
+    attribution = "Rates By Exchange Rate API"
+    attribution_url = "https://www.exchangerate-api.com"
+
+    def fetch(self, base: str = "USD") -> RateSnapshot:
+        import json
+        import urllib.request
+
+        req = urllib.request.Request(self.url.format(base=base), headers={"User-Agent": "TripWise/1.0", "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=10) as res:  # noqa: S310 - fixed https URL
+            data = json.load(res)
+        if data.get("result") != "success" or not isinstance(data.get("rates"), dict):
+            raise ValueError("The exchange-rate service returned no rates.")
+        rates = {str(k).upper(): Decimal(str(v)) for k, v in data["rates"].items() if isinstance(v, (int, float)) and v > 0}
+        as_of = dt.datetime.fromtimestamp(int(data["time_last_update_unix"]), tz=dt.timezone.utc)
+        return RateSnapshot(base=base, rates=rates, as_of=as_of, provider=self.name, is_sample=False)
+
+
+PROVIDERS: dict[str, type[ExchangeRateProvider]] = {"sample": SampleRateProvider, "open-er-api": OpenERAPIProvider}
 
 
 def get_provider() -> ExchangeRateProvider:
