@@ -363,8 +363,9 @@ export function ExpenseFormModal({ trip, expense, open, onClose, onSaved }: { tr
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr]">
-            <Field label="Description" htmlFor="exp-desc" error={errors.description} required>
+          {/* Phones: description on its own row, amount and currency side by side. */}
+          <div className="grid grid-cols-[1fr_7.5rem] gap-4 sm:grid-cols-[2fr_1fr_1fr]">
+            <Field label="Description" htmlFor="exp-desc" className="col-span-2 sm:col-span-1" error={errors.description} required>
               <Input id="exp-desc" value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Hotpot dinner" invalid={!!errors.description} />
             </Field>
             <Field label="Amount" htmlFor="exp-amount" error={errors.amount} required>
@@ -449,9 +450,12 @@ export function ExpenseFormModal({ trip, expense, open, onClose, onSaved }: { tr
             <Field label="Date" htmlFor="exp-date">
               <Input id="exp-date" type="date" value={form.expense_date} onChange={(e) => set("expense_date", e.target.value)} />
             </Field>
-            <Field label="Payment deadline" htmlFor="exp-deadline" hint={form.status === "PAID" ? "Not needed once paid." : "Becomes overdue after this date."}>
-              <Input id="exp-deadline" type="date" value={form.payment_deadline} onChange={(e) => set("payment_deadline", e.target.value)} disabled={form.status === "PAID"} />
-            </Field>
+            {/* A deadline only matters until it's paid. */}
+            {form.status !== "PAID" && (
+              <Field label="Payment deadline" htmlFor="exp-deadline" hint="Becomes overdue after this date.">
+                <Input id="exp-deadline" type="date" value={form.payment_deadline} onChange={(e) => set("payment_deadline", e.target.value)} />
+              </Field>
+            )}
           </div>
 
           <div className="rounded-2xl border border-line p-4">
