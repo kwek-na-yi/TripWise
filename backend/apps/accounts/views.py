@@ -1,16 +1,19 @@
+import hashlib
 import json
 import logging
+import threading
 import urllib.parse
 import urllib.request
 
 from django.conf import settings
+from django.core.cache import cache
 from django.db import transaction
 from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
 from rest_framework import permissions, status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.throttling import ScopedRateThrottle, SimpleRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
@@ -29,7 +32,7 @@ from .serializers import (
     RegisterSerializer,
     UidTokenSerializer,
 )
-from .tokens import email_verification_token, password_reset_token, send_password_changed_email, send_password_reset_email, send_verification_email
+from .tokens import end_sessions, email_verification_token, password_reset_token, send_password_changed_email, send_password_reset_email, send_verification_email
 
 logger = logging.getLogger(__name__)
 
@@ -70,6 +73,28 @@ class AuthThrottleMixin:
     throttle_scope = "auth"
 
 
+class _PerEmailThrottle(SimpleRateThrottle):
+    """Counts requests per normalised email address (hashed), on top of the per-IP auth limit."""
+
+    def get_cache_key(self, request, view):
+        email = str(request.data.get("email", "")).strip().lower() if hasattr(request, "data") else ""
+        if not email:
+            return None
+        return self.cache_format % {"scope": self.scope, "ident": hashlib.sha256(email.encode()).hexdigest()}
+
+
+class ResetEmailThrottle(_PerEmailThrottle):
+    scope = "reset_email"
+
+
+def _in_background(fn, *args) -> None:
+    """Run slow work (SMTP) off the request so response time doesn't reveal whether an account exists."""
+    if settings.EMAIL_SEND_SYNC:
+        fn(*args)
+        return
+    threading.Thread(target=fn, args=args, daemon=True).start()
+
+
 class RegisterView(AuthThrottleMixin, APIView):
     permission_classes = [permissions.AllowAny]
     authentication_classes: list = []
@@ -78,17 +103,37 @@ class RegisterView(AuthThrottleMixin, APIView):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-        send_verification_email(user)
-        return issue_tokens(user, request, status.HTTP_201_CREATED)
+        response = issue_tokens(user, request, status.HTTP_201_CREATED)
+        # Say whether the confirmation email really went out, so the app never claims it did when it didn't.
+        response.data["verification_email_sent"] = send_verification_email(user)
+        return response
+
+
+LOGIN_FAILURE_WINDOW = 15 * 60
 
 
 class LoginView(AuthThrottleMixin, APIView):
+    """Email + password sign-in. Besides the per-IP limit, an account locks for 15 minutes after
+    LOGIN_MAX_FAILURES wrong passwords, whatever IPs they came from (only failures count)."""
+
     permission_classes = [permissions.AllowAny]
     authentication_classes: list = []
 
     def post(self, request):
+        email = str(request.data.get("email", "")).strip().lower()
+        key = "login-fail:" + hashlib.sha256(email.encode()).hexdigest()
+        if email and cache.get(key, 0) >= settings.LOGIN_MAX_FAILURES:
+            return error_response("Too many incorrect attempts. Wait 15 minutes, or reset your password.", "throttled", status.HTTP_429_TOO_MANY_REQUESTS)
         serializer = LoginSerializer(data=request.data, context={"request": request})
-        serializer.is_valid(raise_exception=True)
+        if not serializer.is_valid():
+            if email:
+                cache.add(key, 0, LOGIN_FAILURE_WINDOW)
+                try:
+                    cache.incr(key)
+                except ValueError:
+                    cache.set(key, 1, LOGIN_FAILURE_WINDOW)
+            serializer.is_valid(raise_exception=True)
+        cache.delete(key)
         return issue_tokens(serializer.validated_data["user"], request)
 
 
@@ -157,11 +202,16 @@ class ChangePasswordView(APIView):
         serializer.is_valid(raise_exception=True)
         request.user.set_password(serializer.validated_data["new_password"])
         request.user.save(update_fields=["password"])
+        # Sign out every other device; this one gets fresh tokens.
+        end_sessions(request.user)
         send_password_changed_email(request.user, how="from your account settings")
-        return Response({"detail": "Password updated."})
+        response = issue_tokens(request.user, request)
+        response.data["detail"] = "Password updated. Other devices have been signed out."
+        return response
 
 
 class PasswordResetRequestView(AuthThrottleMixin, APIView):
+    throttle_classes = [ScopedRateThrottle, ResetEmailThrottle]
     permission_classes = [permissions.AllowAny]
     authentication_classes: list = []
 
@@ -170,7 +220,8 @@ class PasswordResetRequestView(AuthThrottleMixin, APIView):
         serializer.is_valid(raise_exception=True)
         user = User.objects.filter(email__iexact=serializer.validated_data["email"].strip(), is_active=True).first()
         if user:
-            send_password_reset_email(user)
+            _in_background(send_password_reset_email, user)
+        # Always the same answer, sent before any email work, so it can't reveal which emails have accounts.
         # Always succeed to avoid revealing which emails have accounts.
         return Response({"detail": "If an account exists for that email, a reset link has been sent."})
 
@@ -192,7 +243,10 @@ class PasswordResetConfirmView(AuthThrottleMixin, APIView):
         except Exception as exc:  # django ValidationError -> envelope
             return error_response(" ".join(getattr(exc, "messages", [str(exc)])), "validation_error", details={"new_password": getattr(exc, "messages", [])})
         user.set_password(serializer.validated_data["new_password"])
-        user.save(update_fields=["password"])
+        # The link reached their inbox, which proves they own the address.
+        user.email_verified = True
+        user.save(update_fields=["password", "email_verified"])
+        end_sessions(user)  # anyone signed in with the old password is signed out
         send_password_changed_email(user, how="using a password reset link")
         return Response({"detail": "Your password has been reset. You can now sign in."})
 
@@ -223,7 +277,8 @@ class ResendVerificationView(APIView):
     def post(self, request):
         if request.user.email_verified:
             return Response({"detail": "Email already verified."})
-        send_verification_email(request.user)
+        if not send_verification_email(request.user):
+            return error_response("We couldn't send the email just now. Please try again in a few minutes.", "email_failed", status.HTTP_503_SERVICE_UNAVAILABLE)
         return Response({"detail": "Verification email sent."})
 
 
@@ -253,12 +308,20 @@ class GoogleAuthView(AuthThrottleMixin, APIView):
             email = claims["email"].lower()
             user = User.objects.filter(email__iexact=email).first()
             if user is None:
-                user = User.objects.create_user(email=email, password=None, display_name=claims.get("name", "")[:80], email_verified=True)
+                # Google's name is only a suggestion: the person confirms what to be called on first visit.
+                user = User.objects.create_user(email=email, password=None, display_name=claims.get("name", "")[:80], email_verified=True, name_confirmed=False)
                 user.set_unusable_password()
                 user.save()
             profile = user.profile
             if profile.google_sub and profile.google_sub != claims["sub"]:
                 return error_response("This email is linked to a different Google account.", "account_conflict", status.HTTP_409_CONFLICT)
+            if not profile.google_sub and not user.email_verified:
+                # Someone registered this address with a password but never proved they own it. Google has
+                # now verified the real owner, so whoever set that password must not keep access: drop it
+                # and sign out its sessions. The owner can set a password later with "Forgot password".
+                user.set_unusable_password()
+                user.save(update_fields=["password"])
+                end_sessions(user)
             profile.google_sub = claims["sub"]
             profile.save(update_fields=["google_sub"])
             if not user.email_verified:

@@ -19,6 +19,8 @@ export interface Profile {
 
 export interface Me {
   id: number;
+  /** Non-sequential account identifier, safe to show. */
+  public_id: string;
   email: string;
   name: string;
   display_name: string;
@@ -28,6 +30,10 @@ export interface Me {
   date_joined: string;
   profile: Profile;
   google_linked: boolean;
+  /** Created with Google and hasn't confirmed a display name yet. */
+  needs_name: boolean;
+  /** False for Google-only accounts. */
+  has_password: boolean;
 }
 
 export interface Currency {

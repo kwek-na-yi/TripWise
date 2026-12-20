@@ -19,6 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { NameOnboarding } from "@/components/auth/name-onboarding";
 import { Logo } from "@/components/brand";
 import { Avatar } from "@/components/ui/data";
 import { useAuth } from "@/lib/auth";
@@ -238,6 +239,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
 
         <div className="lg:pl-[260px]">
+          <NameOnboarding />
           <main id="main" className="mx-auto max-w-[1320px] px-4 pb-28 pt-5 sm:px-6 sm:pt-7 lg:px-8 lg:pb-12 lg:pt-8">
             {children}
           </main>

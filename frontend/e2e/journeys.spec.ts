@@ -183,9 +183,11 @@ test.describe.serial("TripWise core journeys", () => {
     await a.goto(`/trips/${tripId}/map`);
     const map = a.getByTestId("trip-map");
     await expect(map.locator("canvas")).toBeVisible();
-    // Without a server key, search is honestly off and manual pinning still works.
-    await expect(a.getByText("Place search and routes are off")).toBeVisible();
-    await expect(a.getByLabel("Search for a place")).toBeDisabled();
+    // Search is either on (GEOAPIFY_API_KEY set) or honestly marked off; manual pinning works either way.
+    const search = a.getByLabel("Search for a place");
+    await expect(search).toBeVisible();
+    if (await search.isDisabled()) await expect(a.getByText("Place search and routes are off")).toBeVisible();
+    else await expect(a.getByText("Place search and routes are off")).toHaveCount(0);
     // Zoom and pan respond.
     await a.getByRole("button", { name: "Zoom in" }).click();
     const box = (await map.boundingBox())!;

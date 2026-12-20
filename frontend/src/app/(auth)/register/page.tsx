@@ -5,12 +5,15 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input, Select } from "@/components/ui/form";
+import { useToast } from "@/components/ui/toast";
+import { GoogleSignIn } from "@/components/auth/google-sign-in";
 import { ApiError } from "@/lib/api";
 import { safeNext, useAuth } from "@/lib/auth";
 import { COMMON_CURRENCIES } from "@/lib/currencies";
 
 function RegisterForm() {
   const { register, status } = useAuth();
+  const toast = useToast();
   const router = useRouter();
   const next = safeNext(useSearchParams().get("next"));
   const [form, setForm] = useState({ display_name: "", email: "", password: "", confirm: "", home_currency: "SGD" });
@@ -40,7 +43,8 @@ function RegisterForm() {
     if (!validate()) return;
     setBusy(true);
     try {
-      await register({ display_name: form.display_name.trim(), email: form.email.trim(), password: form.password, home_currency: form.home_currency });
+      const { emailSent } = await register({ display_name: form.display_name.trim(), email: form.email.trim(), password: form.password, home_currency: form.home_currency });
+      if (!emailSent) toast("Your account is ready, but the confirmation email couldn't be sent. You can resend it from Settings.", "error");
       router.replace(next);
     } catch (err) {
       if (err instanceof ApiError) {
@@ -84,6 +88,7 @@ function RegisterForm() {
           Create account
         </Button>
       </form>
+      <GoogleSignIn onSuccess={() => router.replace(next)} />
       <p className="mt-8 text-center text-sm text-muted">
         Already have an account?{" "}
         <Link href="/login" className="font-semibold text-navy-800 hover:underline">

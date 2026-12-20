@@ -13,6 +13,7 @@ function ResetForm() {
   const token = params.get("token") ?? "";
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [expired, setExpired] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -27,17 +28,18 @@ function ResetForm() {
       await api("/auth/password/reset/confirm", { body: { uid, token, new_password: password }, auth: false });
       setDone(true);
     } catch (err) {
+      if (err instanceof ApiError && err.code === "invalid_token") setExpired(true);
       setError(err instanceof ApiError ? err.message : "Reset failed.");
     } finally {
       setBusy(false);
     }
   }
 
-  if (!uid || !token) {
+  if (!uid || !token || expired) {
     return (
       <div>
-        <h1 className="font-display text-3xl font-semibold text-navy-900">Invalid link</h1>
-        <p className="mt-2 text-sm text-muted">This reset link is incomplete. Request a new one.</p>
+        <h1 className="font-display text-3xl font-semibold text-navy-900">{expired ? "This link has expired" : "Invalid link"}</h1>
+        <p className="mt-2 text-sm text-muted">{expired ? "Reset links work for 1 hour and only once. Request a new one and use the newest email." : "This reset link is incomplete. Request a new one."}</p>
         <ButtonLink href="/forgot-password" className="mt-6">
           Request new link
         </ButtonLink>

@@ -111,9 +111,10 @@ function EmailInvites({ tripId }: { tripId: number }) {
     setBusy(true);
     setError(null);
     try {
-      await api(`/trips/${tripId}/invitations`, { body: { email } });
+      const res = await api<{ email_sent?: boolean }>(`/trips/${tripId}/invitations`, { body: { email } });
       setEmail("");
-      toast("Invitation sent");
+      if (res.email_sent === false) toast("Invitation created, but the email couldn't be sent. Share the invite code instead.", "error");
+      else toast("Invitation sent");
       await invites.reload();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not send invitation");

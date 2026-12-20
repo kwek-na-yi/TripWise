@@ -9,7 +9,8 @@ import { Badge } from "@/components/ui/data";
 import { Field, FormError, Input, Select } from "@/components/ui/form";
 import { Notice } from "@/components/ui/feedback";
 import { useToast } from "@/components/ui/toast";
-import { api, ApiError } from "@/lib/api";
+import Link from "next/link";
+import { api, ApiError, setAccessToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { COMMON_CURRENCIES } from "@/lib/currencies";
 import type { Me } from "@/lib/types";
@@ -48,9 +49,10 @@ export default function SettingsPage() {
     if (pw.new_password !== pw.confirm) return setPwError("New passwords don't match.");
     setSavingPw(true);
     try {
-      await api("/auth/password/change", { body: { current_password: pw.current_password, new_password: pw.new_password } });
+      const res = await api<{ access?: string }>("/auth/password/change", { body: { current_password: pw.current_password, new_password: pw.new_password } });
+      if (res.access) setAccessToken(res.access);
       setPw({ current_password: "", new_password: "", confirm: "" });
-      toast("Password changed");
+      toast("Password changed. Other devices have been signed out.");
     } catch (err) {
       setPwError(err instanceof ApiError ? err.message : "Could not change password");
     } finally {
@@ -111,8 +113,17 @@ export default function SettingsPage() {
       </Card>
 
       <Card className="mb-6">
-        <CardHeader title="Password" subtitle="Use at least 8 characters with a mix of letters, numbers and symbols." />
+        <CardHeader title="Password" subtitle={user.has_password ? "Use at least 8 characters with a mix of letters, numbers and symbols." : undefined} />
         <CardBody>
+          {!user.has_password ? (
+            <p className="text-sm text-slate-700">
+              You sign in with Google, so this account has no password. To be able to sign in with your email too, use{" "}
+              <Link href={`/forgot-password?email=${encodeURIComponent(user.email)}`} className="font-semibold text-navy-700 underline">
+                Forgot password
+              </Link>{" "}
+              to set one.
+            </p>
+          ) : (
           <form onSubmit={changePassword} className="grid gap-4 sm:grid-cols-3" noValidate>
             <div className="sm:col-span-3">
               <FormError message={pwError} />
@@ -132,6 +143,7 @@ export default function SettingsPage() {
               </Button>
             </div>
           </form>
+          )}
         </CardBody>
       </Card>
 
@@ -141,7 +153,7 @@ export default function SettingsPage() {
           <div className="flex items-center justify-between gap-4">
             <div>
               <div className="text-sm font-medium text-navy-900">Google sign-in</div>
-              <div className="text-xs text-muted">Link appears on the sign-in page once Google OAuth is configured by the administrator.</div>
+              <div className="text-xs text-muted">{user.google_linked ? "You can sign in with the Google account for this email." : "Use \"Sign in with Google\" on the sign-in page with this email to link it."}</div>
             </div>
             {user.google_linked ? <Badge tone="success">Linked</Badge> : <Badge>Not linked</Badge>}
           </div>
@@ -157,6 +169,10 @@ export default function SettingsPage() {
             ) : (
               <Badge tone="warning">Unverified</Badge>
             )}
+          </div>
+          <div>
+            <div className="text-sm font-medium text-navy-900">Account ID</div>
+            <div className="break-all font-mono text-xs text-muted">{user.public_id}</div>
           </div>
           <div className="border-t border-line pt-4">
             <Button

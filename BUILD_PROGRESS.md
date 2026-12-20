@@ -23,10 +23,11 @@ _Last updated: 20 December 2026_
 | #13 | `feature/easier-trip-setup` | Create-trip form: name, destination, dates and optional budget up front; local currency detected from the destination (keyless geocoding + ISO country currency); other settings under More options. "Get your trip ready" checklist on new trips; "Welcome" for new accounts | Merged |
 | #14 | `feature/map-place-details` | Map: place photos in the list and the selected-place panel, Wikipedia link, photo lookup from the map page | Merged |
 | #15 | `feature/settle-up-focus` | Settle up: your own balances first, other members' debts folded under "Between other members" | Merged |
+| #16 | `feature/account-security` | Accounts: UUID public IDs, Google first-visit name prompt, Google pre-hijack protection, 1-hour single-use reset links, sign-out everywhere after reset/change, per-account login lockout and reset-email limit, reset sent off-request (no timing leak), honest email-failure reporting (register, resend, invites), TripWise AI email branding with the app's font stack | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
-| Backend `python manage.py test apps` | **250 passed** |
+| Backend `python manage.py test apps` | **264 passed** |
 | Frontend unit tests, typecheck, lint | 25 passed, clean |
 | Playwright `npx playwright test` | **18 / 18 passed** (AI endpoints are mocked in the browser; no Gemini usage) |
 | `npm run build` | Succeeds |
