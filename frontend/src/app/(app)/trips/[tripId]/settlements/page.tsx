@@ -218,7 +218,7 @@ export default function SettlementsPage() {
     return (
       <li key={`${p.debtor.id}-${p.creditor.id}`} className={clsx("rounded-2xl border p-4", p.involves_me ? "border-navy-200 bg-navy-50/40" : "border-line")} data-testid="balance-row">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+          <div className="flex min-w-0 flex-1 basis-full items-center gap-2 text-sm sm:basis-0">
             <Avatar id={p.debtor.id} name={p.debtor.name} src={p.debtor.avatar} size={28} />
             <span className="truncate font-medium text-navy-900">{p.debtor.id === user?.id ? "You" : p.debtor.name}</span>
             <ArrowRight className="h-4 w-4 shrink-0 text-muted" />
@@ -284,7 +284,7 @@ export default function SettlementsPage() {
         </Card>
       ) : (
         <div className="flex flex-col gap-6">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <Stat label="You owe" value={<Money amount={b.me.owe} currency={cur} />} tone={toNumber(b.me.owe) > 0 ? "negative" : "default"} hint="Still to pay back" />
             <Stat label="You're owed" value={<Money amount={b.me.owed} currency={cur} />} tone={toNumber(b.me.owed) > 0 ? "positive" : "default"} hint="Others still to pay you" />
             <Stat label="Group outstanding" value={<Money amount={b.totals.outstanding} currency={cur} />} hint="Across all members" />
@@ -348,7 +348,26 @@ export default function SettlementsPage() {
               <Card>
                 <CardHeader title="Member balances" subtitle="Paying for the group ≠ spending more. Personal share is what each person actually consumed." />
                 <CardBody className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <ul className="divide-y divide-line text-sm sm:hidden">
+                    {b.members.map((m) => (
+                      <li key={m.user.id} className="flex items-center gap-3 py-2.5">
+                        <Avatar id={m.user.id} name={m.user.name} src={m.user.avatar} size={28} />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="truncate font-medium text-navy-900">{m.user.name}</span>
+                            {!m.is_member && <Badge>Left</Badge>}
+                          </div>
+                          <div className="text-xs tabular text-muted">
+                            Paid <Money amount={m.paid_for_group} currency={cur} /> · Share <Money amount={m.personal_share} currency={cur} />
+                          </div>
+                        </div>
+                        <div className={clsx("shrink-0 font-semibold tabular", toNumber(m.net) > 0 ? "text-success" : toNumber(m.net) < 0 ? "text-danger" : "text-muted")}>
+                          <Money amount={m.net} currency={cur} sign />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                  <table className="hidden w-full text-sm sm:table">
                     <thead>
                       <tr className="text-left text-xs text-muted">
                         <th className="pb-2 font-medium">Member</th>
