@@ -1,7 +1,7 @@
 "use client";
 
 import { clsx } from "clsx";
-import { ArrowRight, Banknote, Check, CheckCircle2, HandCoins, History, Lightbulb, Smartphone, X } from "lucide-react";
+import { ArrowRight, Banknote, Check, CheckCircle2, HandCoins, History, Smartphone, X } from "lucide-react";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
@@ -347,8 +347,8 @@ export default function SettlementsPage() {
             <div className="flex flex-col gap-6">
               <Card>
                 <CardHeader title="Member balances" subtitle="Paying for the group ≠ spending more. Personal share is what each person actually consumed." />
-                <CardBody className="overflow-x-auto">
-                  <ul className="divide-y divide-line text-sm sm:hidden">
+                <CardBody>
+                  <ul className="divide-y divide-line text-sm">
                     {b.members.map((m) => (
                       <li key={m.user.id} className="flex items-center gap-3 py-2.5">
                         <Avatar id={m.user.id} name={m.user.name} src={m.user.avatar} size={28} />
@@ -367,50 +367,30 @@ export default function SettlementsPage() {
                       </li>
                     ))}
                   </ul>
-                  <table className="hidden w-full text-sm sm:table">
-                    <thead>
-                      <tr className="text-left text-xs text-muted">
-                        <th className="pb-2 font-medium">Member</th>
-                        <th className="pb-2 text-right font-medium">Paid for group</th>
-                        <th className="pb-2 text-right font-medium">Personal share</th>
-                        <th className="pb-2 text-right font-medium">Net</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line">
-                      {b.members.map((m) => (
-                        <tr key={m.user.id}>
-                          <td className="py-2.5">
-                            <span className="flex items-center gap-2">
-                              <Avatar id={m.user.id} name={m.user.name} src={m.user.avatar} size={24} />
-                              <span className="truncate">{m.user.name}</span>
-                              {!m.is_member && <Badge>Left</Badge>}
-                            </span>
-                          </td>
-                          <td className="py-2.5 text-right tabular"><Money amount={m.paid_for_group} currency={cur} /></td>
-                          <td className="py-2.5 text-right tabular"><Money amount={m.personal_share} currency={cur} /></td>
-                          <td className={clsx("py-2.5 text-right font-semibold tabular", toNumber(m.net) > 0 ? "text-success" : toNumber(m.net) < 0 ? "text-danger" : "text-muted")}><Money amount={m.net} currency={cur} sign /></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
                   <p className="mt-3 text-xs text-muted">Net: positive means the group owes them; negative means they owe the group.</p>
                 </CardBody>
               </Card>
               {b.suggestions.length > 0 && (
                 <Card>
-                  <CardHeader title="Simplest way to settle" subtitle="A suggestion with the fewest transfers, based on net balances." />
+                  <CardHeader
+                    title="Everything left to settle"
+                    subtitle={`${b.suggestions.length} payment${b.suggestions.length === 1 ? "" : "s"} clear every balance. Each can be recorded exactly as listed.`}
+                  />
                   <CardBody>
-                    <ul className="flex flex-col gap-2">
-                      {b.suggestions.map((s, i) => (
-                        <li key={i} className="flex items-center gap-2 text-sm">
-                          <Lightbulb className="h-4 w-4 text-navy-500" />
-                          <span className="font-medium">{s.from.name}</span>
-                          <ArrowRight className="h-3.5 w-3.5 text-muted" />
-                          <span className="font-medium">{s.to.name}</span>
-                          <span className="ml-auto font-semibold tabular"><Money amount={s.amount} currency={cur} /></span>
-                        </li>
-                      ))}
+                    <ul className="flex flex-col gap-2" data-testid="settle-plan">
+                      {b.suggestions.map((s, i) => {
+                        const mine = s.from.id === user?.id || s.to.id === user?.id;
+                        return (
+                          <li key={i} className={clsx("flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm", mine && "bg-navy-50")}>
+                            <span className="min-w-0 truncate font-medium">{s.from.id === user?.id ? "You" : s.from.name}</span>
+                            <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted" aria-label="pays" />
+                            <span className="min-w-0 truncate font-medium">{s.to.id === user?.id ? "you" : s.to.name}</span>
+                            <span className="ml-auto shrink-0 font-semibold tabular"><Money amount={s.amount} currency={cur} /></span>
+                          </li>
+                        );
+                      })}
                     </ul>
+                    <p className="mt-3 text-xs leading-5 text-muted">Payments go back to whoever paid for you, so the history of each expense stays clear. Amounts already sent and awaiting confirmation aren&apos;t listed.</p>
                   </CardBody>
                 </Card>
               )}

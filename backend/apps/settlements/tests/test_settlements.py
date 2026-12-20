@@ -5,7 +5,7 @@ from rest_framework.test import APITestCase
 from apps.core.testing import make_trip, make_user
 from apps.notifications.models import Notification
 from apps.settlements.models import PaymentConfirmation, Reimbursement
-from apps.settlements.services import compute_balances, suggest_transfers
+from apps.settlements.services import compute_balances
 
 D = Decimal
 
@@ -141,11 +141,21 @@ class SettlementTests(APITestCase):
         self.assertEqual(sum(D(m["net"]) for m in data["members"]), D("0"))
         self.assertEqual(data["me"]["owed"], "1700.00")
 
-    def test_suggested_transfers_settle_everything(self):
-        nets = {1: D("50"), 2: D("-30"), 3: D("-20")}
-        plan = suggest_transfers(nets)
-        self.assertEqual(sum(p["amount"] for p in plan), D("50.00"))
-        self.assertEqual(len(plan), 2)
+    def test_settle_plan_lists_only_payments_the_app_accepts(self):
+        # Bob owes Alice 1000; Carol owes Bob 1000. Net balances alone would say "Carol pays Alice",
+        # but Carol owes Alice nothing, and the app (rightly) refuses that payment.
+        self.expense(self.alice, "2000", [self.alice, self.bob])
+        self.expense(self.bob, "2000", [self.bob, self.carol])
+        self.assertEqual(self.pay(self.carol, self.alice, "1000").status_code, 400)
+
+        plan = self.balances()["suggestions"]
+        self.assertEqual({(s["from"]["id"], s["to"]["id"], s["amount"]) for s in plan}, {(self.bob.id, self.alice.id, "1000.00"), (self.carol.id, self.bob.id, "1000.00")})
+        for s in plan:
+            payer = {self.alice.id: self.alice, self.bob.id: self.bob, self.carol.id: self.carol}
+            res = self.pay(payer[s["from"]["id"]], payer[s["to"]["id"]], s["amount"])
+            self.assertEqual(res.status_code, 201, res.content)
+        # Submitted payments awaiting confirmation drop out of the plan.
+        self.assertEqual(self.balances()["suggestions"], [])
 
     def test_reimbursements_are_not_expenditure(self):
         self.expense(self.alice, "2000", [self.alice, self.bob])

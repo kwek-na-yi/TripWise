@@ -140,23 +140,20 @@ def compute_balances(trip: Trip) -> TripBalances:
     return TripBalances(pairs=pairs, member_net=dict(member_net), paid_for_group=dict(paid_for_group), personal_share=dict(personal_share))
 
 
-def suggest_transfers(member_net: dict[int, Decimal]) -> list[dict]:
-    """Greedy minimum-transfers plan from net balances (an optional shortcut)."""
-    creditors = sorted([[uid, amt] for uid, amt in member_net.items() if amt > EPS], key=lambda x: (-x[1], x[0]))
-    debtors = sorted([[uid, -amt] for uid, amt in member_net.items() if amt < -EPS], key=lambda x: (-x[1], x[0]))
-    plan = []
-    i = j = 0
-    while i < len(debtors) and j < len(creditors):
-        amount = min(debtors[i][1], creditors[j][1])
-        if amount > EPS:
-            plan.append({"from": debtors[i][0], "to": creditors[j][0], "amount": q(amount)})
-        debtors[i][1] -= amount
-        creditors[j][1] -= amount
-        if debtors[i][1] <= EPS:
-            i += 1
-        if creditors[j][1] <= EPS:
-            j += 1
-    return plan
+def settle_plan(balances: TripBalances) -> list[dict]:
+    """Every payment still needed to clear all balances, largest first.
+
+    Payments are recorded per pair (see submit_reimbursement), so the plan follows the pairs: each
+    step can be recorded exactly as listed. A plan built from net balances alone can have fewer
+    steps but sends money between people who owe each other nothing, which the app would refuse.
+    Amounts already submitted and awaiting confirmation are left out.
+    """
+    steps = [
+        {"from": p.debtor_id, "to": p.creditor_id, "amount": q(p.remaining - p.awaiting)}
+        for p in balances.pairs
+        if p.remaining - p.awaiting > EPS
+    ]
+    return sorted(steps, key=lambda s: (-s["amount"], s["from"], s["to"]))
 
 
 def member_has_open_balance(trip: Trip, user) -> bool:
