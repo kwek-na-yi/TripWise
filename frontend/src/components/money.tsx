@@ -48,7 +48,8 @@ function ForeignMoney({ text, amount, currency, home, rate, compactFlag, signFla
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const id = useId();
   const { mode } = useDisplayMode();
-  const usesOwnRate = !!rate && rate.to === home && rate.source !== "IDENTITY" && !!rate.value;
+  // A stored SAMPLE rate still looks up today's rate, which replaces it when live (describeConversion).
+  const usesOwnRate = !!rate && rate.to === home && rate.source !== "IDENTITY" && rate.source !== "SAMPLE" && !!rate.value;
   // In SGD mode the rate is needed to render at all; in local mode only when the tooltip opens.
   const reference = useReferenceRate(currency, (mode === "home" || open) && !usesOwnRate);
   const c = describeConversion({ amount, currency, home, transactionRate: rate, referenceRate: reference });
