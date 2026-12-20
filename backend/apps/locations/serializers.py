@@ -74,4 +74,4 @@ class SavedLocationSerializer(serializers.ModelSerializer):
 class LocationRefSerializer(serializers.ModelSerializer):
     class Meta:
         model = SavedLocation
-        fields = ["id", "name", "address", "latitude", "longitude", "category"]
+        fields = ["id", "name", "address", "latitude", "longitude", "category", "photo_url", "photo_credit", "photo_license"]

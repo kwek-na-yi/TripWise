@@ -170,3 +170,66 @@ class PlacePhotoTests(APITestCase):
         outsider = make_user("eve@example.com", "Eve")
         self.client.force_authenticate(outsider)
         self.assertIn(self.client.post(self.url).status_code, (403, 404))
+
+
+def fake_city(coords=(25.0375, 121.5637), missing=False):
+    def fetch(url, params, timeout):
+        if "open-meteo" in url:
+            return {"results": [{"name": "Taipei", "country": "Taiwan", "latitude": 25.0478, "longitude": 121.5319}]}
+        if params.get("titles") and "wikipedia" in url:
+            if missing:
+                return {"query": {"pages": [{"title": params["titles"], "missing": True}]}}
+            page = {"pageid": 5, "title": "Taipei", "fullurl": "https://en.wikipedia.org/wiki/Taipei", "pageimage": "Taipei_skyline.jpg", "pageprops": {"wikibase_item": "Q1867"}}
+            if coords:
+                page["coordinates"] = [{"lat": coords[0], "lon": coords[1]}]
+            return {"query": {"pages": [page]}}
+        if "wikidata" in url:
+            return {"claims": {}}
+        return fake_wikimedia()(url, params, timeout)
+
+    return fetch
+
+
+class DestinationPhotoTests(APITestCase):
+    def setUp(self):
+        self.alice = make_user("alice@example.com", "Alice")
+        self.trip = make_trip(self.alice)
+        self.trip.destination = "Taipei, Taiwan"
+        self.trip.save()
+        self.client.force_authenticate(self.alice)
+
+    def test_city_photo_is_attached_when_the_article_is_at_the_destination(self):
+        with patch(FETCH, side_effect=fake_city()):
+            r = self.client.post("/api/trips/cover-photos/")
+        self.assertEqual(r.data, {"checked": 1, "remaining": 0})
+        self.trip.refresh_from_db()
+        self.assertEqual(self.trip.destination_photo["license"], "CC BY-SA 4.0")
+        self.assertEqual(self.trip.destination_photo["reference_url"], "https://en.wikipedia.org/wiki/Taipei")
+        r = self.client.get(f"/api/trips/{self.trip.id}/")
+        self.assertEqual(r.data["destination_photo"]["credit"], "Jane Doe")
+
+    def test_same_name_far_away_or_without_coordinates_gets_no_photo(self):
+        for fake in (fake_city(coords=(48.85, 2.35)), fake_city(coords=None), fake_city(missing=True)):
+            self.trip.destination_photo, self.trip.destination_photo_checked_at = {}, None
+            self.trip.save()
+            with patch(FETCH, side_effect=fake):
+                self.client.post("/api/trips/cover-photos/")
+            self.trip.refresh_from_db()
+            self.assertEqual(self.trip.destination_photo, {})
+            self.assertIsNotNone(self.trip.destination_photo_checked_at)
+
+    def test_changing_the_destination_looks_it_up_again(self):
+        with patch(FETCH, side_effect=fake_city()):
+            self.client.post("/api/trips/cover-photos/")
+        r = self.client.patch(f"/api/trips/{self.trip.id}/", {"destination": "Kyoto, Japan"}, format="json")
+        self.assertEqual(r.status_code, 200)
+        self.trip.refresh_from_db()
+        self.assertEqual(self.trip.destination_photo, {})
+        self.assertIsNone(self.trip.destination_photo_checked_at)
+
+    def test_only_your_own_trips_are_looked_up(self):
+        other = make_trip(make_user("bob@example.com", "Bob"))
+        with patch(FETCH, side_effect=fake_city()):
+            self.client.post("/api/trips/cover-photos/")
+        other.refresh_from_db()
+        self.assertIsNone(other.destination_photo_checked_at)

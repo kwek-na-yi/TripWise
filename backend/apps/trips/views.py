@@ -74,7 +74,10 @@ class TripViewSet(viewsets.ModelViewSet):
         if not self._membership(serializer.instance).is_manager:
             raise PermissionDenied("Only trip admins and co-admins can edit trip details.")
         changed = sorted(k for k in serializer.validated_data if k != "cover_image") + (["cover image"] if "cover_image" in serializer.validated_data else [])
-        trip = serializer.save()
+        extra = {}
+        if "destination" in serializer.validated_data and serializer.validated_data["destination"] != serializer.instance.destination:
+            extra = {"destination_photo": {}, "destination_photo_checked_at": None}  # look the new place up
+        trip = serializer.save(**extra)
         audit.record(self.request.user, "trip.updated", trip=trip, target=trip, summary=f"updated trip details ({', '.join(changed)})" if changed else "updated trip details")
 
     def update(self, request, *args, **kwargs):
@@ -201,3 +204,18 @@ class ActivityView(TripScopedMixin, generics.ListAPIView):
 
     def get_queryset(self):
         return AuditLog.objects.filter(trip=self.trip).select_related("actor__profile")
+
+
+class TripCoverPhotosView(APIView):
+    """Look up destination photos for a few of the user's trips not checked yet (see locations/photos.py).
+
+    Called by pages that show trip covers; results are stored on the trips, so it makes no
+    outside requests once every trip has been checked.
+    """
+
+    def post(self, request):
+        from apps.locations import photos
+
+        mine = Trip.objects.filter(memberships__user=request.user)
+        checked = photos.refresh_trip_covers(mine, user=request.user)
+        return Response({"checked": checked, "remaining": mine.filter(destination_photo_checked_at__isnull=True).count()})

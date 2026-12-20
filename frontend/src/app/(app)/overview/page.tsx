@@ -1,5 +1,6 @@
 "use client";
 
+import { useCoverLookup } from "@/components/place-photo";
 import { ActivityFeed } from "@/components/activity-feed";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -7,7 +8,7 @@ import { useState } from "react";
 import { ArrowRight, CalendarClock, CalendarDays, CalendarRange, Compass, Mail, MapPin, Plus, Receipt, Sparkles, Ticket, Wallet } from "lucide-react";
 import { CurrencyToggle } from "@/components/currency-toggle";
 import { JoinTripModal, TripFormModal } from "@/components/trips/trip-form";
-import { STATUS_BADGE, TripCard, TripCover } from "@/components/trips/trip-card";
+import { CoverCredit, STATUS_BADGE, TripCard, TripCover } from "@/components/trips/trip-card";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
 import { Badge, ProgressBar, Stat } from "@/components/ui/data";
@@ -35,7 +36,8 @@ function NextTripHero({ row }: { row: OverviewTripRow }) {
       <div className="h-56 sm:h-64">
         <TripCover trip={trip} className="transition-transform duration-700 group-hover:scale-[1.03]" />
       </div>
-      <div className="absolute inset-0 bg-gradient-to-t from-navy-950/85 via-navy-950/30 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/55 to-navy-950/10" />
+      <CoverCredit trip={trip} />
       <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 p-5 text-white sm:p-7">
         <div>
           <Badge tone={status.tone}>{trip.status === "ONGOING" ? "Happening now" : days === 1 ? "Tomorrow" : `In ${days} days`}</Badge>
@@ -156,6 +158,7 @@ export default function OverviewPage() {
   const { user } = useAuth();
   const router = useRouter();
   const res = useApi<Overview>("/overview");
+  useCoverLookup(res.data?.trips.map((t) => t.trip), res.reload);
   const [creating, setCreating] = useState(false);
   const [joining, setJoining] = useState(false);
   const o = res.data;
