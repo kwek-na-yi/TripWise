@@ -328,7 +328,7 @@ export function CategorySplitBar({ categories, currency }: { categories: Categor
         {parts.map((p) => {
           const pct = (p.value / total) * 100;
           return (
-            <div key={p.key} className="group relative flex items-center overflow-visible rounded px-1.5" style={{ width: `${pct}%`, background: p.color }} tabIndex={0} aria-label={`${p.label}: ${money(p.value, currency)} (${Math.round(pct)}%)`}>
+            <div key={p.key} className="group relative flex items-center overflow-visible rounded px-1.5" style={{ width: `${pct}%`, background: p.color }} tabIndex={0} role="img" aria-label={`${p.label}: ${money(p.value, currency)} (${Math.round(pct)}%)`}>
               {pct >= 9 && <span className="text-[11px] font-semibold" style={{ color: readableOn(p.color) }}>{Math.round(pct)}%</span>}
               <span className="pointer-events-none absolute bottom-full left-0 z-10 mb-1 hidden whitespace-nowrap rounded-lg border border-line bg-white px-2 py-1 text-xs text-ink shadow-[var(--shadow-pop)] group-hover:block group-focus:block">
                 <span className="font-semibold tabular">{money(p.value, currency)}</span> <span className="text-muted">{p.label}</span>

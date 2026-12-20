@@ -60,6 +60,7 @@ _Last updated: 21 December 2026_
 | #51 | `polish/payment-dialog-sgd` | Record/send payment dialog: the card said "≈S$399.15 remaining" but the dialog only "Outstanding: NT$10,153.43". It now adds the SGD guide (≈S$399.15) and, for partial amounts, "This payment is about S$199.58". Payments are still recorded in the trip currency | Merged |
 | #52 | `fix/sample-rate-yields-to-live` | One booking, two SGD figures: rows used the expense's stored SAMPLE rate (seed/offline placeholder, ≈S$200.37) while totals used today's live rate (≈S$188.70). A stored sample rate now gives way to a live rate when one is known; real stored rates (provider/manual) still win. Unit-tested | Merged |
 | #53 | `polish/board-filters-tablet` | Tablet sweep (768px): board filters were cut off ("Things to") with the counts squeezed beside them, so the counts and sort now get their own line below xl. Page headers: the title keeps at least 16rem and takes spare room, so actions sit in one row when they fit and wrap tidily when they don't (no more narrow stacked buttons). No overflow at 640/768/1024 on 13 pages | Merged |
+| #54 | `fix/axe-sweep` | axe on all 20 signed-in pages (desktop + phone): danger text 4.47:1 on its pale badge → darkened to #bb3b37 (4.8:1); amounts inside notification/activity rows were focusable buttons nested in a clickable row (from #44) → `Money interactive={false}`; category-bar segments and the unread dot had aria-labels without roles. The e2e axe test now scans 17 pages (was 9) at both widths | Merged |
 
 | Check (latest branch) | Result |
 |---|---|

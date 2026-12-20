@@ -16,6 +16,12 @@ export interface MoneyProps {
   sign?: boolean;
   /** Set false to render plain text without a home-currency equivalent. */
   convert?: boolean;
+  /**
+   * Set false inside something already clickable (a notification row, a link): the amount is
+   * shown the same way, with the details in a plain tooltip, but it is not its own focus stop,
+   * which would nest one control inside another.
+   */
+  interactive?: boolean;
   className?: string;
 }
 
@@ -28,7 +34,7 @@ const TOOLTIP_W = 248;
  * the rate used, its date and whether it is historical, a reference rate or manual.
  * With no rate available the original amount is shown; nothing is invented.
  */
-export function Money({ amount, currency, rate, compact, sign, convert = true, className }: MoneyProps) {
+export function Money({ amount, currency, rate, compact, sign, convert = true, interactive = true, className }: MoneyProps) {
   const { home } = useDisplayMode();
   const foreign = convert && currency !== home;
   const text = money(amount, currency, { compact, sign });
@@ -36,10 +42,10 @@ export function Money({ amount, currency, rate, compact, sign, convert = true, c
   if (!foreign) {
     return <span className={clsx("tabular whitespace-nowrap", className)}>{text}</span>;
   }
-  return <ForeignMoney text={text} amount={amount} currency={currency} home={home} rate={rate} compactFlag={compact} signFlag={sign} className={className} />;
+  return <ForeignMoney text={text} amount={amount} currency={currency} home={home} rate={rate} compactFlag={compact} signFlag={sign} interactive={interactive} className={className} />;
 }
 
-function ForeignMoney({ text, amount, currency, home, rate, compactFlag, signFlag, className }: { text: string; amount: MoneyProps["amount"]; currency: string; home: string; rate?: TransactionRate | null; compactFlag?: boolean; signFlag?: boolean; className?: string }) {
+function ForeignMoney({ text, amount, currency, home, rate, compactFlag, signFlag, interactive, className }: { text: string; amount: MoneyProps["amount"]; currency: string; home: string; rate?: TransactionRate | null; compactFlag?: boolean; signFlag?: boolean; interactive: boolean; className?: string }) {
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number; arrow: number; placement: "top" | "bottom" } | null>(null);
@@ -109,6 +115,15 @@ function ForeignMoney({ text, amount, currency, home, rate, compactFlag, signFla
   const converted = c.converted !== null ? money(c.converted, home) : null;
   const shown = showConverted && convertedText ? convertedText : text;
   const label = showConverted && converted ? `Approximately ${converted}, originally ${text}` : `${text}${converted ? `, approximately ${converted}` : ""}`;
+
+  if (!interactive) {
+    return (
+      <span className={clsx("tabular whitespace-nowrap", className)} title={label} data-money-currency={currency}>
+        {showConverted && <span className="mr-0.5 text-[0.85em] font-normal opacity-70">≈</span>}
+        {shown}
+      </span>
+    );
+  }
 
   return (
     <>

@@ -48,7 +48,7 @@
   --color-warning: #985b0a; /* ≥4.5:1 on warning-soft and white */
   --color-warning-bright: #d99027;
   --color-warning-soft: #fdf3e2;
-  --color-danger: #c23f3b;
+  --color-danger: #bb3b37; /* 4.8:1 on danger-soft, 5.5:1 on white (WCAG AA) */
   --color-danger-bright: #d9534f;
   --color-danger-soft: #fcebea;
 
