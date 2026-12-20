@@ -93,7 +93,10 @@ class DeadlineReminderTests(APITestCase):
         self.assertEqual(deadline_reminders(), 0)
         n = Notification.objects.get(kind="PAYMENT_DUE_SOON")
         self.assertEqual(n.user, self.bob)
-        self.assertIn("tomorrow", n.title)
+        d = self.today + timedelta(days=1)
+        # A fixed date, never "tomorrow": the notification is read on later days too.
+        self.assertIn(f"{d:%a} {d.day} {d:%b}", n.title)
+        self.assertNotIn("tomorrow", n.title)
         self.assertEqual(n.link, f"/trips/{self.trip.id}/expenses/transactions?expense={eid}")
 
     def test_overdue_and_moved_deadline_remind_again(self):
@@ -101,7 +104,8 @@ class DeadlineReminderTests(APITestCase):
         self.assertEqual(deadline_reminders(), 1)
         n = Notification.objects.get(kind="PAYMENT_OVERDUE")
         self.assertEqual(n.user, self.alice)
-        self.assertIn("2 days ago", n.body)
+        d = self.today - timedelta(days=2)
+        self.assertIn(f"deadline {d.day} {d:%b %Y}", n.body)
         # Moving the deadline is a new commitment, so it gets its own reminder.
         res = self.client.patch(f"/api/trips/{self.trip.id}/expenses/{eid}/", {"payment_deadline": (self.today + timedelta(days=1)).isoformat()}, format="json")
         self.assertEqual(res.status_code, 200, res.content)
@@ -119,7 +123,7 @@ class DeadlineReminderTests(APITestCase):
         self.assertFalse(Notification.objects.filter(kind="PAYMENT_DUE_SOON").exists())  # Alice isn't responsible
         self.client.force_authenticate(self.bob)
         self.client.get("/api/notifications/unread-count/")
-        self.assertTrue(Notification.objects.filter(user=self.bob, kind="PAYMENT_DUE_SOON", title__contains="today").exists())
+        self.assertTrue(Notification.objects.filter(user=self.bob, kind="PAYMENT_DUE_SOON", title__contains=f"{self.today:%a} {self.today.day} {self.today:%b}").exists())
 
     def test_command(self):
         self.expense(self.today + timedelta(days=2), payer=self.alice)

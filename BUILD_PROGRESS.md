@@ -35,6 +35,7 @@ _Last updated: 20 December 2026_
 | #26 | `fix/offline-session` | A server outage no longer signs people out: session refresh tells "signed out" from "unreachable"; the app shows a "Can't reach TripWise" screen that retries on its own; e2e journey 14 covers it | Merged |
 | #27 | `perf/one-trip-session-restore` | Page loads restore the session in one request: token refresh returns the user, so the app shell and skeletons appear one round trip sooner | Merged |
 | #28 | `fix/shorten-trip-warning` | Editing trip dates warns when planned activities would fall outside them (how many, which dates), and says they are kept and flagged rather than deleted | Merged |
+| #29 | `feature/chat-badge-and-reminders` | Unread chat badge on the trip's Group nav (desktop and phone), cleared on opening chat; `GET chat/read/` returns the count. Deadline reminders name the date ("Payment due Sun 20 Dec") instead of "tomorrow", which went stale; notification bell refreshes on returning to the tab | Merged |
 
 | Check (latest branch) | Result |
 |---|---|

@@ -24,7 +24,7 @@ import { Logo } from "@/components/brand";
 import { Avatar } from "@/components/ui/data";
 import { useAuth } from "@/lib/auth";
 import { formatDateRange } from "@/lib/format";
-import { useUnreadCount } from "@/lib/notifications";
+import { useChatUnread, useUnreadCount } from "@/lib/notifications";
 import { TRIP_SECTIONS, activeSection } from "@/lib/trip-nav";
 import type { Trip } from "@/lib/types";
 
@@ -138,7 +138,7 @@ function UserMenu({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-function SidebarContent({ trip, pathname, unread, onNavigate }: { trip: Trip | null; pathname: string; unread: number; onNavigate?: () => void }) {
+function SidebarContent({ trip, pathname, unread, chatUnread = 0, onNavigate }: { trip: Trip | null; pathname: string; unread: number; chatUnread?: number; onNavigate?: () => void }) {
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const tripBase = trip ? `/trips/${trip.id}` : "";
   return (
@@ -165,7 +165,7 @@ function SidebarContent({ trip, pathname, unread, onNavigate }: { trip: Trip | n
             </Link>
             <div className="flex flex-col gap-0.5">
               {TRIP_SECTIONS.map((item) => (
-                <NavItem key={item.key} href={item.seg ? `${tripBase}/${item.seg}` : tripBase} label={item.label} icon={item.icon} active={activeSection(pathname, tripBase)?.key === item.key} onNavigate={onNavigate} />
+                <NavItem key={item.key} href={item.seg ? `${tripBase}/${item.seg}` : tripBase} label={item.label} icon={item.icon} active={activeSection(pathname, tripBase)?.key === item.key} badge={item.key === "group" ? chatUnread : undefined} onNavigate={onNavigate} />
               ))}
               <NavItem href={`${tripBase}/assistant`} label="Ask TripWise AI" icon={Sparkles} active={pathname.startsWith(`${tripBase}/assistant`)} onNavigate={onNavigate} />
             </div>
@@ -189,6 +189,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [drawer, setDrawer] = useState(false);
   const setTrip = useCallback((t: Trip | null) => setTripState(t), []);
   const shownTrip = trip && pathname.startsWith(`/trips/${trip.id}`) ? trip : null;
+  const chatUnread = useChatUnread(shownTrip?.id ?? null, !!shownTrip && pathname.startsWith(`/trips/${shownTrip.id}/chat`));
 
   // Close the mobile drawer on navigation / Escape.
   useEffect(() => {
@@ -208,7 +209,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </a>
         {/* Desktop sidebar */}
         <aside className="fixed inset-y-0 left-0 z-30 hidden w-[260px] bg-navy-900 lg:block">
-          <SidebarContent trip={shownTrip} pathname={pathname} unread={unread} />
+          <SidebarContent trip={shownTrip} pathname={pathname} unread={unread} chatUnread={chatUnread} />
         </aside>
 
         {/* Mobile top bar */}
@@ -233,7 +234,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button type="button" onClick={() => setDrawer(false)} className="absolute right-3 top-3.5 rounded-lg p-2 text-navy-200 hover:bg-white/10" aria-label="Close navigation">
                 <X className="h-5 w-5" />
               </button>
-              <SidebarContent trip={shownTrip} pathname={pathname} unread={unread} onNavigate={() => setDrawer(false)} />
+              <SidebarContent trip={shownTrip} pathname={pathname} unread={unread} chatUnread={chatUnread} onNavigate={() => setDrawer(false)} />
             </div>
           </div>
         )}
@@ -257,6 +258,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                     {active && <span className="absolute inset-x-5 top-0 h-0.5 rounded-b-full bg-navy-700" />}
                     <item.icon className="h-5 w-5" />
                     {item.label}
+                    {item.key === "group" && chatUnread > 0 && (
+                      <span className="absolute right-[30%] top-2 h-2 w-2 rounded-full bg-peach-400" aria-label={`${chatUnread} unread messages`} />
+                    )}
                   </Link>
                 );
               })

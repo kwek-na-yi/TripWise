@@ -56,6 +56,10 @@ class ReadView(TripScopedMixin, APIView):
     class In(serializers.Serializer):
         last_id = serializers.IntegerField(min_value=0)
 
+    def get(self, request, trip_id):
+        """Cheap unread count for the navigation badge."""
+        return Response({"unread": services.unread_count(self.trip, request.user)})
+
     def post(self, request, trip_id):
         s = self.In(data=request.data)
         s.is_valid(raise_exception=True)
