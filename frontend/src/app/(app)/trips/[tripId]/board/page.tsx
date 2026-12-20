@@ -211,7 +211,9 @@ export default function BoardPage() {
         />
       ) : (
         <>
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {/* One row only when there's room for all the filters and the counts (xl); below that the
+              counts and sort sit on their own line instead of squeezing the filters. */}
+          <div className="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <SegmentedControl
               aria-label="Show"
               value={filter}
@@ -219,7 +221,7 @@ export default function BoardPage() {
               options={FILTERS}
               size="sm"
             />
-            <div className="flex items-center gap-3 text-sm text-muted">
+            <div className="flex items-center justify-between gap-3 text-sm text-muted xl:justify-end">
               <span data-testid="board-summary">
                 {places.length} suggested · {planned} planned
                 {members > 1 ? ` · ${everyone} everyone's keen on` : ""}
