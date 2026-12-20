@@ -176,3 +176,21 @@ class CommandTests(TestCase):
         self.assertEqual(len(files), 8)
         self.assertIn("trip_invitation.html", files)
         self.assertEqual(mail.outbox, [])
+
+
+class ReservedDomainTests(TestCase):
+    """Test and demo accounts use reserved domains; real SMTP must not try them (each one bounces)."""
+
+    def test_reserved_domains(self):
+        from apps.core.email import is_undeliverable
+
+        for addr in ("e2e-x@example.test", "alex@demo.tripwise.local", "a@example.com", "b@mail.example.org", "c@foo.invalid", "d@localhost"):
+            self.assertTrue(is_undeliverable(addr), addr)
+        for addr in ("someone@gmail.com", "team@tripwise.app", "x@examples.com"):
+            self.assertFalse(is_undeliverable(addr), addr)
+
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend", EMAIL_HOST="smtp.invalid")
+    def test_smtp_skips_reserved_without_connecting(self):
+        with mock.patch("django.core.mail.backends.smtp.EmailBackend.open", side_effect=AssertionError("must not connect")):
+            self.assertFalse(send_email("password_reset", "e2e-x@example.test", samples()["password_reset"][1], subject="x"))
+

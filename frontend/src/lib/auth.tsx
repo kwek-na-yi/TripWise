@@ -16,6 +16,8 @@ interface AuthState {
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   setUser: (user: Me) => void;
+  /** Start a session from tokens obtained elsewhere (e.g. Sign in with Google). */
+  signIn: (access: string, user: Me) => void;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -89,6 +91,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { user: res.user, emailSent: res.verification_email_sent !== false };
   }, []);
 
+  const signIn = useCallback((access: string, me: Me) => {
+    setAccessToken(access);
+    setUser(me);
+    setStatus("authenticated");
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await api("/auth/logout", { method: "POST", auth: false });
@@ -103,7 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(await api<Me>("/auth/me"));
   }, []);
 
-  const value = useMemo(() => ({ user, status, retry, login, register, logout, refreshUser, setUser }), [user, status, retry, login, register, logout, refreshUser]);
+  const value = useMemo(() => ({ user, status, retry, login, register, logout, refreshUser, setUser, signIn }), [user, status, retry, login, register, logout, refreshUser, signIn]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
