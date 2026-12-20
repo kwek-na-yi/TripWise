@@ -27,15 +27,20 @@ class TripSerializer(serializers.ModelSerializer):
     members = serializers.SerializerMethodField()
     my_role = serializers.SerializerMethodField()
     created_by = UserSummarySerializer(read_only=True)
+    # True once the destination photo lookup has run (found or not), so the app stops asking.
+    destination_photo_checked = serializers.SerializerMethodField()
 
     class Meta:
         model = Trip
         fields = [
             "id", "name", "destination", "start_date", "end_date", "base_currency", "destination_currency",
-            "budget", "description", "cover_image", "destination_photo", "status", "duration_days", "members", "my_role",
+            "budget", "description", "cover_image", "destination_photo", "destination_photo_checked", "status", "duration_days", "members", "my_role",
             "created_by", "created_at", "updated_at",
         ]
         read_only_fields = ["id", "destination_photo", "created_at", "updated_at"]
+
+    def get_destination_photo_checked(self, obj):
+        return obj.destination_photo_checked_at is not None
 
     def get_members(self, obj):
         memberships = getattr(obj, "prefetched_memberships", None)

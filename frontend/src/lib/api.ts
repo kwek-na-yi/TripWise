@@ -132,7 +132,22 @@ async function rawRequest(path: string, opts: RequestOptions, retry = true): Pro
   return res;
 }
 
-export async function api<T = unknown>(path: string, opts: RequestOptions = {}): Promise<T> {
+// Identical GETs already on their way share one request (pages, layouts and hooks often ask for
+// the same trip data at the same moment). Only while in flight: nothing is cached afterwards.
+const inflight = new Map<string, Promise<unknown>>();
+
+export function api<T = unknown>(path: string, opts: RequestOptions = {}): Promise<T> {
+  const isGet = (opts.method ?? (opts.body !== undefined || opts.form ? "POST" : "GET")) === "GET" && !opts.signal;
+  if (!isGet) return request<T>(path, opts);
+  const key = `${opts.auth === false ? "anon" : (accessToken ?? "")}|${buildUrl(path, opts.query)}`;
+  const pending = inflight.get(key);
+  if (pending) return pending as Promise<T>;
+  const p = request<T>(path, opts).finally(() => inflight.delete(key));
+  inflight.set(key, p);
+  return p;
+}
+
+async function request<T>(path: string, opts: RequestOptions): Promise<T> {
   const res = await rawRequest(path, opts);
   if (!res.ok) throw await parseError(res);
   if (res.status === 204) return undefined as T;
