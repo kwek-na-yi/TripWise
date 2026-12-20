@@ -28,6 +28,7 @@ _Last updated: 20 December 2026_
 | #18 | `fix/polish-round-1` | Ask TripWise: chat first on phones, compact shortcuts, labelled New, "Ask now" for questions saved while AI was off, thinking indicator; notifications: icon actions so text gets the width, grouped money (1,000.00 TWD) in new messages; board: slim photo placeholder on phones | Merged |
 | #19 | `perf/fewer-requests` | Identical in-flight GETs share one request (about 40% fewer API calls per page); trips expose `destination_photo_checked`, so the cover lookup stops posting on every visit | Merged |
 | #20 | `fix/empty-trip-states` | New trips: one clear starting point on Expenses and Settle up instead of a page of zeros; empty itinerary days drop the duplicate AI card and empty stats; Food hides filters until something is saved; board offers Get ideas; proper plurals; goal example in the trip currency | Merged |
+| #22 | `fix/phone-rows` | Phones: expense rows show full titles (two lines) and payer names, with the sharing count beside the status; member rows put role and a labelled Remove on their own line; desktop role menus line up | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
