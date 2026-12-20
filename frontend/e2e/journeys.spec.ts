@@ -380,4 +380,13 @@ test.describe.serial("TripWise core journeys", () => {
     await phone.close();
     expect(found).toEqual([]);
   });
+
+  test("14. a server outage keeps you signed in and recovers by itself", async () => {
+    await a.route("**/api/**", (r) => r.abort("connectionrefused"));
+    await a.goto("/overview");
+    await expect(a.getByRole("alert").getByText("Can't reach TripWise")).toBeVisible();
+    await expect(a).not.toHaveURL(/\/login/);
+    await a.unroute("**/api/**");
+    await expect(a.getByRole("heading", { name: /Welcome/ })).toBeVisible({ timeout: 15_000 });
+  });
 });
