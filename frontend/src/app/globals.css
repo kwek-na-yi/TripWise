@@ -133,3 +133,15 @@
   outline: 3px solid #93c5fd;
   outline-offset: 2px;
 }
+
+/* Grid children default to min-width:auto, so one long unbreakable line (an amount, a URL)
+   can widen a single-column phone layout past the screen. Let them shrink instead. */
+#main .grid > * {
+  min-width: 0;
+}
+
+/* Absolutely positioned children of a horizontal scroller (e.g. sr-only labels) must be
+   clipped by it; otherwise they escape and widen the whole page on phones. */
+.overflow-x-auto {
+  position: relative;
+}

@@ -197,15 +197,15 @@ def health(trip: Trip, totals: dict, fc: dict, outstanding: Decimal) -> dict:
     budget = _budget(trip)
     flags = []
     if totals["overdue_count"]:
-        flags.append({"level": "critical", "message": f"{totals['overdue_count']} vendor payment(s) overdue ({fmt(totals['overdue'], trip.base_currency_id)})."})
+        flags.append({"level": "critical", "code": "overdue", "count": totals["overdue_count"], "amount": str(q(totals["overdue"])), "message": f"{totals['overdue_count']} vendor payment(s) overdue ({fmt(totals['overdue'], trip.base_currency_id)})."})
     if budget and fc["value"] > budget:
-        flags.append({"level": "serious", "message": f"Forecast exceeds the budget by {fmt(q(fc['value'] - budget), trip.base_currency_id)}."})
+        flags.append({"level": "serious", "code": "forecast_over", "amount": str(q(fc["value"] - budget)), "message": f"Forecast exceeds the budget by {fmt(q(fc['value'] - budget), trip.base_currency_id)}."})
     elif budget and totals["expected"] > budget * Decimal("0.9"):
-        flags.append({"level": "warning", "message": "Expected spending is above 90% of the budget."})
+        flags.append({"level": "warning", "code": "near_budget", "message": "Expected spending is above 90% of the budget."})
     if outstanding > 0:
-        flags.append({"level": "warning", "message": f"{fmt(outstanding, trip.base_currency_id)} still to be reimbursed between members."})
+        flags.append({"level": "warning", "code": "outstanding", "amount": str(q(outstanding)), "message": f"{fmt(outstanding, trip.base_currency_id)} still to be reimbursed between members."})
     if totals["pending_count"]:
-        flags.append({"level": "info", "message": f"{totals['pending_count']} confirmed booking(s) still to be paid to vendors."})
+        flags.append({"level": "info", "code": "pending", "count": totals["pending_count"], "message": f"{totals['pending_count']} confirmed booking(s) still to be paid to vendors."})
 
     if not budget:
         state, label = "no_budget", "No budget set"

@@ -8,7 +8,7 @@ import {
   Bell,
   ChevronsUpDown,
   Coins,
-  LayoutDashboard,
+  Home,
   LogOut,
   Menu,
   Plane,
@@ -32,7 +32,7 @@ import type { Trip } from "@/lib/types";
 /* ------------------------------------------------------------------ */
 
 const GLOBAL_NAV: { href: string; label: string; short: string; icon: LucideIcon }[] = [
-  { href: "/overview", label: "Overview", short: "Overview", icon: LayoutDashboard },
+  { href: "/overview", label: "Home", short: "Home", icon: Home },
   { href: "/trips", label: "My Trips", short: "Trips", icon: Plane },
   { href: "/currency", label: "Currency Converter", short: "Currency", icon: Coins },
   { href: "/notifications", label: "Notifications", short: "Alerts", icon: Bell },
@@ -243,19 +243,32 @@ export function AppShell({ children }: { children: ReactNode }) {
           </main>
         </div>
 
-        {/* Mobile bottom navigation */}
-        <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Main mobile">
-          {GLOBAL_NAV.map((item) => {
-            const active = mobileActive(item.href);
-            return (
-              <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={clsx("relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold", active ? "text-navy-900" : "text-slate-500")}>
-                {active && <span className="absolute inset-x-5 top-0 h-0.5 rounded-b-full bg-navy-700" />}
-                <item.icon className="h-5 w-5" />
-                {item.short}
-                {item.href === "/notifications" && unread > 0 && <span className="absolute right-[30%] top-2 h-2 w-2 rounded-full bg-peach-400" />}
-              </Link>
-            );
-          })}
+        {/* Mobile bottom navigation: inside a trip it switches to the trip's own sections;
+            the global pages stay one tap away in the menu. */}
+        <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label={shownTrip ? "Trip sections" : "Main mobile"}>
+          {shownTrip
+            ? TRIP_SECTIONS.map((item) => {
+                const base = `/trips/${shownTrip.id}`;
+                const active = activeSection(pathname, base)?.key === item.key;
+                return (
+                  <Link key={item.key} href={item.seg ? `${base}/${item.seg}` : base} aria-current={active ? "page" : undefined} className={clsx("relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold", active ? "text-navy-900" : "text-slate-500")}>
+                    {active && <span className="absolute inset-x-5 top-0 h-0.5 rounded-b-full bg-navy-700" />}
+                    <item.icon className="h-5 w-5" />
+                    {item.label}
+                  </Link>
+                );
+              })
+            : GLOBAL_NAV.map((item) => {
+                const active = mobileActive(item.href);
+                return (
+                  <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={clsx("relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold", active ? "text-navy-900" : "text-slate-500")}>
+                    {active && <span className="absolute inset-x-5 top-0 h-0.5 rounded-b-full bg-navy-700" />}
+                    <item.icon className="h-5 w-5" />
+                    {item.short}
+                    {item.href === "/notifications" && unread > 0 && <span className="absolute right-[30%] top-2 h-2 w-2 rounded-full bg-peach-400" />}
+                  </Link>
+                );
+              })}
         </nav>
       </div>
     </ShellTripContext.Provider>

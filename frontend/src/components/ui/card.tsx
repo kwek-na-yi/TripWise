@@ -17,15 +17,15 @@ export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
 
 export function CardHeader({ title, subtitle, action, className, icon }: { title: ReactNode; subtitle?: ReactNode; action?: ReactNode; className?: string; icon?: ReactNode }) {
   return (
-    <div className={clsx("flex items-start justify-between gap-4 px-5 pt-5", className)}>
-      <div className="flex min-w-0 items-start gap-3">
+    <div className={clsx("flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-5", className)}>
+      <div className="flex min-w-0 flex-[1_1_12rem] items-start gap-3">
         {icon && <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-navy-50 text-navy-600 [&_svg]:h-4 [&_svg]:w-4">{icon}</span>}
         <div className="min-w-0">
           <h3 className="text-[15px] font-semibold leading-6 text-ink">{title}</h3>
           {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
         </div>
       </div>
-      {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
+      {action && <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{action}</div>}
     </div>
   );
 }

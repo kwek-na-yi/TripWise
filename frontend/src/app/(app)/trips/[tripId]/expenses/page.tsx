@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Plus, Receipt } from "lucide-react";
-import { CategorySplitBar, SpendComparisonChart } from "@/components/charts";
+import { CategorySplitBar } from "@/components/charts";
 import { ExpenseFormModal } from "@/components/expenses/expense-form";
 import { BudgetExplainer } from "@/components/ai/budget-explainer";
 import { BudgetMeter, FinanceStrip, HealthBadge, HealthFlags } from "@/components/finance";
@@ -58,58 +58,29 @@ export default function ExpenseOverviewPage() {
       ) : (
         <div className="flex flex-col gap-6">
           <FinanceStrip a={a} />
-          <div className="grid gap-6 lg:grid-cols-[1.45fr_1fr]">
-            <Card>
-              <CardHeader title="Actual vs expected vs forecast" subtitle={`In ${cur}, the trip's base currency`} action={<HealthBadge health={a.health} />} />
+          <div className="grid items-start gap-6 lg:grid-cols-[1.45fr_1fr]">
+            <div className="flex flex-col gap-6">
+              <Card>
+              <CardHeader title="Budget" subtitle="Paid so far and what's still to come" action={<HealthBadge health={a.health} />} />
               <CardBody className="flex flex-col gap-5">
-                <SpendComparisonChart actual={a.actual} expected={a.expected} forecast={a.forecast} budget={a.budget} currency={cur} />
-                <div className="border-t border-line pt-4">
-                  <BudgetMeter a={a} />
-                </div>
+                <BudgetMeter a={a} />
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-navy-50 px-3.5 py-2.5 text-[13px]">
-                  <span className="text-slate-600">Daily allowance for the group</span>
+                  <span className="text-slate-600">The group can spend per day</span>
                   <span className="font-semibold text-navy-900">
                     {a.recommended_daily_allowance != null ? <Money amount={a.recommended_daily_allowance} currency={cur} /> : "Needs a budget"}
-                    {a.recommended_daily_allowance != null && toNumber(a.recommended_daily_allowance) === 0 && <span className="ml-1.5 font-normal text-warning">budget fully committed</span>}
+                    {a.recommended_daily_allowance != null && toNumber(a.recommended_daily_allowance) === 0 && <span className="ml-1.5 font-normal text-warning">nothing spare: planned costs use the whole budget</span>}
                   </span>
                 </div>
-                <p className="text-xs text-muted">{a.forecast_method}</p>
+                <details className="text-xs text-muted">
+                  <summary className="cursor-pointer font-medium text-slate-600 hover:text-navy-800">How is this worked out?</summary>
+                  <p className="mt-1.5 leading-5">{a.forecast_method}</p>
+                  <Link href={`/trips/${trip.id}/analytics`} className="mt-1.5 inline-block font-semibold text-navy-700 hover:underline">
+                    See the full charts →
+                  </Link>
+                </details>
               </CardBody>
             </Card>
-            <div className="flex flex-col gap-6">
-              <BudgetExplainer tripId={trip.id} />
               <Card>
-                <CardHeader title="Needs attention" />
-                <CardBody>
-                  <HealthFlags flags={a.health.flags} />
-                </CardBody>
-              </Card>
-              <Card>
-                <CardHeader title="Your position" subtitle="Your own share of the trip" />
-                <CardBody className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-                  {[
-                    { label: "Your share so far", value: a.me.personal_share, cls: "text-navy-900" },
-                    { label: "Your upcoming share", value: a.me.upcoming_share, cls: "text-navy-900" },
-                    { label: "You owe", value: a.me.owe, cls: toNumber(a.me.owe) > 0 ? "text-danger" : "text-navy-900" },
-                    { label: "You're owed", value: a.me.owed, cls: toNumber(a.me.owed) > 0 ? "text-success" : "text-navy-900" },
-                  ].map((r) => (
-                    <div key={r.label}>
-                      <div className="text-[13px] text-muted">{r.label}</div>
-                      <div className={`text-lg font-semibold tabular ${r.cls}`}>
-                        <Money amount={r.value} currency={cur} />
-                      </div>
-                    </div>
-                  ))}
-                  <Link href={`/trips/${trip.id}/settlements`} className="col-span-2 mt-1 text-[13px] font-semibold text-navy-700 hover:underline">
-                    Go to settlements →
-                  </Link>
-                </CardBody>
-              </Card>
-            </div>
-          </div>
-
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card>
               <CardHeader title="Where the money goes" subtitle="Share of expected spending by category" action={<Link href={`/trips/${trip.id}/expenses/insights`} className="text-sm font-medium text-navy-700 hover:underline">Insights</Link>} />
               <CardBody>
                 {a.categories.length ? (
@@ -131,34 +102,6 @@ export default function ExpenseOverviewPage() {
                 )}
               </CardBody>
             </Card>
-            <div className="flex flex-col gap-6">
-              <Card>
-                <CardHeader title="Upcoming vendor deadlines" />
-                <CardBody>
-                  {expenses.loading ? (
-                    <Skeleton className="h-20" />
-                  ) : deadlines.length === 0 ? (
-                    <p className="text-sm text-muted">No pending payments with deadlines.</p>
-                  ) : (
-                    <ul className="divide-y divide-line">
-                      {deadlines.map((e) => (
-                        <li key={e.id} className="relative flex items-center justify-between gap-3 py-2.5 text-sm">
-                            <span className="min-w-0">
-                              <Link href={`/trips/${trip.id}/expenses/transactions?expense=${e.id}`} className="block truncate font-medium hover:text-navy-700 outline-none after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-navy-400">
-                                {e.description}
-                              </Link>
-                              <span className="text-xs text-muted">Due {formatDate(e.payment_deadline)}</span>
-                            </span>
-                            <span className="relative z-10 flex shrink-0 items-center gap-2">
-                              <span className="font-semibold tabular"><Money amount={e.amount} currency={e.currency} rate={expenseRate(e, cur)} /></span>
-                              <Badge tone={STATUS_META[e.effective_status].tone}>{STATUS_META[e.effective_status].label}</Badge>
-                            </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </CardBody>
-              </Card>
               <Card>
                 <CardHeader title="Recent transactions" action={<Link href={`/trips/${trip.id}/expenses/transactions`} className="text-sm font-medium text-navy-700 hover:underline">View all</Link>} />
                 <CardBody>
@@ -197,6 +140,63 @@ export default function ExpenseOverviewPage() {
                   )}
                 </CardBody>
               </Card>
+            </div>
+            <div className="flex flex-col gap-6">
+              <Card>
+                <CardHeader title="Needs attention" />
+                <CardBody>
+                  <HealthFlags flags={a.health.flags} currency={cur} />
+                </CardBody>
+              </Card>
+              <Card>
+                <CardHeader title="Bookings to pay" />
+                <CardBody>
+                  {expenses.loading ? (
+                    <Skeleton className="h-20" />
+                  ) : deadlines.length === 0 ? (
+                    <p className="text-sm text-muted">No pending payments with deadlines.</p>
+                  ) : (
+                    <ul className="divide-y divide-line">
+                      {deadlines.map((e) => (
+                        <li key={e.id} className="relative flex items-center justify-between gap-3 py-2.5 text-sm">
+                            <span className="min-w-0">
+                              <Link href={`/trips/${trip.id}/expenses/transactions?expense=${e.id}`} className="block truncate font-medium hover:text-navy-700 outline-none after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-navy-400">
+                                {e.description}
+                              </Link>
+                              <span className="text-xs text-muted">Due {formatDate(e.payment_deadline)}</span>
+                            </span>
+                            <span className="relative z-10 flex shrink-0 items-center gap-2">
+                              <span className="font-semibold tabular"><Money amount={e.amount} currency={e.currency} rate={expenseRate(e, cur)} /></span>
+                              <Badge tone={STATUS_META[e.effective_status].tone}>{STATUS_META[e.effective_status].label}</Badge>
+                            </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </CardBody>
+              </Card>
+              <Card>
+                <CardHeader title="Your position" subtitle="Your own share of the trip" />
+                <CardBody className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                  {[
+                    { label: "Your share so far", value: a.me.personal_share, cls: "text-navy-900" },
+                    { label: "Your upcoming share", value: a.me.upcoming_share, cls: "text-navy-900" },
+                    { label: "You owe", value: a.me.owe, cls: toNumber(a.me.owe) > 0 ? "text-danger" : "text-navy-900" },
+                    { label: "You're owed", value: a.me.owed, cls: toNumber(a.me.owed) > 0 ? "text-success" : "text-navy-900" },
+                  ].map((r) => (
+                    <div key={r.label}>
+                      <div className="text-[13px] text-muted">{r.label}</div>
+                      <div className={`text-lg font-semibold tabular ${r.cls}`}>
+                        <Money amount={r.value} currency={cur} />
+                      </div>
+                    </div>
+                  ))}
+                  <Link href={`/trips/${trip.id}/settlements`} className="col-span-2 mt-1 text-[13px] font-semibold text-navy-700 hover:underline">
+                    Go to settlements →
+                  </Link>
+                </CardBody>
+              </Card>
+              <BudgetExplainer tripId={trip.id} />
             </div>
           </div>
         </div>

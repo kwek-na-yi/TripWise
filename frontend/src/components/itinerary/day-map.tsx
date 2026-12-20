@@ -13,7 +13,7 @@ import type { ItineraryDay, LocationCategory, MapStatus } from "@/lib/types";
 const TripMap = dynamic(() => import("@/components/map/trip-map").then((m) => m.TripMap), { ssr: false, loading: () => <Skeleton className="h-full w-full rounded-none" /> });
 
 /** The selected day's stops on a small map beside the itinerary, numbered in visiting order. */
-export function DayMap({ tripId, day, selectedLocationId, onSelect }: { tripId: number; day: ItineraryDay; selectedLocationId: number | null; onSelect: (locationId: number | null) => void }) {
+export function DayMap({ tripId, day, selectedLocationId, onSelect, tall = false }: { tripId: number; day: ItineraryDay; selectedLocationId: number | null; onSelect: (locationId: number | null) => void; /** Phone map view: most of the screen. */ tall?: boolean }) {
   const status = useApi<MapStatus>(`/trips/${tripId}/map/status`);
 
   const points: MapPoint[] = useMemo(() => {
@@ -40,7 +40,7 @@ export function DayMap({ tripId, day, selectedLocationId, onSelect }: { tripId: 
           <MapIcon className="h-3.5 w-3.5" /> Full map and routes
         </Link>
       </div>
-      <div className="relative h-72 border-y border-line bg-navy-50">
+      <div className={tall ? "relative h-[58vh] min-h-72 border-y border-line bg-navy-50" : "relative h-72 border-y border-line bg-navy-50"}>
         {points.length === 0 && !center ? (
           <div className="flex h-full items-center justify-center p-6 text-center text-sm text-muted">Add a place with a location to an activity to see this day on the map.</div>
         ) : (

@@ -13,17 +13,17 @@ import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { formatDateRange } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { TripProvider } from "@/lib/trip-context";
-import { TRIP_SECTIONS, activeSection, subActive } from "@/lib/trip-nav";
+import { activeSection, subActive } from "@/lib/trip-nav";
 import type { Trip } from "@/lib/types";
 
 function TripHeader({ trip }: { trip: Trip }) {
   const status = STATUS_BADGE[trip.status];
   return (
-    <div className="mb-5 flex items-center gap-4">
+    <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3 sm:mb-5">
       <div className="hidden h-12 w-12 shrink-0 overflow-hidden rounded-xl sm:block">
         <TripCover trip={trip} />
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-[1_1_14rem]">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Link href={`/trips/${trip.id}`} className="truncate text-[15px] font-semibold text-navy-900 hover:underline">
             {trip.name}
@@ -45,12 +45,9 @@ function TripHeader({ trip }: { trip: Trip }) {
         <div className="hidden xl:block">
           <AvatarStack people={trip.members.map((m) => m.user)} size={28} />
         </div>
-        <div className="hidden md:block">
-          <CurrencyToggle local={trip.destination_currency} size="sm" />
-        </div>
-        <ButtonLink href={`/trips/${trip.id}/assistant`} size="sm" variant="secondary" icon={<Sparkles className="h-4 w-4 text-navy-500" />}>
+        <CurrencyToggle local={trip.destination_currency} size="sm" />
+        <ButtonLink href={`/trips/${trip.id}/assistant`} size="sm" variant="secondary" icon={<Sparkles className="h-4 w-4 text-navy-500" />} aria-label="Ask TripWise AI">
           <span className="hidden sm:inline">Ask TripWise</span>
-          <span className="sm:hidden">Ask AI</span>
         </ButtonLink>
       </div>
     </div>
@@ -62,26 +59,6 @@ function TripTabs({ trip, pathname }: { trip: Trip; pathname: string }) {
   const section = activeSection(pathname, base);
   return (
     <div className="mb-6">
-      {/* Main trip sections: in the sidebar on large screens, here on smaller ones. */}
-      <nav aria-label="Trip sections" className="-mx-4 mb-3 flex gap-1 overflow-x-auto px-4 scrollbar-none sm:-mx-6 sm:px-6 lg:hidden">
-        {TRIP_SECTIONS.map((item) => {
-          const active = section?.key === item.key;
-          return (
-            <Link
-              key={item.key}
-              href={item.seg ? `${base}/${item.seg}` : base}
-              aria-current={active ? "page" : undefined}
-              className={clsx("flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors", active ? "bg-navy-900 text-white" : "bg-white text-slate-600 ring-1 ring-line hover:text-navy-900")}
-            >
-              <item.icon className="h-4 w-4" />
-              {item.label}
-            </Link>
-          );
-        })}
-      </nav>
-      <div className="mb-1 md:hidden">
-        <CurrencyToggle local={trip.destination_currency} size="sm" />
-      </div>
       {section?.subs && (
         <nav aria-label={`${section.label} pages`} className="-mx-4 flex gap-1 overflow-x-auto border-b border-line px-4 scrollbar-none sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
           {section.subs.map((sub) => {

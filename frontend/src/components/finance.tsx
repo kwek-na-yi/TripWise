@@ -31,19 +31,41 @@ export function HealthBadge({ health }: { health: TripAnalytics["health"] }) {
   );
 }
 
-export function HealthFlags({ flags }: { flags: HealthFlag[] }) {
+function FlagText({ f, currency }: { f: HealthFlag; currency: string }) {
+  const amt = f.amount != null ? <Money amount={f.amount} currency={currency} /> : null;
+  const n = f.count ?? 0;
+  switch (f.code) {
+    case "overdue":
+      return <>{n === 1 ? "A booking payment is" : `${n} booking payments are`} overdue{amt && <> ({amt})</>}.</>;
+    case "forecast_over":
+      return <>At this rate the trip ends about {amt} over budget.</>;
+    case "near_budget":
+      return <>Planned spending is above 90% of the budget.</>;
+    case "outstanding":
+      return <>{amt} still has to be paid back between members.</>;
+    case "pending":
+      return <>{n === 1 ? "One booking is" : `${n} bookings are`} still to be paid.</>;
+    default:
+      return <>{f.message}</>;
+  }
+}
+
+export function HealthFlags({ flags, currency }: { flags: HealthFlag[]; currency: string }) {
   if (!flags.length) return <p className="flex items-center gap-2 text-sm text-success"><CheckCircle2 className="h-4 w-4" /> Nothing needs attention right now.</p>;
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="flex flex-col gap-2.5">
       {flags.map((f, i) => {
         const m = FLAG_META[f.level];
         const Icon = m.icon;
         return (
-          <li key={i} className="flex items-start gap-2.5 text-sm">
-            <span className={clsx("mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold", m.cls)}>
-              <Icon className="h-3 w-3" /> {m.label}
+          <li key={i} className="flex items-start gap-2.5 text-sm leading-6">
+            <span className={clsx("mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full", m.cls)} title={m.label}>
+              <Icon className="h-3 w-3" aria-hidden="true" />
+              <span className="sr-only">{m.label}: </span>
             </span>
-            <span className="text-ink">{f.message}</span>
+            <span className="text-ink">
+              <FlagText f={f} currency={currency} />
+            </span>
           </li>
         );
       })}
@@ -64,9 +86,26 @@ export function BudgetMeter({ a }: { a: TripAnalytics }) {
     <div>
       <div className="flex items-end justify-between gap-3">
         <div>
-          <div className="text-[13px] font-medium text-muted">Remaining budget</div>
+          <div className="text-[13px] font-medium text-muted">Left in the budget today</div>
           <div className={clsx("text-3xl font-semibold tracking-tight", toNumber(a.remaining_budget) < 0 ? "text-danger" : "text-navy-900")}>{budget ? <Money amount={a.remaining_budget} currency={cur} /> : "—"}</div>
-          <div className="text-xs text-muted">{budget ? `of ${money(budget, cur)} budget · ${money(a.remaining_after_expected, cur)} after everything expected` : "Set a budget in trip settings to track it."}</div>
+          <div className="text-xs text-muted">
+            {budget ? (
+              <>
+                of a <Money amount={budget} currency={cur} /> budget ·{" "}
+                {toNumber(a.remaining_after_expected) < 0 ? (
+                  <span className="font-medium text-danger">
+                    <Money amount={-toNumber(a.remaining_after_expected)} currency={cur} /> over once planned costs are paid
+                  </span>
+                ) : (
+                  <>
+                    <Money amount={a.remaining_after_expected} currency={cur} /> left once planned costs are paid
+                  </>
+                )}
+              </>
+            ) : (
+              "Set a budget in trip settings to track it."
+            )}
+          </div>
         </div>
       </div>
       <div className="relative mt-4 h-3 w-full rounded-full bg-navy-100" role="img" aria-label={`Paid ${money(actual, cur)}, expected ${money(expected, cur)}, forecast ${money(forecast, cur)}, budget ${money(budget, cur)}`}>
@@ -86,28 +125,43 @@ export function BudgetMeter({ a }: { a: TripAnalytics }) {
   );
 }
 
-/** The six headline figures for a trip's money, in one scannable strip. */
+/** Four plain-language figures: what's spent, what's still to pay, what's left, what's owed. */
 export function FinanceStrip({ a }: { a: TripAnalytics }) {
   const cur = a.currency;
   const budget = toNumber(a.budget);
-  const remaining = toNumber(a.remaining_budget);
+  const afterPlanned = toNumber(a.remaining_after_expected);
+  const stillToPay = Math.max(0, toNumber(a.expected) - toNumber(a.actual));
   const overrun = toNumber(a.forecast_overrun);
   const items: { label: string; value: ReactNode; hint: ReactNode; tone?: "danger" | "warning" | "success" }[] = [
-    { label: "Budget", value: budget ? <Money amount={a.budget} currency={cur} /> : "—", hint: budget ? "Planned for the group" : "Not set" },
-    { label: "Actual", value: <Money amount={a.actual} currency={cur} />, hint: a.budget_utilisation ? `${a.budget_utilisation}% of budget, paid` : "Paid to vendors" },
-    { label: "Expected", value: <Money amount={a.expected} currency={cur} />, hint: `${a.pending_count} pending${a.overdue_count ? ` · ${a.overdue_count} overdue` : ""}`, tone: a.overdue_count ? "warning" : undefined },
-    { label: "Forecast", value: <Money amount={a.forecast} currency={cur} />, hint: overrun > 0 ? `${money(overrun, cur)} over budget` : "Projected final spend", tone: overrun > 0 ? "danger" : undefined },
-    { label: "Remaining", value: budget ? <Money amount={a.remaining_budget} currency={cur} /> : "—", hint: budget ? `${money(a.remaining_after_expected, cur)} after expected` : "Needs a budget", tone: budget && remaining < 0 ? "danger" : undefined },
-    { label: "Outstanding", value: <Money amount={a.outstanding_reimbursements} currency={cur} />, hint: "Owed between members" },
+    { label: "Spent so far", value: <Money amount={a.actual} currency={cur} />, hint: a.budget_utilisation ? `${Math.round(toNumber(a.budget_utilisation))}% of the budget` : "Paid to shops and vendors" },
+    {
+      label: "Still to pay",
+      value: <Money amount={stillToPay} currency={cur} />,
+      hint: a.pending_count ? `${a.pending_count} booking${a.pending_count === 1 ? "" : "s"}${a.overdue_count ? `, ${a.overdue_count} overdue` : ""}` : "Nothing waiting",
+      tone: a.overdue_count ? "warning" : undefined,
+    },
+    budget
+      ? {
+          label: afterPlanned < 0 ? "Over budget by" : "Left to spend",
+          value: <Money amount={Math.abs(afterPlanned)} currency={cur} />,
+          hint: overrun > 0 && afterPlanned >= 0 ? (
+            <>Likely over by <Money amount={overrun} currency={cur} /> at this pace</>
+          ) : (
+            <>of a <Money amount={budget} currency={cur} /> budget, after planned costs</>
+          ),
+          tone: afterPlanned < 0 || overrun > 0 ? "danger" : "success",
+        }
+      : { label: "Left to spend", value: "—", hint: "Set a budget to track this" },
+    { label: "Owed between members", value: <Money amount={a.outstanding_reimbursements} currency={cur} />, hint: toNumber(a.outstanding_reimbursements) > 0 ? "Settle up when you're ready" : "Everyone is square" },
   ];
   const toneCls = { danger: "text-danger", warning: "text-warning", success: "text-success" };
   return (
-    <div className="grid grid-cols-2 overflow-hidden rounded-[var(--radius-card)] border border-line bg-line shadow-[var(--shadow-card)] [gap:1px] sm:grid-cols-3 xl:grid-cols-6">
+    <div className="grid grid-cols-2 overflow-hidden rounded-[var(--radius-card)] border border-line bg-line shadow-[var(--shadow-card)] [gap:1px] lg:grid-cols-4">
       {items.map((it) => (
-        <div key={it.label} className="min-w-0 bg-white px-4 py-3.5">
-          <div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">{it.label}</div>
-          <div className={clsx("mt-1 truncate text-lg font-semibold tabular", it.tone ? toneCls[it.tone] : "text-navy-900")}>{it.value}</div>
-          <div className={clsx("mt-0.5 truncate text-xs", it.tone ? toneCls[it.tone] : "text-muted")}>{it.hint}</div>
+        <div key={it.label} className="min-w-0 bg-white px-4 py-4 sm:px-5">
+          <div className="text-[13px] font-medium text-muted">{it.label}</div>
+          <div className={clsx("mt-1 text-xl font-semibold tabular sm:text-2xl", it.tone === "danger" ? "text-danger" : "text-navy-900")}>{it.value}</div>
+          <div className={clsx("mt-1 text-xs leading-5", it.tone && it.tone !== "success" ? toneCls[it.tone] : "text-muted")}>{it.hint}</div>
         </div>
       ))}
     </div>

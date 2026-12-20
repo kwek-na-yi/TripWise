@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, CalendarDays, CalendarRange, Compass, MapPin, Receipt, Sparkles, UserPlus, Wallet } from "lucide-react";
+import { ActivityFeed } from "@/components/activity-feed";
 import { BudgetMeter, HealthBadge, HealthFlags } from "@/components/finance";
 import { TripCover } from "@/components/trips/trip-card";
 import { ButtonLink } from "@/components/ui/button";
@@ -9,7 +10,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Avatar, Badge, ProgressBar } from "@/components/ui/data";
 import { Disclosure } from "@/components/ui/form";
 import { EmptyState, LoadingState, Skeleton } from "@/components/ui/feedback";
-import { formatDate, formatDateRange, money, timeAgo, toNumber } from "@/lib/format";
+import { formatDate, formatDateRange, toNumber } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { formatTime12 } from "@/lib/time-input";
 import { useTrip } from "@/lib/trip-context";
@@ -19,7 +20,7 @@ import { Money } from "@/components/money";
 
 export default function TripOverviewPage() {
   const { trip, isManager } = useTrip();
-  const activity = useApi<Paginated<ActivityEntry>>(`/trips/${trip.id}/activity`, { page_size: 8 });
+  const activity = useApi<Paginated<ActivityEntry>>(`/trips/${trip.id}/activity`, { page_size: 30 });
   const analytics = useApi<TripAnalytics>(`/trips/${trip.id}/analytics`);
   const itinerary = useApi<Itinerary>(`/trips/${trip.id}/itinerary`);
   const today = new Date().toISOString().slice(0, 10);
@@ -120,13 +121,16 @@ export default function TripOverviewPage() {
             ) : (
               <>
                 <div>
-                  <div className="flex items-baseline justify-between gap-3">
+                  <div className="text-xs font-medium text-muted">Spent so far</div>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                     <span className="text-2xl font-semibold tabular text-navy-900">
                       <Money amount={a.actual} currency={cur} />
                     </span>
-                    <span className="text-sm text-muted">
-                      of <Money amount={a.budget} currency={cur} /> spent
-                    </span>
+                    {toNumber(a.budget) > 0 && (
+                      <span className="text-sm text-muted">
+                        of a <Money amount={a.budget} currency={cur} /> budget
+                      </span>
+                    )}
                   </div>
                   {toNumber(a.budget) > 0 && <ProgressBar value={toNumber(a.actual)} max={toNumber(a.budget)} className="mt-2" label="Spent against the budget" />}
                 </div>
@@ -137,15 +141,21 @@ export default function TripOverviewPage() {
                       <Money amount={a.me.owe} currency={cur} />
                     </div>
                   </div>
-                  <div className="rounded-xl bg-navy-50 p-3">
-                    <div className="text-xs text-muted">Per day left</div>
-                    <div className="font-semibold tabular text-navy-900">{a.recommended_daily_allowance != null ? <Money amount={a.recommended_daily_allowance} currency={cur} /> : "—"}</div>
-                  </div>
+                  {(() => {
+                    const left = toNumber(a.remaining_after_expected);
+                    const has = toNumber(a.budget) > 0;
+                    return (
+                      <div className="rounded-xl bg-navy-50 p-3">
+                        <div className="text-xs text-muted">{has && left < 0 ? "Over budget by" : "Left after planned costs"}</div>
+                        <div className={has && left < 0 ? "font-semibold tabular text-danger" : "font-semibold tabular text-navy-900"}>{has ? <Money amount={Math.abs(left)} currency={cur} /> : "No budget set"}</div>
+                      </div>
+                    );
+                  })()}
                 </div>
                 <Disclosure label="Budget details">
                   <div className="flex flex-col gap-4">
                     <BudgetMeter a={a} />
-                    <HealthFlags flags={a.health.flags} />
+                    <HealthFlags flags={a.health.flags} currency={a.currency} />
                   </div>
                 </Disclosure>
                 <Link href={`${base}/expenses`} className="inline-flex items-center gap-1 text-[13px] font-semibold text-navy-700 hover:underline">
@@ -165,22 +175,12 @@ export default function TripOverviewPage() {
             ) : !activity.data?.results.length ? (
               <EmptyState title="Nothing yet" description="Activity from your group shows up here." className="py-6" />
             ) : (
-              <ul className="flex flex-col gap-4">
-                {activity.data.results.map((a) => (
-                  <li key={a.id} className="flex gap-3">
-                    <Avatar id={a.actor?.id ?? 0} name={a.actor?.name ?? "System"} src={a.actor?.avatar} size={32} />
-                    <div className="text-sm">
-                      <span className="font-semibold text-navy-900">{a.actor?.name ?? "Someone"}</span> <span className="text-ink">{a.summary}</span>
-                      <div className="text-xs text-muted">{timeAgo(a.created_at)}</div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <ActivityFeed entries={activity.data.results} />
             )}
           </CardBody>
         </Card>
         <Card>
-          <CardHeader title="Group" subtitle={`Budget ${money(trip.budget, trip.base_currency)}`} action={isManager && <ButtonLink href={`/trips/${trip.id}/manage`} size="sm" variant="secondary" icon={<UserPlus className="h-4 w-4" />}>Invite</ButtonLink>} />
+          <CardHeader title="Group" subtitle={`${trip.members.length} ${trip.members.length === 1 ? "member" : "members"}`} action={isManager && <ButtonLink href={`/trips/${trip.id}/manage`} size="sm" variant="secondary" icon={<UserPlus className="h-4 w-4" />}>Invite</ButtonLink>} />
           <CardBody>
             <ul className="flex flex-col gap-3">
               {trip.members.map((m) => (
