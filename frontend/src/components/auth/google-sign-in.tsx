@@ -61,7 +61,10 @@ export function GoogleSignIn({ onSuccess }: { onSuccess: () => void }) {
           }
         },
       });
-      google.accounts.id.renderButton(ref.current, { theme: "outline", size: "large", shape: "pill", width: 360 });
+      // Google draws the button at a fixed pixel width (200–400): fit it to the column, so a
+      // phone doesn't get a button wider than the form (which made the page scroll sideways).
+      const width = Math.max(200, Math.min(360, Math.floor(ref.current.clientWidth || 360)));
+      google.accounts.id.renderButton(ref.current, { theme: "outline", size: "large", shape: "pill", width });
     };
     document.body.appendChild(script);
     return () => {
@@ -77,7 +80,7 @@ export function GoogleSignIn({ onSuccess }: { onSuccess: () => void }) {
         or
         <span className="h-px flex-1 bg-line" />
       </div>
-      <div ref={ref} className="flex justify-center" />
+      <div ref={ref} className="flex w-full justify-center" />
       {error && <p className="mt-2 text-center text-sm text-danger">{error}</p>}
     </div>
   );
