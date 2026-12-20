@@ -156,6 +156,8 @@ REST_FRAMEWORK = {
         "anon": os.environ.get("THROTTLE_ANON", "60/min"),
         "user": os.environ.get("THROTTLE_USER", "600/min"),
         "auth": os.environ.get("THROTTLE_AUTH", "20/min"),
+        # Per account, whatever the IP: slows password guessing and reset-email floods against one person.
+        "reset_email": os.environ.get("THROTTLE_RESET_EMAIL", "5/h"),
         "invite_code": os.environ.get("THROTTLE_INVITE_CODE", "20/min"),
     },
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
@@ -163,6 +165,7 @@ REST_FRAMEWORK = {
 if TESTING:
     REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {k: "10000/min" for k in REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]}
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+    EMAIL_SEND_SYNC = True
 if DEBUG:
     REST_FRAMEWORK["DEFAULT_RENDERER_CLASSES"].append("rest_framework.renderers.BrowsableAPIRenderer")
 
@@ -214,10 +217,14 @@ if EMAIL_BACKEND == SMTP_BACKEND and not (EMAIL_HOST and EMAIL_HOST_USER and EMA
     missing = [n for n, v in (("EMAIL_HOST", EMAIL_HOST), ("EMAIL_HOST_USER", EMAIL_HOST_USER), ("EMAIL_HOST_PASSWORD", EMAIL_HOST_PASSWORD)) if not v]
     print(f"[TripWise] SMTP email is not fully configured (missing: {', '.join(missing)}); emails will be printed to the console.", file=sys.stderr)
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "").strip() or (f"TripWise <{EMAIL_HOST_USER}>" if EMAIL_HOST_USER else "TripWise AI <no-reply@tripwise.local>")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "").strip() or (f"TripWise AI <{EMAIL_HOST_USER}>" if EMAIL_HOST_USER else "TripWise AI <no-reply@tripwise.local>")
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 EMAIL_SUBJECT_PREFIX = ""
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:3000").rstrip("/")
+# Password reset links are single-use and short-lived; email verification links use PASSWORD_RESET_TIMEOUT (Django's default, 3 days).
+EMAIL_SEND_SYNC = globals().get("EMAIL_SEND_SYNC", False)
+LOGIN_MAX_FAILURES = int(os.environ.get("LOGIN_MAX_FAILURES", 10))
+PASSWORD_RESET_LINK_TIMEOUT = int(os.environ.get("PASSWORD_RESET_LINK_TIMEOUT", 3600))
 
 # --- Integrations (all optional) --------------------------------------------------
 GOOGLE_OAUTH_CLIENT_ID = os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "")

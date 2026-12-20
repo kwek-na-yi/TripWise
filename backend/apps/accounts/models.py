@@ -1,3 +1,5 @@
+import uuid
+
 from django.contrib.auth.base_user import BaseUserManager
 from django.contrib.auth.models import AbstractUser
 from django.db import models
@@ -34,7 +36,11 @@ class User(AbstractUser):
 
     username = None
     email = models.EmailField("email address", unique=True)
+    # Non-sequential identifier safe to show or share; the integer pk stays internal.
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     display_name = models.CharField(max_length=80, blank=True)
+    # False only for accounts created through Google until the person confirms what to be called.
+    name_confirmed = models.BooleanField(default=True)
     email_verified = models.BooleanField(default=False)
 
     USERNAME_FIELD = "email"

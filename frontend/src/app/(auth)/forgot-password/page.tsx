@@ -1,14 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/form";
 import { api, ApiError } from "@/lib/api";
 
 export default function ForgotPasswordPage() {
-  const [email, setEmail] = useState("");
+  return (
+    <Suspense>
+      <ForgotPassword />
+    </Suspense>
+  );
+}
+
+function ForgotPassword() {
+  const params = useSearchParams();
+  const [email, setEmail] = useState(params.get("email") ?? "");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +49,11 @@ export default function ForgotPasswordPage() {
         </div>
         <h1 className="font-display text-3xl font-semibold text-navy-900">Check your inbox</h1>
         <p className="mt-3 text-sm text-muted">If an account exists for {email}, we&apos;ve sent a link to reset your password.</p>
-        <Link href="/login" className="mt-8 inline-block text-sm font-semibold text-navy-800 hover:underline">
+        <p className="mt-2 text-sm text-muted">The link works for 1 hour and only once. Nothing there after a few minutes? Check your spam folder, or try again.</p>
+        <button type="button" onClick={() => setSent(false)} className="mt-6 block w-full text-sm font-semibold text-navy-700 hover:underline">
+          Use a different email
+        </button>
+        <Link href="/login" className="mt-3 inline-block text-sm font-semibold text-navy-800 hover:underline">
           Back to sign in
         </Link>
       </div>

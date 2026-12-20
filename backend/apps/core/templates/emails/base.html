@@ -6,6 +6,8 @@
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
 <title>{{ subject }}</title>
+<!-- The app's typeface where the email client allows web fonts (Apple Mail, iOS); others fall back to system sans-serif. -->
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body style="margin:0;padding:0;background:{{ brand.navy_50 }};-webkit-text-size-adjust:100%;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">{% block preheader %}{% endblock %}</div>
@@ -18,22 +20,22 @@
           <td style="background:{{ brand.navy_900 }};border-radius:14px 14px 0 0;padding:22px 32px;">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0">
               <tr>
-                <td style="width:34px;height:34px;background:{{ brand.accent }};border-radius:9px;text-align:center;vertical-align:middle;font:700 17px/34px Arial,Helvetica,sans-serif;color:{{ brand.navy_900 }};">T</td>
-                <td style="padding-left:12px;font:700 19px/1 Arial,Helvetica,sans-serif;color:#ffffff;letter-spacing:.2px;">TripWise</td>
+                <td style="width:34px;height:34px;background:{{ brand.navy_700 }};border-radius:9px;text-align:center;vertical-align:middle;font:700 17px/34px 'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#ffffff;">T</td>
+                <td style="padding-left:12px;font:700 19px/1 'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#ffffff;letter-spacing:.2px;">TripWise <span style="color:#a9bddb;font-weight:600;">AI</span></td>
               </tr>
             </table>
           </td>
         </tr>
         <!-- Body -->
         <tr>
-          <td style="background:#ffffff;padding:36px 32px 28px;border-left:1px solid {{ brand.line }};border-right:1px solid {{ brand.line }};font:16px/1.6 Arial,Helvetica,sans-serif;color:{{ brand.ink }};">
-            <h1 style="margin:0 0 16px;font:700 22px/1.3 Arial,Helvetica,sans-serif;color:{{ brand.navy_900 }};">{% block heading %}{% endblock %}</h1>
+          <td style="background:#ffffff;padding:36px 32px 28px;border-left:1px solid {{ brand.line }};border-right:1px solid {{ brand.line }};font:16px/1.6 'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:{{ brand.ink }};">
+            <h1 style="margin:0 0 16px;font:700 22px/1.3 'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:{{ brand.navy_900 }};">{% block heading %}{% endblock %}</h1>
             {% block content %}{% endblock %}
             {% if action_url %}
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 8px;">
               <tr>
                 <td style="border-radius:10px;background:{{ brand.navy_900 }};">
-                  <a href="{{ action_url }}" target="_blank" rel="noopener" style="display:inline-block;padding:14px 28px;font:700 16px/1 Arial,Helvetica,sans-serif;color:#ffffff;text-decoration:none;border-radius:10px;">{{ action_label }}</a>
+                  <a href="{{ action_url }}" target="_blank" rel="noopener" style="display:inline-block;padding:14px 28px;font:700 16px/1 'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#ffffff;text-decoration:none;border-radius:10px;">{{ action_label }}</a>
                 </td>
               </tr>
             </table>
@@ -45,9 +47,9 @@
         </tr>
         <!-- Footer -->
         <tr>
-          <td style="background:{{ brand.navy_100 }};border:1px solid {{ brand.line }};border-top:0;border-radius:0 0 14px 14px;padding:18px 32px;font:12px/1.6 Arial,Helvetica,sans-serif;color:{{ brand.muted }};">
-            {% block footer %}You're receiving this email because of activity on your TripWise account.{% endblock %}<br>
-            TripWise · Plan trips, share costs, travel together.
+          <td style="background:{{ brand.navy_100 }};border:1px solid {{ brand.line }};border-top:0;border-radius:0 0 14px 14px;padding:18px 32px;font:12px/1.6 'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:{{ brand.muted }};">
+            {% block footer %}You're receiving this email because of activity on your TripWise AI account.{% endblock %}<br>
+            TripWise AI · Plan trips, share costs, travel together.
           </td>
         </tr>
       </table>

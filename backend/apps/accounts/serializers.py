@@ -2,7 +2,7 @@ import re
 
 from django.apps import apps as django_apps
 from django.contrib.auth import authenticate, password_validation
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from rest_framework import serializers
 
 from apps.core.fields import RelativeImageField
@@ -58,11 +58,25 @@ class MeSerializer(serializers.ModelSerializer):
     name = serializers.CharField(read_only=True)
     profile = ProfileSerializer()
     google_linked = serializers.SerializerMethodField()
+    needs_name = serializers.SerializerMethodField()
+    has_password = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ["id", "email", "name", "display_name", "first_name", "last_name", "email_verified", "date_joined", "profile", "google_linked"]
-        read_only_fields = ["id", "email", "email_verified", "date_joined"]
+        fields = ["id", "public_id", "email", "name", "display_name", "first_name", "last_name", "email_verified", "date_joined", "profile", "google_linked", "needs_name", "has_password"]
+        read_only_fields = ["id", "public_id", "email", "email_verified", "date_joined"]
+
+    def get_needs_name(self, obj):
+        return not obj.name_confirmed
+
+    def get_has_password(self, obj):
+        return obj.has_usable_password()
+
+    def validate_display_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Please enter your name.")
+        return value
 
     def get_google_linked(self, obj):
         return bool(getattr(obj, "profile", None) and obj.profile.google_sub)
@@ -72,6 +86,8 @@ class MeSerializer(serializers.ModelSerializer):
         profile_data = validated_data.pop("profile", None)
         for key, value in validated_data.items():
             setattr(instance, key, value)
+        if "display_name" in validated_data:
+            instance.name_confirmed = True
         instance.save()
         if profile_data is not None:
             profile = instance.profile
@@ -106,8 +122,14 @@ class RegisterSerializer(serializers.Serializer):
         password_validation.validate_password(attrs["password"], User(email=attrs["email"], display_name=attrs["display_name"]))
         return attrs
 
-    @transaction.atomic
     def create(self, validated_data):
+        try:
+            with transaction.atomic():
+                return self._create(validated_data)
+        except IntegrityError:  # two sign-ups for the same email at the same moment
+            raise serializers.ValidationError({"email": ["An account with this email already exists."]}) from None
+
+    def _create(self, validated_data):
         user = User.objects.create_user(
             email=validated_data["email"],
             password=validated_data["password"],

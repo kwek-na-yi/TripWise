@@ -83,7 +83,7 @@ def invite_by_email(trip: Trip, actor, email: str) -> TripInvitation:
         invite = TripInvitation.objects.create(trip=trip, kind=TripInvitation.Kind.EMAIL, email=email, created_by=actor, expires_at=timezone.now() + EMAIL_INVITE_TTL)
     link = f"{settings.FRONTEND_URL}/invite/{invite.token}"
     days = EMAIL_INVITE_TTL.days
-    send_email(
+    invite.email_sent = send_email(
         "trip_invitation", email,
         {
             "inviter": actor.name, "trip_name": trip.name, "destination": trip.destination, "email": email,

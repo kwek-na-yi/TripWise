@@ -9,7 +9,7 @@ interface AuthState {
   user: Me | null;
   status: "loading" | "authenticated" | "anonymous";
   login: (email: string, password: string) => Promise<Me>;
-  register: (data: { email: string; password: string; display_name: string; home_currency?: string }) => Promise<Me>;
+  register: (data: { email: string; password: string; display_name: string; home_currency?: string }) => Promise<{ user: Me; emailSent: boolean }>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   setUser: (user: Me) => void;
@@ -63,11 +63,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const register = useCallback(async (data: { email: string; password: string; display_name: string; home_currency?: string }) => {
-    const res = await api<{ access: string; user: Me }>("/auth/register", { body: data, auth: false });
+    const res = await api<{ access: string; user: Me; verification_email_sent?: boolean }>("/auth/register", { body: data, auth: false });
     setAccessToken(res.access);
     setUser(res.user);
     setStatus("authenticated");
-    return res.user;
+    return { user: res.user, emailSent: res.verification_email_sent !== false };
   }, []);
 
   const logout = useCallback(async () => {

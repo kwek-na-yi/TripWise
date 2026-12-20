@@ -6,6 +6,6 @@
 {{ action_url }}
 {% endif %}{% block after %}{% endblock %}
 --
-{% block footer %}You're receiving this email because of activity on your TripWise account.{% endblock %}
-TripWise · Plan trips, share costs, travel together.
+{% block footer %}You're receiving this email because of activity on your TripWise AI account.{% endblock %}
+TripWise AI · Plan trips, share costs, travel together.
 {% endautoescape %}

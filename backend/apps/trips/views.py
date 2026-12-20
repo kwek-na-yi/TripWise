@@ -137,7 +137,8 @@ class TripInvitationViewSet(TripScopedMixin, mixins.ListModelMixin, mixins.Creat
         serializer = EmailInviteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         invite = services.invite_by_email(self.trip, request.user, serializer.validated_data["email"])
-        return Response(InvitationSerializer(invite).data, status=status.HTTP_201_CREATED)
+        # The invitation exists either way (it's listed and its link works); say honestly if the email failed.
+        return Response({**InvitationSerializer(invite).data, "email_sent": invite.email_sent}, status=status.HTTP_201_CREATED)
 
     @action(detail=False, methods=["post", "get"])
     def code(self, request, trip_id=None):

@@ -1,5 +1,5 @@
 {% extends "emails/base.txt" %}
-{% block content %}{{ inviter }} invited you to join their trip on TripWise, where the group plans the itinerary, saves places and shares costs.
+{% block content %}{{ inviter }} invited you to join their trip on TripWise AI, where the group plans the itinerary, saves places and shares costs.
 
   {{ trip_name }}
   {{ destination }}{% if dates %}
@@ -7,4 +7,4 @@
 
 Sign in or create an account with {{ email }} to accept. This invitation expires in {{ valid_for }}.
 {% endblock %}
-{% block footer %}You're receiving this because {{ inviter }} entered your email address on TripWise. If you don't want to join, ignore this email.{% endblock %}
+{% block footer %}You're receiving this because {{ inviter }} entered your email address on TripWise AI. If you don't want to join, ignore this email.{% endblock %}

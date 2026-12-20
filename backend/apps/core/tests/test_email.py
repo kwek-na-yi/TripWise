@@ -57,7 +57,7 @@ class FlowTests(APITestCase):
         self.assertEqual(res.status_code, 201)
         msg, = mail.outbox
         self.assertEqual(msg.to, ["new@example.com"])
-        self.assertEqual(msg.subject, "Confirm your TripWise email address")
+        self.assertEqual(msg.subject, "Confirm your TripWise AI email address")
         link = re.search(r"http\S+/verify-email\?uid=\S+&token=\S+", msg.body).group(0)
         self.assertIn(link.replace("&", "&amp;"), html_of(msg))
         self.assertIn("Hi Nia", msg.body)
@@ -67,13 +67,13 @@ class FlowTests(APITestCase):
         user = make_user("pat@example.com", "Pat")
         self.client.post("/api/auth/password/reset/", {"email": "PAT@example.com"})
         msg, = mail.outbox
-        self.assertEqual(msg.subject, "Reset your TripWise password")
+        self.assertEqual(msg.subject, "Reset your TripWise AI password")
         uid, token = re.search(r"uid=([^&\s]+)&token=(\S+)", msg.body).groups()
         self.assertIn("/reset-password?", html_of(msg))
         res = self.client.post("/api/auth/password/reset/confirm/", {"uid": uid, "token": token, "new_password": NEW_PASSWORD})
         self.assertEqual(res.status_code, 200, res.content)
         notice = mail.outbox[1]
-        self.assertEqual((notice.subject, notice.to), ("Your TripWise password was changed", [user.email]))
+        self.assertEqual((notice.subject, notice.to), ("Your TripWise AI password was changed", [user.email]))
         self.assertIn("using a password reset link", notice.body)
         self.assertIn("/forgot-password", notice.body)
 
