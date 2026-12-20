@@ -443,6 +443,8 @@ export interface Overview {
     remaining: number;
     stops: { id: number; title: string; kind: StopKind; start_time: string | null; duration_minutes: number; place: string }[];
   } | null;
+  /** Planned activities on the next trip, and its first date from today with nothing planned. */
+  itinerary_summary?: { planned: number; open_day: { id: number | null; date: string; index: number; is_today: boolean } | null } | null;
   deadlines: {
     id: number;
     trip: { id: number; name: string };

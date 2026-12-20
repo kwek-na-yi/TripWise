@@ -19,6 +19,27 @@ from apps.trips.views import trips_for
 from . import services
 
 
+def _itinerary_summary(trip_id: int, today) -> dict:
+    """How much is planned, and the first day from today on with nothing planned (for honest empty states)."""
+    from apps.itinerary.models import ItineraryStop
+    from apps.trips.models import Trip
+
+    from datetime import timedelta
+
+    trip = Trip.objects.only("start_date", "end_date").get(pk=trip_id)
+    # Day rows are created lazily, so walk the dates: a date with no row has nothing planned either.
+    busy = set(ItineraryStop.objects.filter(day__trip_id=trip_id).values_list("day__date", flat=True))
+    ids = dict(ItineraryDay.objects.filter(trip_id=trip_id).values_list("date", "id"))
+    open_day = None
+    d = max(today, trip.start_date)
+    while d <= trip.end_date:
+        if d not in busy:
+            open_day = {"id": ids.get(d), "date": d, "index": (d - trip.start_date).days + 1, "is_today": d == today}
+            break
+        d += timedelta(days=1)
+    return {"planned": ItineraryStop.objects.filter(day__trip_id=trip_id).count(), "open_day": open_day}
+
+
 def _next_up(trip_id: int, today, limit: int = 4) -> dict | None:
     """The next itinerary day with unvisited plans (today first), for the dashboard."""
     day = (
@@ -149,11 +170,12 @@ class OverviewView(APIView):
                 "currency": home, "owe": q(owe_home), "owed": q(owed_home), "net": q(owed_home - owe_home), "total_share": q(share_home),
                 "unconverted_currencies": unconverted,
                 "converted": converted,
-                "rate_note": "Converted to your home currency using the current rate (sample rates unless a provider or your own override is set).",
+                "rate_note": "Converted to your home currency at today's rate (or your own saved rate, if you set one).",
             },
             "trips": trip_rows,
             "next_trip": next_trip,
             "next_up": _next_up(next_trip["trip"]["id"], today) if next_trip else None,
+            "itinerary_summary": _itinerary_summary(next_trip["trip"]["id"], today) if next_trip else None,
             "deadlines": [
                 {
                     "id": e.id, "trip": {"id": e.trip_id, "name": e.trip.name}, "description": e.description, "amount": e.amount, "currency": e.currency_id,

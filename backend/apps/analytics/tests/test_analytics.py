@@ -155,6 +155,24 @@ class AnalyticsTests(APITestCase):
         self.assertEqual(nxt["stops"][0]["start_time"], "10:00")
         self.assertEqual(nxt["remaining"], 2)
 
+    def test_overview_itinerary_summary_when_only_earlier_days_are_planned(self):
+        from apps.itinerary.models import ItineraryDay, ItineraryStop
+
+        t = self.trip()
+        start = t.start_date
+        # Plans only on the first day, and that day is already over: nothing "next up", but plans exist.
+        first, _ = ItineraryDay.objects.get_or_create(trip=t, date=start)
+        ItineraryStop.objects.create(day=first, position=0, title="Done already", visited=True)
+        ItineraryStop.objects.create(day=first, position=1, title="Also done", visited=True)
+        self.client.force_authenticate(self.bob)
+        data = self.client.get("/api/overview/").data
+        self.assertIsNone(data["next_up"])
+        summary = data["itinerary_summary"]
+        self.assertEqual(summary["planned"], 2)
+        expected = max(self.today, start) if max(self.today, start) != start else start + timedelta(days=1)
+        self.assertEqual(summary["open_day"]["date"], expected)
+        self.assertEqual(summary["open_day"]["index"], (expected - start).days + 1)
+
     def test_analytics_access_control(self):
         t = self.trip()
         self.client.force_authenticate(make_user("out@example.com"))

@@ -76,7 +76,10 @@ function NextTripHero({ row }: { row: OverviewTripRow }) {
 function NextUp({ o }: { o: Overview }) {
   const row = o.next_trip!;
   const n = o.next_up;
+  const sum = o.itinerary_summary;
   const base = `/trips/${row.trip.id}`;
+  const open = sum?.open_day;
+  const planLink = `${base}/itinerary?${open?.id ? `day=${open.id}&` : ""}plan=`;
   return (
     <Card>
       <CardHeader
@@ -107,9 +110,16 @@ function NextUp({ o }: { o: Overview }) {
           </ol>
         ) : (
           <div className="flex flex-col items-start gap-3 rounded-xl bg-navy-50 p-4">
-            <p className="text-sm text-slate-700">Nothing planned yet. Describe your ideal day and TripWise suggests a timeline you can edit.</p>
-            <ButtonLink size="sm" href={`${base}/itinerary?plan=`} icon={<Sparkles className="h-4 w-4" />}>
-              Plan a day
+            {sum && sum.planned > 0 ? (
+              <p className="text-sm text-slate-700">
+                <span className="font-semibold text-navy-900">{open?.is_today ? "Nothing planned for today." : "Nothing more planned."}</span> {sum.planned} activit{sum.planned === 1 ? "y is" : "ies are"} planned on earlier days.
+                {open && ` Day ${open.index} (${formatDate(open.date, { weekday: "short", day: "numeric", month: "short" })}) is still open.`}
+              </p>
+            ) : (
+              <p className="text-sm text-slate-700">Nothing planned yet. Describe your ideal day and TripWise suggests a timeline you can edit.</p>
+            )}
+            <ButtonLink size="sm" href={planLink} icon={<Sparkles className="h-4 w-4" />}>
+              {open ? `Plan Day ${open.index}` : "Plan a day"}
             </ButtonLink>
           </div>
         )}
