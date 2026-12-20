@@ -31,7 +31,7 @@ import {
   Map as MapIcon,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { Fragment, Suspense, useMemo, useState, type DragEvent } from "react";
+import { Fragment, Suspense, useMemo, useRef, useState, type DragEvent } from "react";
 import { AIBadge } from "@/components/ai/ai-bits";
 import { DayPlanner } from "@/components/ai/day-planner";
 import { DayMap } from "@/components/itinerary/day-map";
@@ -54,6 +54,7 @@ import { useTrip } from "@/lib/trip-context";
 import { TimeField } from "@/components/ui/time-input";
 import type { DaySpending, Itinerary, ItineraryDay, ItineraryIssue, ItineraryStop, SavedLocation, StopKind, TripWeather } from "@/lib/types";
 import { revealInStrip } from "@/lib/reveal";
+import { useMenuKeyboard } from "@/components/ui/menu";
 
 const KIND_ICON: Record<StopKind, typeof MapPin> = { ACTIVITY: MapPin, MEAL: UtensilsCrossed, TRANSPORT: Train, REST: Coffee, STAY: BedDouble };
 
@@ -162,6 +163,9 @@ function StopRow({
   const start = hhmm(stop.start_time);
   const note = splitAiNote(stop.notes);
   const [menu, setMenu] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  useMenuKeyboard(menuRef, menuButtonRef, menu, () => setMenu(false));
   return (
     <li
       id={`stop-${stop.id}`}
@@ -267,13 +271,13 @@ function StopRow({
               <ArrowDown className="h-4 w-4" />
             </button>
             <div className="relative">
-              <button type="button" aria-label={`More actions for ${stop.title}`} aria-expanded={menu} onClick={() => setMenu((m) => !m)} className="rounded-lg p-1.5 text-muted hover:bg-navy-100 hover:text-navy-800">
+              <button ref={menuButtonRef} type="button" aria-label={`More actions for ${stop.title}`} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)} className="rounded-lg p-1.5 text-muted hover:bg-navy-100 hover:text-navy-800">
                 <MoreHorizontal className="h-4 w-4" />
               </button>
               {menu && (
                 <>
-                  <button type="button" aria-label="Close menu" className="fixed inset-0 z-10 cursor-default" onClick={() => setMenu(false)} />
-                  <div className="absolute right-0 z-20 mt-1 w-48 overflow-hidden rounded-xl border border-line bg-white py-1 text-sm shadow-[var(--shadow-pop)]" role="menu">
+                  <div aria-hidden="true" className="fixed inset-0 z-10 cursor-default" onClick={() => setMenu(false)} />
+                  <div ref={menuRef} className="absolute right-0 z-20 mt-1 w-48 overflow-hidden rounded-xl border border-line bg-white py-1 text-sm shadow-[var(--shadow-pop)]" role="menu" aria-label={`Actions for ${stop.title}`}>
                     {[
                       { label: "Edit", icon: Pencil, fn: onEdit },
                       { label: stop.is_locked ? "Unlock" : "Lock time & position", icon: stop.is_locked ? Unlock : Lock, fn: () => onToggle("is_locked") },

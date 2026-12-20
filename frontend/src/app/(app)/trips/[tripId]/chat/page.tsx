@@ -17,6 +17,7 @@ import { formatDate, formatTime } from "@/lib/format";
 import { useInterval } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
 import type { ChatMessage, ChatPage } from "@/lib/types";
+import { useMenuKeyboard } from "@/components/ui/menu";
 
 const POLL_MS = 4000;
 const MAX_LEN = 4000;
@@ -46,6 +47,10 @@ export default function ChatPage() {
   const [editing, setEditing] = useState<ChatMessage | null>(null);
   const [deleting, setDeleting] = useState<ChatMessage | null>(null);
   const [menu, setMenu] = useState<number | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  useMenuKeyboard(menuRef, menuButtonRef, menu !== null, closeMenu);
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const lastRead = useRef(0);
@@ -214,11 +219,11 @@ export default function ChatPage() {
                           <div className="flex items-center gap-1">
                             {canModify && (
                               <div className={clsx("relative opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100", menu === m.id && "opacity-100", mine ? "order-first" : "order-last")}>
-                                <button type="button" aria-label="Message actions" onClick={() => setMenu(menu === m.id ? null : m.id)} className="rounded-lg p-1 text-muted hover:bg-navy-100">
+                                <button ref={menu === m.id ? menuButtonRef : undefined} type="button" aria-label="Message actions" aria-haspopup="menu" aria-expanded={menu === m.id} onClick={() => setMenu(menu === m.id ? null : m.id)} className="rounded-lg p-1 text-muted hover:bg-navy-100">
                                   <MoreHorizontal className="h-4 w-4" />
                                 </button>
                                 {menu === m.id && (
-                                  <div className={clsx("absolute bottom-full z-10 mb-1 w-32 overflow-hidden rounded-xl border border-line bg-white py-1 text-sm shadow-[var(--shadow-pop)]", mine ? "right-0" : "left-0")} role="menu">
+                                  <div ref={menuRef} className={clsx("absolute bottom-full z-10 mb-1 w-32 overflow-hidden rounded-xl border border-line bg-white py-1 text-sm shadow-[var(--shadow-pop)]", mine ? "right-0" : "left-0")} role="menu" aria-label="Message actions">
                                     {mine && (
                                       <button
                                         type="button"
