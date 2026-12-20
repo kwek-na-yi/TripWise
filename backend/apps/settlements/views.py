@@ -86,7 +86,7 @@ def balances_payload(trip, viewer):
         "currency": trip.base_currency_id,
         "pairs": pairs,
         "members": members,
-        "suggestions": [{"from": users.get(s["from"]), "to": users.get(s["to"]), "amount": str(s["amount"])} for s in services.suggest_transfers(b.member_net)],
+        "suggestions": [{"from": users.get(s["from"]), "to": users.get(s["to"]), "amount": str(s["amount"])} for s in services.settle_plan(b)],
         "totals": {"outstanding": str(b.outstanding_total), "awaiting": str(b.awaiting_total)},
         "me": {
             "net": str(my_net),
