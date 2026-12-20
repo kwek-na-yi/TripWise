@@ -140,19 +140,19 @@ export default function AssistantPage() {
       )}
 
       {connected && (
-        <div className="mb-6 grid gap-3 sm:grid-cols-3">
+        <div className="mb-5 grid grid-cols-3 gap-2 sm:mb-6 sm:gap-3">
           {[
             { href: `/trips/${trip.id}/itinerary?plan=`, icon: CalendarRange, title: "Plan a day", text: "Turn ideas into a timeline you can edit" },
             { href: `/trips/${trip.id}/discover`, icon: Lightbulb, title: "Find things to do", text: "Ideas that suit your group" },
             { href: `/trips/${trip.id}/discover`, icon: UtensilsCrossed, title: "Decide where to eat", text: "Help choosing from saved spots" },
           ].map((q) => (
-            <Link key={q.title} href={q.href} className="group flex items-start gap-3 rounded-[var(--radius-card)] border border-line bg-white p-4 transition-[border-color,box-shadow] hover:border-navy-200 hover:shadow-[var(--shadow-card)]">
+            <Link key={q.title} href={q.href} className="group flex flex-col items-center gap-1.5 rounded-[var(--radius-card)] border border-line bg-white p-3 text-center transition-[border-color,box-shadow] hover:border-navy-200 hover:shadow-[var(--shadow-card)] sm:flex-row sm:items-start sm:gap-3 sm:p-4 sm:text-left">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-navy-100 text-navy-800">
                 <q.icon className="h-4.5 w-4.5" />
               </span>
               <span>
-                <span className="block text-sm font-semibold text-navy-900 group-hover:underline">{q.title}</span>
-                <span className="block text-xs text-muted">{q.text}</span>
+                <span className="block text-xs font-semibold leading-tight text-navy-900 group-hover:underline sm:text-sm">{q.title}</span>
+                <span className="hidden text-xs text-muted sm:block">{q.text}</span>
               </span>
             </Link>
           ))}
@@ -160,21 +160,22 @@ export default function AssistantPage() {
       )}
 
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
-        <Card className="h-fit">
+        <Card className="order-2 h-fit lg:order-none">
           <CardHeader
             title="Conversations"
             action={
               <Button
                 size="sm"
                 variant="ghost"
-                aria-label="New conversation"
                 icon={<MessageSquarePlus className="h-4 w-4" />}
                 onClick={() => {
                   setActiveId(null);
                   setDetail(null);
                   setDraft("");
                 }}
-              />
+              >
+                New
+              </Button>
             }
           />
           <CardBody className="pt-0">
@@ -195,7 +196,7 @@ export default function AssistantPage() {
                         {c.message_count} saved · {timeAgo(c.updated_at)}
                       </div>
                     </button>
-                    <button type="button" aria-label={`Delete ${c.title || "conversation"}`} onClick={() => setDeleting(c)} className="rounded-lg p-1.5 text-muted opacity-0 hover:text-danger focus:opacity-100 group-hover:opacity-100">
+                    <button type="button" aria-label={`Delete ${c.title || "conversation"}`} onClick={() => setDeleting(c)} className="rounded-lg p-1.5 text-muted hover:text-danger focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </li>
@@ -205,7 +206,7 @@ export default function AssistantPage() {
           </CardBody>
         </Card>
 
-        <Card className="flex min-h-[440px] flex-col overflow-hidden">
+        <Card className="order-1 flex min-h-[440px] flex-col overflow-hidden lg:order-none">
           <div className="flex-1 overflow-y-auto p-4 sm:p-6" role="log" aria-label="Conversation">
             {detailLoading ? (
               <LoadingState />
@@ -230,7 +231,7 @@ export default function AssistantPage() {
               </div>
             ) : (
               <ol className="flex flex-col gap-4">
-                {detail.messages.map((m) => (
+                {detail.messages.map((m, idx) => (
                   <li key={m.id} className={clsx("flex flex-col", m.role === "USER" ? "items-end" : "items-start")}>
                     <div className={clsx("max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-sm leading-6", m.role === "USER" ? "bg-navy-800 text-white" : "border border-line bg-white text-ink")}>{m.content}</div>
                     <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted">
@@ -243,13 +244,28 @@ export default function AssistantPage() {
                       )}
                       {m.status === "NOT_SENT" && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-navy-100 px-2 py-0.5">
-                          <CircleSlash className="h-3 w-3" /> Saved, not sent to any AI
+                          <CircleSlash className="h-3 w-3" /> Saved while AI was off
                         </span>
+                      )}
+                      {m.role === "USER" && (m.status === "NOT_SENT" || m.status === "FAILED") && connected && !sending && !detail.messages.slice(idx + 1).some((later) => later.role === "USER" && later.content === m.content) && (
+                        <button type="button" onClick={() => send(m.content)} className="font-semibold text-navy-700 underline hover:text-navy-900">
+                          Ask now
+                        </button>
                       )}
                     </div>
                   </li>
                 ))}
               </ol>
+            )}
+            {sending && connected && (
+              <div className="mt-4 flex items-center gap-2 text-sm text-muted" role="status">
+                <span className="inline-flex gap-1 rounded-2xl border border-line bg-white px-4 py-3" aria-hidden>
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-navy-400 [animation-delay:-0.3s]" />
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-navy-400 [animation-delay:-0.15s]" />
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-navy-400" />
+                </span>
+                TripWise is thinking…
+              </div>
             )}
             {followUps.length > 0 && !sending && (
               <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Suggested follow-up questions">

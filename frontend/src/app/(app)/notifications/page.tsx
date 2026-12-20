@@ -1,7 +1,7 @@
 "use client";
 
 import { clsx } from "clsx";
-import { AlarmClock, BellOff, CalendarClock, CheckCheck, CircleAlert, CircleCheck, CircleX, HandCoins, Mail, Megaphone, Receipt, Route, Trash2, UserPlus, type LucideIcon } from "lucide-react";
+import { AlarmClock, BellOff, CalendarClock, CheckCheck, CircleAlert, CircleCheck, CircleX, HandCoins, Mail, MailOpen, Megaphone, Receipt, Route, Trash2, UserPlus, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -232,11 +232,13 @@ export default function NotificationsPage() {
                         <button
                           type="button"
                           onClick={() => setRead(n, !n.is_read)}
-                          className="rounded-lg px-2 py-1 text-xs font-medium text-navy-700 opacity-70 hover:bg-navy-100 hover:opacity-100"
+                          aria-label={n.is_read ? "Mark unread" : "Mark read"}
+                          title={n.is_read ? "Mark unread" : "Mark read"}
+                          className="rounded-lg p-1.5 text-navy-700 opacity-70 hover:bg-navy-100 hover:opacity-100"
                         >
-                          {n.is_read ? "Mark unread" : "Mark read"}
+                          {n.is_read ? <Mail className="h-4 w-4" /> : <MailOpen className="h-4 w-4" />}
                         </button>
-                        <button type="button" aria-label="Delete notification" onClick={() => remove(n)} className="rounded-lg p-1.5 text-muted opacity-70 hover:bg-navy-100 hover:text-danger hover:opacity-100">
+                        <button type="button" aria-label="Delete notification" title="Delete" onClick={() => remove(n)} className="rounded-lg p-1.5 text-muted opacity-70 hover:bg-navy-100 hover:text-danger hover:opacity-100">
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from apps.core.money import label as money_label
+
 import logging
 
 from decimal import Decimal
@@ -125,14 +127,14 @@ def create_expense(trip: Trip, actor, data: dict) -> Expense:
             [split.user],
             Notification.Kind.EXPENSE_ASSIGNED,
             f"You're part of “{expense.description}”",
-            body=f"Your share: {split.share_amount} {expense.currency_id} · added by {actor.name}",
+            body=f"Your share: {money_label(split.share_amount, expense.currency_id)} · added by {actor.name}",
             trip=trip, link=link, actor=actor,
         )
     notify(
         [m for m in trip_members(trip) if m.id not in participant_ids],
         Notification.Kind.EXPENSE_NEW,
         f"New expense: {expense.description}",
-        body=f"{expense.amount} {expense.currency_id} · added by {actor.name}",
+        body=f"{money_label(expense.amount, expense.currency_id)} · added by {actor.name}",
         trip=trip, link=link, actor=actor,
     )
     return expense
