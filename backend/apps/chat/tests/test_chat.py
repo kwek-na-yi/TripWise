@@ -31,8 +31,11 @@ class ChatApiTests(APITestCase):
         self.assertEqual(data["unread"], 1)
         polled = self.client.get(self.url, {"after": m2["id"]}).data
         self.assertEqual(polled["results"], [])
-        self.client.post(f"/api/trips/{self.trip.id}/chat/read/", {"last_id": m2["id"]}, format="json")
+        read_url = f"/api/trips/{self.trip.id}/chat/read/"
+        self.assertEqual(self.client.get(read_url).data["unread"], 1)  # the nav badge's lightweight check
+        self.client.post(read_url, {"last_id": m2["id"]}, format="json")
         self.assertEqual(self.client.get(self.url).data["unread"], 0)
+        self.assertEqual(self.client.get(read_url).data["unread"], 0)
 
     def test_history_pagination(self):
         ChatMessage.objects.bulk_create([ChatMessage(trip=self.trip, author=self.alice, body=f"m{i}") for i in range(60)])
