@@ -16,4 +16,5 @@ urlpatterns = [
     path("trips/<int:trip_id>/ai/trip-plans/", views.TripPlanView.as_view(), name="ai-trip-plans"),
     path("trips/<int:trip_id>/ai/trip-plans/<str:batch>/", views.TripPlanDetailView.as_view(), name="ai-trip-plan"),
     path("trips/<int:trip_id>/ai/recommend/", views.RecommendView.as_view(), name="ai-recommend"),
+    path("trips/<int:trip_id>/ai/ideas/save/", views.IdeaSaveView.as_view(), name="ai-idea-save"),
 ]

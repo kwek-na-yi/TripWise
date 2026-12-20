@@ -662,6 +662,10 @@ export interface ActivityIdea {
   duration_minutes: number | null;
   pairs_with: string;
   check: string;
+  /** The real place this idea was matched to by the places provider, or null when not found. */
+  place?: { name: string; address: string; latitude: number; longitude: number; external_id: string; provider: string; source: string } | null;
+  /** Already saved to this trip. */
+  saved_place_id?: number | null;
 }
 export interface FoodIdeas {
   intro: string;

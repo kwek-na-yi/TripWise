@@ -37,7 +37,7 @@ PACES = {"relaxed": "Relaxed: few activities, long breaks", "balanced": "Balance
 BUDGETS = {"budget": "Budget-conscious", "moderate": "Moderate", "splurge": "Happy to splurge"}
 MAX_ITEMS = 16
 # Bump when SYSTEM/TRIP_SYSTEM change, so cached answers written under older rules are not reused.
-RULES_VERSION = "2026-12-20"
+RULES_VERSION = "2026-12-20+places"  # bump when the planning rules change, so cached drafts follow them
 TIME_RE = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
 
 ITEM_SCHEMA = {
@@ -48,7 +48,7 @@ ITEM_SCHEMA = {
         "duration_minutes": {"type": "INTEGER"},
         "title": {"type": "STRING"},
         "kind": {"type": "STRING", "enum": sorted(KINDS)},
-        "place_name": {"type": "STRING"},
+        "place_name": {"type": "STRING", "description": "A saved place's name, or a well-known public place's usual name; empty for generic meals"},
         "place_id": {"type": "INTEGER", "nullable": True, "description": "id of a saved place, if this item is one"},
         "existing_stop_id": {"type": "INTEGER", "nullable": True, "description": "stop_id when this is an existing itinerary stop"},
         "reason": {"type": "STRING", "description": "Why it is here, at this time"},
@@ -234,6 +234,10 @@ You plan ONE day as a realistic timeline.
 - Include meal breaks (kind MEAL) at sensible times if meals are wanted, preferring saved restaurants.
   Never invent names of restaurants, cafes or other businesses: for a meal without a saved restaurant use a
   title like "Lunch near Shilin" and leave place_name empty.
+- For sightseeing, when no saved place fits, name a specific, well-known public place (museum, temple,
+  park, landmark, historic street or market) in place_name using its usual English name, e.g.
+  "Longshan Temple". TripWise checks each name against map data and pins only places it finds, so never
+  make a name up and never give vague activities such as "Morning walk" without saying where.
 - Short REST blocks between activities are fine on relaxed days, but never add filler items for sleeping in
   or a "slow morning": for a late start, simply begin the first activity later.
 - Never mention ids in titles, reasons or notes; ids belong only in place_id and existing_stop_id.
@@ -363,7 +367,7 @@ def undo(plan: AIDayPlan) -> AIDayPlan:
 
 
 @transaction.atomic
-def apply(plan: AIDayPlan, *, user, refs: list[str] | None = None) -> list[ItineraryStop]:
+def apply(plan: AIDayPlan, *, user, refs: list[str] | None = None, report: dict | None = None) -> list[ItineraryStop]:
     """Add the accepted items to the real itinerary via the normal itinerary service."""
     plan = AIDayPlan.objects.select_for_update().get(pk=plan.pk)
     if plan.status != AIDayPlan.Status.DRAFT:
@@ -372,7 +376,13 @@ def apply(plan: AIDayPlan, *, user, refs: list[str] | None = None) -> list[Itine
     if not chosen:
         raise BusinessRuleError("Accept at least one suggestion to add it to the itinerary.")
     locations = {loc.id: loc for loc in SavedLocation.objects.filter(trip=plan.trip)}
+    from . import grounding
+
+    new_places = [i["place_name"] for i in chosen if i.get("place_id") not in locations and i.get("place_name")]
+    centre = grounding.trip_centre(plan.trip) if new_places else None
+    grounding.warm(plan.trip, new_places, user=user, centre=centre)
     created = []
+    unpinned: list[str] = []
     for item in chosen:
         h, m = (int(x) for x in item["start_time"].split(":"))
         note_bits = [item.get("reason") or "", item.get("notes") or ""]
@@ -387,9 +397,19 @@ def apply(plan: AIDayPlan, *, user, refs: list[str] | None = None) -> list[Itine
         }
         if item.get("place_id") in locations:
             data["location"] = locations[item["place_id"]]
+        elif item.get("place_name"):
+            # A new place the AI named: link it to the real place (saved to the board, pinned on the map)
+            # when the provider finds it; otherwise the stop keeps its name and the member can pin it.
+            loc = grounding.place_for_plan_item(plan.trip, user, item, locations, centre)
+            if loc is not None:
+                data["location"] = loc
+            else:
+                unpinned.append(item["title"])
         created.append(itinerary.add_stop(plan.trip, user, plan.day, data))
     plan.status = AIDayPlan.Status.APPLIED
     plan.save(update_fields=["status", "updated_at"])
+    if report is not None:
+        report["unpinned"] = unpinned
     return created
 
 

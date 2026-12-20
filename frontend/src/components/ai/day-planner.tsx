@@ -140,8 +140,9 @@ export function DayPlanner({ trip, day, dayIndex, onApplied, onClose, initialReq
   const apply = () =>
     plan &&
     act("apply", async () => {
-      const res = await api<{ added: unknown[] }>(`/trips/${trip.id}/ai/plans/${plan.id}/apply`, { body: {} });
-      toast(`Added ${res.added.length} ${res.added.length === 1 ? "activity" : "activities"} to Day ${dayIndex}`);
+      const res = await api<{ added: unknown[]; unpinned?: string[] }>(`/trips/${trip.id}/ai/plans/${plan.id}/apply`, { body: {} });
+      const missing = res.unpinned ?? [];
+      toast(`Added ${res.added.length} ${res.added.length === 1 ? "activity" : "activities"} to Day ${dayIndex}${missing.length ? `. Not found on the map, so add a pin yourself: ${missing.join(", ")}` : ""}`);
       setPlan(null);
       onApplied();
       onClose();

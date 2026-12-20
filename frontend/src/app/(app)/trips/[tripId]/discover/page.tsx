@@ -2,19 +2,18 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { BookmarkPlus, CalendarPlus, Check, Clock, Compass, MapPin, RefreshCw, Sparkles, UtensilsCrossed } from "lucide-react";
+import { Compass, RefreshCw, Sparkles, UtensilsCrossed } from "lucide-react";
 import { AIBadge, AIErrorNotice, UsageNote, useAIStatus } from "@/components/ai/ai-bits";
+import { IdeaCard } from "@/components/ai/idea-card";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/data";
 import { EmptyState, Skeleton } from "@/components/ui/feedback";
 import { Input } from "@/components/ui/form";
-import { useToast } from "@/components/ui/toast";
-import { api, duplicateOf } from "@/lib/api";
-import { minutesToLabel } from "@/lib/format";
+import { api } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
-import type { ActivityIdea, FoodIdeas, SavedLocation } from "@/lib/types";
+import type { ActivityIdea, FoodIdeas, Itinerary, SavedLocation } from "@/lib/types";
 
 const MOODS = ["Must-see highlights", "Hidden gems", "Rainy-day ideas", "Great views", "Culture and history", "Shopping", "Nightlife"];
 const FOOD_MOODS = ["Where should we eat tonight?", "Something cheap and local", "Vegetarian-friendly", "Best for a group dinner"];
@@ -24,9 +23,9 @@ type IdeasResult = { intro: string; items: ActivityIdea[] };
 /** Discover: AI ideas for things to do and places to eat, all on explicit request. */
 export default function DiscoverPage() {
   const { trip } = useTrip();
-  const toast = useToast();
   const status = useAIStatus(trip.id);
   const places = useApi<SavedLocation[]>(`/trips/${trip.id}/locations`);
+  const itinerary = useApi<Itinerary>(`/trips/${trip.id}/itinerary`);
   const [prompt, setPrompt] = useState("");
   const [ideas, setIdeas] = useState<IdeasResult | null>(null);
   const [ideasBusy, setIdeasBusy] = useState(false);
@@ -35,7 +34,6 @@ export default function DiscoverPage() {
   const [food, setFood] = useState<FoodIdeas | null>(null);
   const [foodBusy, setFoodBusy] = useState(false);
   const [foodError, setFoodError] = useState<unknown>(null);
-  const [saved, setSaved] = useState<Record<string, boolean>>({});
   const inflight = useRef(false);
 
   async function ask(kind: "activities" | "food", text: string, fresh = false) {
@@ -58,32 +56,8 @@ export default function DiscoverPage() {
     }
   }
 
-  async function savePlace(idea: ActivityIdea) {
-    try {
-      await api(`/trips/${trip.id}/locations`, {
-        body: {
-          name: idea.title,
-          category: idea.category,
-          address: idea.area,
-          description: idea.why,
-          estimated_duration_minutes: idea.duration_minutes,
-          notes: `Suggested by TripWise AI${idea.check ? ` · Check: ${idea.check}` : ""}. Details are unverified.`,
-        },
-      });
-      setSaved((s) => ({ ...s, [idea.title]: true }));
-      toast(`Added “${idea.title}” to the group board`);
-      places.reload();
-    } catch (err) {
-      const existing = duplicateOf(err);
-      if (existing) {
-        setSaved((s) => ({ ...s, [idea.title]: true }));
-        toast(`“${existing.name}” is already on the group board`);
-      } else toast("Couldn't save that place", "error");
-    }
-  }
-
   const offline = status.data && !status.data.connected;
-  const savedNames = new Set((places.data ?? []).map((p) => p.name.toLowerCase()));
+  const savedNames = new Map((places.data ?? []).map((p) => [p.name.toLowerCase(), p.id] as const));
 
   return (
     <div>
@@ -135,40 +109,9 @@ export default function DiscoverPage() {
                   </Button>
                 </div>
                 <ul className="grid gap-3 sm:grid-cols-2">
-                  {ideas.items.map((idea) => {
-                    const isSaved = saved[idea.title] || savedNames.has(idea.title.toLowerCase());
-                    return (
-                      <li key={idea.title} className="flex flex-col rounded-xl border border-line bg-white p-4 transition-[border-color,box-shadow] hover:border-navy-200 hover:shadow-[var(--shadow-card)]">
-                        <div className="flex items-start justify-between gap-2">
-                          <h3 className="font-semibold text-navy-900">{idea.title}</h3>
-                          <AIBadge label="AI idea" />
-                        </div>
-                        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted">
-                          {idea.area && (
-                            <span className="inline-flex items-center gap-1">
-                              <MapPin className="h-3 w-3" /> {idea.area}
-                            </span>
-                          )}
-                          {(idea.best_time || idea.duration_minutes) && (
-                            <span className="inline-flex items-center gap-1">
-                              <Clock className="h-3 w-3" /> {[idea.best_time, idea.duration_minutes ? `about ${minutesToLabel(idea.duration_minutes)}` : ""].filter(Boolean).join(" · ")}
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-2 flex-1 text-sm leading-6 text-slate-700">{idea.why}</p>
-                        {idea.pairs_with && <p className="mt-1 text-xs text-navy-700">Pairs well with {idea.pairs_with}</p>}
-                        {idea.check && <p className="mt-1 text-xs text-warning">Check: {idea.check}</p>}
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          <Button size="sm" variant={isSaved ? "ghost" : "secondary"} icon={isSaved ? <Check className="h-4 w-4" /> : <BookmarkPlus className="h-4 w-4" />} disabled={isSaved} onClick={() => savePlace(idea)}>
-                            {isSaved ? "Saved" : "Save place"}
-                          </Button>
-                          <ButtonLink size="sm" variant="ghost" icon={<CalendarPlus className="h-4 w-4" />} href={`/trips/${trip.id}/itinerary?plan=${encodeURIComponent(`Include ${idea.title}${idea.area ? ` (${idea.area})` : ""}`)}`}>
-                            Plan into a day
-                          </ButtonLink>
-                        </div>
-                      </li>
-                    );
-                  })}
+                  {ideas.items.map((idea) => (
+                    <IdeaCard key={idea.title} idea={{ ...idea, saved_place_id: idea.saved_place_id ?? (savedNames.get(idea.title.toLowerCase()) || null) }} tripId={trip.id} days={itinerary.data?.days ?? []} onSaved={() => places.reload()} />
+                  ))}
                 </ul>
               </>
             ) : (
