@@ -49,10 +49,11 @@ _Last updated: 21 December 2026_
 | #40 | `fix/trip-summary-upcoming` | Trip summary said "No plans yet" mid-trip when only the remaining days were empty; now "Nothing planned for today / Nothing more planned" with the count of planned activities and "Plan Day N with AI" opening that day. Itinerary honours `?day=<id>` | Merged |
 | #41 | `fix/home-upcoming` | Same honesty on Home: overview returns `itinerary_summary` (activities planned, first open date from today, walking dates since day rows are lazy); card says "Nothing planned for today" with a "Plan Day N" link to that day. Stale "sample rates" note on Home's money card corrected | Merged |
 | #42 | `polish/board-cards` | Board: phones drop the icon-only placeholder band on cards without a photo (the icon already sits beside the name); "Day N" badges open that day in the itinerary | Merged |
+| #43 | `fix/stale-deadline-reminders` | Bug: "Payment overdue" reminders stayed (unread) after the expense was paid. Paying, moving back to planned, rescheduling or deleting an expense now removes its out-of-date reminders, and the lazy reminder check tidies any left from before | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
-| Backend `python manage.py test apps` | **298 passed** |
+| Backend `python manage.py test apps` | **301 passed** |
 | Frontend unit tests, typecheck, lint | 25 passed, clean |
 | Playwright `npx playwright test` | **22 / 22 passed** (AI endpoints are mocked in the browser; no Gemini usage) |
 | `npm run build` | Succeeds |

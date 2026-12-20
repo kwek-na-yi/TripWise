@@ -17,7 +17,7 @@ from apps.core import audit
 from apps.core.money import q
 from apps.currencies.services import RateUnavailable, resolve_rate
 from apps.notifications.models import Notification
-from apps.notifications.services import notify, trip_members
+from apps.notifications.services import clear_stale_deadline_reminders, notify, trip_members
 from apps.trips.models import Trip
 
 from .models import Expense, ExpenseSplit, VendorPayment
@@ -193,6 +193,7 @@ def update_expense(expense: Expense, actor, data: dict) -> Expense:
         body=f"by {actor.name}",
         trip=trip, link=f"/trips/{trip.id}/expenses/transactions?expense={expense.id}", actor=actor,
     )
+    clear_stale_deadline_reminders(expense)
     return expense
 
 
@@ -212,6 +213,7 @@ def set_status(expense: Expense, actor, status: str, method: str = "", paid_at=N
         expense.paid_at = None
     expense.modified_by = actor
     expense.save()
+    clear_stale_deadline_reminders(expense)
     _sync_vendor_payment(expense, actor, method, paid_at)
     audit.record(actor, "expense.status", trip=expense.trip, target=expense, summary=f"marked {expense.description} as {expense.get_status_display().lower()}", data={"from": old, "to": status})
     if old != status:
@@ -232,5 +234,6 @@ def delete_expense(expense: Expense, actor) -> None:
     desc = expense.description
     if expense.receipt:
         _delete_file(expense.receipt)
+    clear_stale_deadline_reminders(expense, deleted=True)
     expense.delete()
     audit.record(actor, "expense.deleted", trip=trip, summary=f"deleted {desc}")
