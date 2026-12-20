@@ -47,10 +47,11 @@ _Last updated: 21 December 2026_
 | #38 | `feature/expense-form-redesign` | Expense form redesign: amount first (large, with trip/SGD equivalent live), one-tap "Paid by" faces, Paid / Still to pay / Planned, split with Everyone/Only me, optional details folded away, quick entry tucked behind a link; the Review screen is replaced by a live one-sentence summary above a single save button (validation still blocks bad splits). axe-clean in every split mode on desktop and phone; new e2e for editing | Merged |
 | #39 | `fix/settle-plan-follows-pairs` | Bug: "Simplest way to settle" was built from net balances and could tell someone to pay a person they owe nothing, a payment the app refuses (overpayment). Replaced by "Everything left to settle": the open pair payments, each recordable as listed (test proves each is accepted). Member balances use the stacked list at every width (the desktop table's amounts ran together) | Merged |
 | #40 | `fix/trip-summary-upcoming` | Trip summary said "No plans yet" mid-trip when only the remaining days were empty; now "Nothing planned for today / Nothing more planned" with the count of planned activities and "Plan Day N with AI" opening that day. Itinerary honours `?day=<id>` | Merged |
+| #41 | `fix/home-upcoming` | Same honesty on Home: overview returns `itinerary_summary` (activities planned, first open date from today, walking dates since day rows are lazy); card says "Nothing planned for today" with a "Plan Day N" link to that day. Stale "sample rates" note on Home's money card corrected | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
-| Backend `python manage.py test apps` | **297 passed** |
+| Backend `python manage.py test apps` | **298 passed** |
 | Frontend unit tests, typecheck, lint | 25 passed, clean |
 | Playwright `npx playwright test` | **22 / 22 passed** (AI endpoints are mocked in the browser; no Gemini usage) |
 | `npm run build` | Succeeds |
