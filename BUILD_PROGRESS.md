@@ -50,7 +50,7 @@ _Last updated: 21 December 2026_
 |---|---|
 | Backend `python manage.py test apps` | **297 passed** |
 | Frontend unit tests, typecheck, lint | 25 passed, clean |
-| Playwright `npx playwright test` | **21 / 21 passed** (AI endpoints are mocked in the browser; no Gemini usage) |
+| Playwright `npx playwright test` | **22 / 22 passed** (AI endpoints are mocked in the browser; no Gemini usage) |
 | `npm run build` | Succeeds |
 
 ### Backlog, in planned order
