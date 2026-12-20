@@ -70,8 +70,8 @@ _Last updated: 21 December 2026_
 | Check (latest branch) | Result |
 |---|---|
 | Backend `python manage.py test apps` | **302 passed** |
-| Frontend unit tests, typecheck, lint | 25 passed, clean |
-| Playwright `npx playwright test` | **22 / 22 passed** (AI endpoints are mocked in the browser; no Gemini usage) |
+| Frontend unit tests, typecheck, lint | 34 passed, clean |
+| Playwright `npx playwright test` | **25 / 25 passed** (AI endpoints are mocked in the browser; no Gemini usage). Includes axe on 17 pages × 2 widths and the SGD-first consistency spec |
 | `npm run build` | Succeeds |
 
 ### Backlog, in planned order
