@@ -19,6 +19,7 @@ import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
 import type { EffectiveStatus, Expense } from "@/lib/types";
 import { Money, expenseRate } from "@/components/money";
+import { revealInStrip } from "@/lib/reveal";
 
 type SortKey = "date_desc" | "date_asc" | "amount_desc" | "amount_asc" | "deadline";
 const SORTS: { value: SortKey; label: string }[] = [
@@ -147,6 +148,7 @@ function Transactions() {
             {STATUS_FILTERS.map((f) => (
               <button
                 key={f.value}
+                ref={status === f.value ? revealInStrip : undefined}
                 onClick={() => setStatus(f.value)}
                 aria-pressed={status === f.value}
                 className={clsx("whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors", status === f.value ? "bg-navy-900 text-white" : "border border-line bg-white text-slate-600 hover:border-line-strong hover:text-navy-900")}

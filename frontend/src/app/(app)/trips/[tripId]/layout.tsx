@@ -16,6 +16,7 @@ import { useApi } from "@/lib/hooks";
 import { TripProvider } from "@/lib/trip-context";
 import { activeSection, subActive } from "@/lib/trip-nav";
 import type { Trip } from "@/lib/types";
+import { revealInStrip } from "@/lib/reveal";
 
 function TripHeader({ trip }: { trip: Trip }) {
   const status = STATUS_BADGE[trip.status];
@@ -67,6 +68,7 @@ function TripTabs({ trip, pathname }: { trip: Trip; pathname: string }) {
             return (
               <Link
                 key={sub.seg}
+                ref={active ? revealInStrip : undefined}
                 href={`${base}/${sub.seg}`}
                 aria-current={active ? "page" : undefined}
                 className={clsx("-mb-px shrink-0 border-b-2 px-3 py-2.5 text-[13px] font-semibold transition-colors", active ? "border-navy-700 text-navy-900" : "border-transparent text-muted hover:text-navy-800")}

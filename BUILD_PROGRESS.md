@@ -68,6 +68,7 @@ _Last updated: 21 December 2026_
 | #59 | `test/sgd-first-e2e` | New e2e spec: a TWD trip must show the same SGD "left in the budget" on Expenses and Analytics, at a plausible TWD→SGD rate (catches double conversion; verified it fails without #58's fix: "≈≈S$72.64" vs "≈S$1,847.66"), and the TWD view stays exact. Live rates, so it asserts agreement, not amounts. Playwright now 25 tests | Merged |
 | #61 | `polish/wishlist-bookmark-icon` | The heart meant "I'm keen" (group vote) on the board and planner but "my wishlist" on Food, one tab apart. The food wishlist now uses a bookmark; labels unchanged. Restaurant detail page checked: axe clean, no overflow at 390/1280 | Merged |
 | #62 | `fix/day-strip-reveal-active` | Opening the itinerary at a later day ("Plan Day 5" from Home, `?day=`) on a phone left Days 1–4 in the strip and the selected day off-screen. The strip now scrolls itself (not the page) to keep the selected day visible | Merged |
+| #63 | `fix/strips-reveal-selection` | The same off-screen selection in every scrolling strip on phones (e.g. on Analytics the tabs showed "Summary … Insights A"). One shared `revealInStrip` ref now keeps the selection visible in: trip section tabs, page tabs, segmented controls, itinerary days, map day chips, transaction status filters and the expense category chips. Only the strip scrolls, never the page | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
