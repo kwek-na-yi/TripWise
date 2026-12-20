@@ -106,6 +106,7 @@ class AIDayPlan(models.Model):
     rationale = models.TextField(blank=True)
     items = models.JSONField(default=list, blank=True)
     previous_items = models.JSONField(default=list, blank=True, help_text="The version before the last AI change, for undo.")
+    analysis = models.JSONField(default=dict, blank=True, help_text="Selected board places, what couldn't fit and why, and the feasibility check.")
     version = models.PositiveIntegerField(default=1)
     batch = models.CharField(max_length=16, blank=True, db_index=True, help_text="Set when the draft is one day of a multi-day trip plan.")
     model = models.CharField(max_length=60, blank=True)

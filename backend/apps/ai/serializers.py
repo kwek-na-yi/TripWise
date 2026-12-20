@@ -41,7 +41,7 @@ class AIDayPlanSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = AIDayPlan
-        fields = ["id", "day", "date", "request", "preferences", "status", "title", "summary", "rationale", "items", "version", "batch", "model", "created_at", "updated_at"]
+        fields = ["id", "day", "date", "request", "preferences", "status", "title", "summary", "rationale", "items", "analysis", "version", "batch", "model", "created_at", "updated_at"]
         read_only_fields = fields
 
     def to_representation(self, obj):

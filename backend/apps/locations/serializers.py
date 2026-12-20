@@ -20,8 +20,10 @@ class SavedLocationSerializer(serializers.ModelSerializer):
             "coordinate_source", "approximate", "provider", "days",
             "added_by", "is_restaurant", "restaurant_id", "created_at", "updated_at",
             "photo_url", "photo_credit", "photo_license", "photo_license_url", "photo_source_url", "reference_url", "photo_checked_at",
+            "opening_hours", "website", "details_checked_at",
         ]
         read_only_fields = [
+            "opening_hours", "website", "details_checked_at",
             "id", "data_source", "provider", "added_by", "created_at", "updated_at",
             "photo_url", "photo_credit", "photo_license", "photo_license_url", "photo_source_url", "reference_url", "photo_checked_at",
         ]

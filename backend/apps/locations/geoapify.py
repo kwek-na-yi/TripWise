@@ -129,12 +129,24 @@ def route(points: list[tuple[Decimal, Decimal]], mode: str, *, user=None) -> dic
     """
     mode = ROUTE_MODES.get(mode, "walk")
     pts = [(round(float(a), 6), round(float(b), 6)) for a, b in points][:MAX_ROUTE_POINTS]
-    key = external.cache_key("geoapify-route", mode, pts)
+    key = external.cache_key("geoapify-route-v2", mode, pts)
     hit = external.cached(key)
     if hit is not None:
         return {**hit, "cached": True}
     params = {"waypoints": "|".join(f"{lat},{lng}" for lat, lng in pts), "mode": mode, "apiKey": settings.GEOAPIFY_API_KEY}
-    data = external.call("geoapify", "route", f"{API}/routing", params, timeout=settings.GEOAPIFY_TIMEOUT_SECONDS, user=user, daily_limit=settings.GEOAPIFY_DAILY_LIMIT, credits=route_credits(len(pts)))
+    call = lambda p: external.call("geoapify", "route", f"{API}/routing", p, timeout=settings.GEOAPIFY_TIMEOUT_SECONDS, user=user, daily_limit=settings.GEOAPIFY_DAILY_LIMIT, credits=route_credits(len(pts)))  # noqa: E731
+    approximate = False
+    try:
+        data = call(params)
+    except external.ProviderLimit:
+        raise
+    except external.ProviderError:
+        if mode != "transit":
+            raise
+        # Full transit routing needs a stop near both ends; Geoapify's approximated transit still follows
+        # real lines from its data (it names them in the steps), without a timetable.
+        data = call({**params, "mode": "approximated_transit"})
+        approximate = True
     features = data.get("features") or []
     if not features:
         raise external.ProviderError("No route was found between these places.", "route_not_found")
@@ -149,9 +161,55 @@ def route(points: list[tuple[Decimal, Decimal]], mode: str, *, user=None) -> dic
         "distance_m": round(float(props["distance"])),
         "duration_s": round(float(props["time"])),
         "legs": [{"distance_m": round(float(leg.get("distance", 0))), "duration_s": round(float(leg.get("time", 0)))} for leg in props.get("legs") or []],
+        "steps": _steps(props),
+        "approximate": approximate or mode == "transit",
         "geometry": {"type": "MultiLineString", "coordinates": lines},
         "provider": "geoapify",
         "attribution": ATTRIBUTION,
     }
     external.store(key, "route", result, timedelta(days=settings.ROUTE_CACHE_DAYS))
     return {**result, "cached": False}
+
+
+def _steps(props: dict) -> list[dict]:
+    """The provider's own turn-by-turn text, kept short: rides as given, walking merged into one line."""
+    out: list[dict] = []
+    for leg in props.get("legs") or []:
+        for st in leg.get("steps") or []:
+            text = ((st.get("instruction") or {}).get("text") or "").strip()
+            secs = float(st.get("time") or 0)
+            ride = text.startswith(("Take the", "Transfer to take", "Board", "Ride"))
+            if ride:
+                out.append({"kind": "ride", "text": text[:200], "duration_s": round(secs), "distance_m": round(float(st.get("distance") or 0))})
+            elif secs > 0:
+                if out and out[-1]["kind"] == "walk":
+                    out[-1]["duration_s"] += round(secs)
+                    out[-1]["distance_m"] += round(float(st.get("distance") or 0))
+                else:
+                    out.append({"kind": "walk", "text": "", "duration_s": round(secs), "distance_m": round(float(st.get("distance") or 0))})
+    return out[:16]
+
+
+DETAILS_TTL = timedelta(days=14)
+
+
+def place_details(external_id: str, *, user=None) -> dict | None:
+    """Opening hours, website and timezone for a Geoapify place (OpenStreetMap data), cached for two weeks."""
+    if not external_id:
+        return None
+    key = external.cache_key("geoapify-details", external_id)
+    hit = external.cached(key)
+    if hit is not None:
+        return hit
+    data = external.call(
+        "geoapify", "details", "https://api.geoapify.com/v2/place-details", {"id": external_id, "apiKey": settings.GEOAPIFY_API_KEY},
+        timeout=settings.GEOAPIFY_TIMEOUT_SECONDS, user=user, daily_limit=settings.GEOAPIFY_DAILY_LIMIT,
+    )
+    props = ((data.get("features") or [{}])[0] or {}).get("properties") or {}
+    result = {
+        "opening_hours": str(props.get("opening_hours") or "")[:500],
+        "website": str(props.get("website") or "")[:600],
+        "timezone": str((props.get("timezone") or {}).get("name") or ""),
+    }
+    external.store(key, "details", result, DETAILS_TTL)
+    return result

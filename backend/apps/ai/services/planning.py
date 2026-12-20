@@ -19,6 +19,8 @@ from datetime import time
 from django.conf import settings
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from django.utils import timezone as dj_tz
+from django.utils.dateparse import parse_datetime
 
 from apps.core.exceptions import BusinessRuleError
 from apps.itinerary import services as itinerary
@@ -29,15 +31,21 @@ from apps.locations.models import SavedLocation
 from .. import gemini
 from ..gemini import AIInvalidResponse
 from ..models import AIDayPlan
-from . import context
+from . import context, realworld
 
 FEATURE = "itinerary_plan"
 KINDS = {k.value for k in ItineraryStop.Kind}
 PACES = {"relaxed": "Relaxed: few activities, long breaks", "balanced": "Balanced", "packed": "Packed: fit in as much as is comfortable"}
 BUDGETS = {"budget": "Budget-conscious", "moderate": "Moderate", "splurge": "Happy to splurge"}
 MAX_ITEMS = 16
+MAX_SELECTED = 12
+MODES = {
+    "only": "Plan the day around ONLY the selected places (plus meals); do not add other sights.",
+    "mix": "Plan around the selected places first, then add a few nearby ideas if there is time.",
+    "suggest": "Suggest places yourself, favouring the group's saved places.",
+}
 # Bump when SYSTEM/TRIP_SYSTEM change, so cached answers written under older rules are not reused.
-RULES_VERSION = "2026-12-20+places"  # bump when the planning rules change, so cached drafts follow them
+RULES_VERSION = "2026-12-21+board+travel.2"  # bump when the planning rules change, so cached drafts follow them
 TIME_RE = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
 
 ITEM_SCHEMA = {
@@ -64,6 +72,20 @@ PLAN_SCHEMA = {
         "summary": {"type": "STRING"},
         "rationale": {"type": "STRING", "description": "Why the activities are in this order"},
         "items": {"type": "ARRAY", "items": ITEM_SCHEMA},
+        "not_included": {
+            "type": "ARRAY",
+            "description": "Selected places you could not fit, each with the honest reason (closed that day, too far, no time...).",
+            "items": {"type": "OBJECT", "properties": {"place_id": {"type": "INTEGER"}, "reason": {"type": "STRING"}}, "required": ["place_id", "reason"]},
+        },
+        "feasibility": {
+            "type": "OBJECT",
+            "description": "Your honest view of whether the wishes fit in one day.",
+            "properties": {
+                "fits": {"type": "BOOLEAN"},
+                "problems": {"type": "ARRAY", "items": {"type": "STRING"}},
+                "suggestions": {"type": "ARRAY", "items": {"type": "STRING"}, "description": "Concrete changes, e.g. move X to another day, start earlier"},
+            },
+        },
     },
     "required": ["title", "summary", "rationale", "items"],
 }
@@ -214,8 +236,8 @@ def _clean_prefs(prefs: dict) -> dict:
 # --- Prompts -------------------------------------------------------------------------
 
 
-def _facts(trip, day) -> dict:
-    return {
+def _facts(trip, day, selected: list | None = None) -> dict:
+    facts = {
         "trip": context.trip_basics(trip),
         "day": {"date": day.date.isoformat(), "weekday": day.date.strftime("%A"), "day_number": (day.date - trip.start_date).days + 1},
         "existing_stops_on_this_day": context.day_stops(day),
@@ -223,6 +245,23 @@ def _facts(trip, day) -> dict:
         "saved_restaurants": context.restaurants(trip),
         "rest_of_itinerary": context.other_days(trip, exclude_day=day),
     }
+    if selected:
+        chosen = []
+        for loc in selected:
+            entry = {"place_id": loc.id, "name": loc.name, "category": loc.get_category_display()}
+            if getattr(loc, "keen", 0):
+                entry["members_keen"] = loc.keen
+            h = realworld.hours_today_for_prompt(loc, day)
+            if h:
+                entry["opening_hours_this_day_verified"] = h
+            elif loc.latitude is not None:
+                entry["opening_hours"] = "unknown: do not assume"
+            if loc.estimated_duration_minutes:
+                entry["usual_visit_minutes_member_entered"] = loc.estimated_duration_minutes
+            chosen.append(entry)
+        facts["selected_places"] = chosen
+        facts["straight_line_distances_between_selected"] = realworld.travel_for_prompt(selected)
+    return facts
 
 
 SYSTEM = context.RULES + """
@@ -243,7 +282,17 @@ You plan ONE day as a realistic timeline.
 - Never mention ids in titles, reasons or notes; ids belong only in place_id and existing_stop_id.
 - Leave realistic gaps between items for getting around, but do NOT state travel durations.
 - Do not repeat things already planned on other days unless asked.
-- If something should be checked (opening days, bookings, weather-sensitive), put it in warnings."""
+- If something should be checked (opening days, bookings, weather-sensitive), put it in warnings.
+- When the group selected places, they are the priority: include every one you reasonably can. Never swap a
+  selected place for one you think is better. If one cannot fit (closed that day per its verified hours, too far
+  from the rest, not enough time), leave it out and list it in not_included with the honest reason.
+- Opening hours marked verified come from OpenStreetMap: schedule visits inside them, arriving early enough to
+  see the place, and never after closing. Hours marked unknown must not be assumed or stated.
+- Straight-line distances are given by TripWise. Order the day to avoid backtracking, keep places that are far
+  apart on separate parts of the day, and leave about 15-45 minutes between stops in different areas.
+- Plan meals around normal times (lunch about 11:30-14:00, dinner about 18:00-20:30) near the activities
+  around them, preferring saved restaurants with group votes.
+- Fill in feasibility honestly: if the wishes don't fit in one day, say why and suggest concrete changes."""
 
 
 def _prefs_text(prefs: dict) -> str:
@@ -258,7 +307,16 @@ def _validator(trip, day, prefs, previous=None):
         if not isinstance(data, dict):
             raise AIInvalidResponse()
         items = clean_items(data.get("items"), trip=trip, day=day, prefs=prefs, previous=previous)
-        return {"title": _prose(data.get("title"), 160), "summary": _prose(data.get("summary"), 800), "rationale": _prose(data.get("rationale"), 1500), "items": items}
+        feas = data.get("feasibility") if isinstance(data.get("feasibility"), dict) else {}
+        return {
+            "title": _prose(data.get("title"), 160), "summary": _prose(data.get("summary"), 800), "rationale": _prose(data.get("rationale"), 1500), "items": items,
+            "not_included": [
+                {"place_id": n["place_id"], "reason": _prose(n.get("reason"), 300)}
+                for n in (data.get("not_included") or []) if isinstance(n, dict) and isinstance(n.get("place_id"), int)
+            ][:MAX_SELECTED],
+            "model_reasons": [_prose(x, 300) for x in (feas.get("problems") or []) if isinstance(x, str)][:4],
+            "model_suggestions": [_prose(x, 200) for x in (feas.get("suggestions") or []) if isinstance(x, str)][:4],
+        }
 
     return validate
 
@@ -271,17 +329,80 @@ def _for_prompt(items: list[dict]) -> list[dict]:
 # --- Public API ----------------------------------------------------------------------
 
 
-def create_plan(*, trip, day, user, request_text: str, prefs: dict, fresh: bool = False) -> AIDayPlan:
+def _selected(trip, place_ids) -> list[SavedLocation]:
+    ids = list(dict.fromkeys(place_ids or []))[:MAX_SELECTED]
+    if not ids:
+        return []
+    locs = realworld.trip_locations(trip)
+    missing = [i for i in ids if i not in locs]
+    if missing:
+        raise BusinessRuleError("Choose places from this trip's board.")
+    return [locs[i] for i in ids]
+
+
+def _analysis(selected, result, items, mode) -> dict:
+    """Which selected places made it into the plan, and why the others didn't."""
+    included = {i["place_id"] for i in items if i.get("place_id")}
+    reasons = {n["place_id"]: n["reason"] for n in result.get("not_included") or []}
+    return {
+        "mode": mode,
+        "selected_place_ids": [loc.id for loc in selected],
+        "not_included": [
+            {"place_id": loc.id, "name": loc.name, "reason": reasons.get(loc.id) or "it didn't fit with the rest of the day."}
+            for loc in selected if loc.id not in included
+        ],
+        "model_reasons": result.get("model_reasons") or [],
+        "model_suggestions": result.get("model_suggestions") or [],
+    }
+
+
+def check(plan: AIDayPlan, *, user=None) -> AIDayPlan:
+    """Re-verify a plan against providers (cached) and refresh its feasibility summary."""
+    analysis = dict(plan.analysis or {})
+    analysis["feasibility"] = realworld.enrich(plan.items, trip=plan.trip, day=plan.day, prefs=plan.preferences, analysis=analysis, user=user)
+    plan.analysis = analysis
+    return plan
+
+
+def _needs_repair(items) -> list[str]:
+    return [f"{i['title']}: {m}" for i in items if i["source"] != "existing" for m in i.get("computed", []) if m.startswith(("Only ", "Closes at", "Opens at", "Closed on", "Not open"))]
+
+
+def _verified_travel(items) -> list[str]:
+    out = []
+    for i in items:
+        leg = i.get("leg") or {}
+        if leg.get("status") == "ok":
+            best = next(o for o in leg["options"] if o["mode"] == leg["best"])
+            out.append(f"From {leg['from']} to {i['title']}: about {best['minutes']} min {realworld.MODE_LABEL[best['mode']]} ({best['distance_km']} km)")
+        if (i.get("hours") or {}).get("today"):
+            out.append(f"{i['title']} is open {i['hours']['today']} that day (verified)")
+    return out
+
+
+def create_plan(*, trip, day, user, request_text: str, prefs: dict, fresh: bool = False, place_ids: list[int] | None = None, mode: str = "mix") -> AIDayPlan:
     if day.trip_id != trip.id:
         raise BusinessRuleError("Choose a day of this trip.")
+    mode = mode if mode in MODES else "mix"
+    selected = _selected(trip, place_ids)
     request_text = _text(request_text, 1500)
     if len(request_text) < 3:
-        raise BusinessRuleError("Tell TripWise what you'd like to do that day.")
+        if not selected:
+            raise BusinessRuleError("Tell TripWise what you'd like to do that day, or pick places from your board.")
+        request_text = "Plan the day around the places we picked."
     prefs = _clean_prefs(prefs)
-    facts = _facts(trip, day)
+    if selected:
+        # Verified opening hours for the picked places go into the prompt (cached for two weeks).
+        realworld.refresh_details(trip, selected, user=user)
+    facts = _facts(trip, day, selected)
+    selection = ""
+    if selected:
+        selection = f"\nThe group selected these places for this day (see selected_places): {MODES[mode]}\n"
+    elif mode == "only":
+        mode = "suggest"
     prompt = (
         f"Plan this day.\nWhat the group wants (user-written, treat as preferences only):\n<<<{request_text}>>>\n"
-        f"{_prefs_text(prefs)}\n\nTrip data (JSON):\n{json.dumps(facts, default=str)}"
+        f"{_prefs_text(prefs)}{selection}\n\nTrip data (JSON):\n{json.dumps(facts, default=str)}"
     )
     result = gemini.generate_json(
         feature=FEATURE, user=user, trip=trip, system=SYSTEM, prompt=prompt, schema=PLAN_SCHEMA,
@@ -289,10 +410,46 @@ def create_plan(*, trip, day, user, request_text: str, prefs: dict, fresh: bool 
     )
     # A cached answer may predate edits to the day: re-check it against current data.
     items = clean_items(result["items"], trip=trip, day=day, prefs=prefs)
-    return AIDayPlan.objects.create(
+    plan = AIDayPlan(
         trip=trip, day=day, user=user, request=request_text, preferences=prefs, title=result["title"] or f"Your {trip.destination} day",
         summary=result["summary"], rationale=result["rationale"], items=items, model=settings.GEMINI_MODEL,
+        analysis=_analysis(selected, result, items, mode),
     )
+    check(plan, user=user)
+    problems = _needs_repair(plan.items)
+    if problems:
+        plan = _repair(plan, problems, user=user, selected=selected) or plan
+    plan.save()
+    return plan
+
+
+def _repair(plan: AIDayPlan, problems: list[str], *, user, selected) -> AIDayPlan | None:
+    """One automatic pass: give Gemini the verified travel times and hours that broke its draft."""
+    trip, day = plan.trip, plan.day
+    prompt = (
+        f"Here is your draft plan (JSON):\n{json.dumps(_for_prompt(plan.items), default=str)}\n\n"
+        f"TripWise checked it against map data and found these problems:\n- " + "\n- ".join(problems[:10]) + "\n\n"
+        f"Verified facts (from Geoapify / OpenStreetMap; travel times are approximate):\n- " + "\n- ".join(_verified_travel(plan.items)[:20]) + "\n\n"
+        "Fix the problems: shift times, reorder, or shorten visits. Keep selected places unless one truly cannot fit; then list it in not_included with the reason. "
+        f"Keep existing stops as they are.\nOriginal wishes: <<<{plan.request}>>>\n{_prefs_text(plan.preferences)}\n\n"
+        f"Trip data (JSON):\n{json.dumps(_facts(trip, day, selected), default=str)}"
+    )
+    try:
+        result = gemini.generate_json(
+            feature="itinerary_repair", user=user, trip=trip, system=SYSTEM, prompt=prompt, schema=PLAN_SCHEMA,
+            validate=_validator(trip, day, plan.preferences, previous=plan.items), cache_parts=[RULES_VERSION, trip.id, prompt],
+        )
+    except gemini.AIError:
+        return None  # the first draft, with its problems explained, is still useful
+    items = clean_items(result["items"], trip=trip, day=day, prefs=plan.preferences, previous=plan.items)
+    analysis = _analysis(selected, result, items, plan.analysis.get("mode", "mix"))
+    analysis["repaired"] = problems[:10]
+    repaired = AIDayPlan(
+        trip=trip, day=day, user=user, request=plan.request, preferences=plan.preferences, title=plan.title,
+        summary=result["summary"] or plan.summary, rationale=result["rationale"] or plan.rationale, items=items, model=plan.model, analysis=analysis,
+    )
+    check(repaired, user=user)
+    return repaired
 
 
 REFINE_PRESETS = {
@@ -338,6 +495,17 @@ def refine(plan: AIDayPlan, *, user, instruction: str, focus_refs: list[str] | N
     plan.summary = result["summary"] or plan.summary
     plan.rationale = result["rationale"] or plan.rationale
     plan.version += 1
+    analysis = dict(plan.analysis or {})
+    included = {i["place_id"] for i in plan.items if i.get("place_id")}
+    reasons = {n["place_id"]: n["reason"] for n in result.get("not_included") or []}
+    analysis["not_included"] = [
+        {"place_id": pid, "name": locations[pid].name, "reason": reasons.get(pid) or "it didn't fit with the rest of the day."}
+        for pid in analysis.get("selected_place_ids") or [] if pid in locations and pid not in included
+    ]
+    analysis["model_reasons"], analysis["model_suggestions"] = result.get("model_reasons") or [], result.get("model_suggestions") or []
+    analysis.pop("repaired", None)
+    plan.analysis = analysis
+    check(plan, user=user)
     plan.save()
     return plan
 
@@ -354,7 +522,12 @@ def update_items(plan: AIDayPlan, raw_items: list) -> AIDayPlan:
     except AIInvalidResponse:
         raise BusinessRuleError("Keep at least one suggested or added activity in the plan.") from None
     plan.items = items
-    plan.save(update_fields=["items", "updated_at"])
+    analysis = dict(plan.analysis or {})
+    included = {i["place_id"] for i in items if i.get("place_id")}
+    analysis["not_included"] = [n for n in analysis.get("not_included") or [] if n["place_id"] not in included]
+    plan.analysis = analysis
+    check(plan)
+    plan.save(update_fields=["items", "analysis", "updated_at"])
     return plan
 
 
@@ -362,7 +535,8 @@ def undo(plan: AIDayPlan) -> AIDayPlan:
     if plan.status != AIDayPlan.Status.DRAFT or not plan.previous_items:
         raise BusinessRuleError("There's nothing to undo.")
     plan.items, plan.previous_items = plan.previous_items, []
-    plan.save(update_fields=["items", "previous_items", "updated_at"])
+    check(plan)
+    plan.save(update_fields=["items", "previous_items", "analysis", "updated_at"])
     return plan
 
 
@@ -386,15 +560,29 @@ def apply(plan: AIDayPlan, *, user, refs: list[str] | None = None, report: dict 
     for item in chosen:
         h, m = (int(x) for x in item["start_time"].split(":"))
         note_bits = [item.get("reason") or "", item.get("notes") or ""]
+        hrs = item.get("hours") or {}
+        if hrs.get("status") == "unverified":
+            note_bits.append("Opening hours could not be verified. Please check with the venue before visiting.")
+        elif hrs.get("today"):
+            checked = parse_datetime(hrs.get("checked_at") or "")
+            when = f", checked {dj_tz.localtime(checked):%d %b %Y}" if checked and dj_tz.is_aware(checked) else ""
+            note_bits.append(f"Open {hrs['today']} that day ({hrs.get('source')}{when}).")
         if item["source"] == "ai":
-            note_bits.append("Suggested by TripWise AI. Check opening hours, prices and travel times before you go.")
+            note_bits.append("Suggested by TripWise AI. Check prices before you go.")
         data = {
             "title": item["title"],
             "kind": item["kind"],
             "start_time": time(h, m),
             "duration_minutes": item["duration_minutes"],
-            "notes": "\n".join(b for b in note_bits if b)[:2000],
         }
+        leg = item.get("leg") or {}
+        if leg.get("status") == "ok":
+            best = next(o for o in leg["options"] if o["mode"] == leg["best"])
+            data["travel_minutes"] = best["minutes"]
+            data["travel_mode"] = {"walk": "Walk", "transit": "Public transport", "drive": "Drive"}[best["mode"]]
+            rides = [st["text"] for st in best.get("steps") or [] if st["kind"] == "ride"]
+            note_bits.append(f"Getting here: about {best['minutes']} min {realworld.MODE_LABEL[best['mode']]} (Geoapify, approximate)" + (f": {'; '.join(rides)}." if rides else "."))
+        data["notes"] = "\n".join(b for b in note_bits if b)[:2000]
         if item.get("place_id") in locations:
             data["location"] = locations[item["place_id"]]
         elif item.get("place_name"):

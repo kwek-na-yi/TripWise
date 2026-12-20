@@ -64,6 +64,9 @@ class SavedLocation(TimeStampedModel):
     photo_source_url = models.URLField(max_length=600, blank=True, help_text="The image's page on Wikimedia Commons.")
     reference_url = models.URLField(max_length=600, blank=True, help_text="Encyclopedia article about this place.")
     photo_checked_at = models.DateTimeField(null=True, blank=True, help_text="When a photo was last looked up; null means not yet.")
+    opening_hours = models.CharField(max_length=500, blank=True, help_text="OpenStreetMap opening_hours value, from the places provider. Never typed by the AI.")
+    website = models.URLField(max_length=600, blank=True, help_text="The place's own website, from the places provider.")
+    details_checked_at = models.DateTimeField(null=True, blank=True, help_text="When opening hours and website were last fetched; null means not yet.")
 
     class Meta:
         ordering = ["name", "id"]

@@ -7,6 +7,8 @@ import {
   Check,
   ChevronDown,
   Coffee,
+  ExternalLink,
+  Footprints,
   Info,
   Lock,
   MapPin,
@@ -17,12 +19,14 @@ import {
   Send,
   Sparkles,
   Train,
+  TramFront,
   Undo2,
   UtensilsCrossed,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AIBadge, AIErrorNotice, UsageNote, useAIStatus } from "@/components/ai/ai-bits";
+import { BoardPicker, MAX_PICKS, PickedChips } from "@/components/ai/board-picker";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { Badge } from "@/components/ui/data";
@@ -32,8 +36,9 @@ import { TimeField } from "@/components/ui/time-input";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
 import { formatDate, minutesToLabel } from "@/lib/format";
+import { formatTime12 } from "@/lib/time-input";
 import { useApi } from "@/lib/hooks";
-import type { AIDayPlan, ItineraryDay, PlanItem, PlanItemKind, Trip } from "@/lib/types";
+import type { AIDayPlan, ItineraryDay, PlanAnalysis, PlanItem, PlanItemKind, PlanLeg, Trip } from "@/lib/types";
 
 const KIND: Record<PlanItemKind, { label: string; icon: typeof MapPin; cls: string }> = {
   ACTIVITY: { label: "Activity", icon: MapPin, cls: "bg-navy-100 text-navy-700" },
@@ -49,6 +54,12 @@ const REFINE_PRESETS = [
   { key: "optimise", label: "Minimise backtracking" },
   { key: "tighten", label: "Fit in a bit more" },
 ];
+
+const PACE_HINT = {
+  relaxed: "Fewer stops and long breaks. Best with small children or after a late night.",
+  balanced: "A comfortable mix of sights, meals and breathing room.",
+  packed: "As much as fits comfortably. Less downtime, more walking.",
+};
 
 type Busy = null | "generate" | "refine" | "save" | "apply" | "undo";
 
@@ -78,15 +89,24 @@ export function DayPlanner({ trip, day, dayIndex, onApplied, onClose, initialReq
   const [budget, setBudget] = useState<"budget" | "moderate" | "splurge">("moderate");
   const [meals, setMeals] = useState(true);
   const [refineText, setRefineText] = useState("");
+  const [picked, setPicked] = useState<number[]>([]);
+  const [mode, setMode] = useState<"only" | "mix">("mix");
   const [showRationale, setShowRationale] = useState(false);
   const busyRef = useRef(false);
 
   // Resume the latest unfinished draft for this day (a plain database read, no AI).
   const latestDraft = drafts.data?.[0];
+  function adoptDraft(d: AIDayPlan) {
+    setPlan(d);
+    setPicked(d.analysis?.selected_place_ids ?? []);
+    if (d.analysis?.mode === "only" || d.analysis?.mode === "mix") setMode(d.analysis.mode);
+  }
+  // Only when the planner opens: after "Start over" the form must stay, not snap back to the old draft.
+  const adopted = useRef(false);
   useEffect(() => {
-    if (latestDraft && !plan) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- adopt a saved draft once it loads
-      setPlan(latestDraft);
+    if (latestDraft && !plan && !adopted.current) {
+      adopted.current = true;
+      adoptDraft(latestDraft);
     }
   }, [latestDraft, plan]);
 
@@ -105,14 +125,36 @@ export function DayPlanner({ trip, day, dayIndex, onApplied, onClose, initialReq
     }
   }
 
-  const generate = (fresh = false) =>
+  const generate = (fresh = false, o: { start?: string; pace?: typeof pace; picked?: number[] } = {}) =>
     act("generate", async () => {
       if (plan && fresh) await api(`/trips/${trip.id}/ai/plans/${plan.id}`, { method: "DELETE" }).catch(() => undefined);
+      const ids = o.picked ?? picked;
       const p = await api<AIDayPlan>(`/trips/${trip.id}/ai/plans`, {
-        body: { day: day.id, request: request.trim() || plan?.request, start_time: start, end_time: end, pace, budget, include_meals: meals, fresh },
+        body: {
+          day: day.id, request: request.trim() || (ids.length ? "" : plan?.request ?? ""), place_ids: ids, mode: ids.length ? mode : "suggest",
+          start_time: o.start ?? start, end_time: end, pace: o.pace ?? pace, budget, include_meals: meals, fresh,
+        },
       });
       setPlan(p);
     });
+
+  /** One-click fixes offered when a plan may not fit. */
+  const applySuggestion = (action: string) => {
+    if (action === "start_earlier") {
+      const m = Math.max(6 * 60, (minutes(start) ?? 600) - 60);
+      const s = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+      setStart(s);
+      generate(true, { start: s });
+    } else if (action.startsWith("pace:")) {
+      const v = action.slice(5) as typeof pace;
+      setPace(v);
+      generate(true, { pace: v });
+    } else if (action.startsWith("drop:")) {
+      const ids = picked.filter((id) => id !== Number(action.slice(5)));
+      setPicked(ids);
+      generate(true, { picked: ids });
+    }
+  };
 
   const refine = (instruction: string, focus: string[] = []) =>
     plan &&
@@ -133,7 +175,7 @@ export function DayPlanner({ trip, day, dayIndex, onApplied, onClose, initialReq
     plan &&
     act("save", async () => {
       await api(`/trips/${trip.id}/ai/plans/${plan.id}`, { method: "DELETE" });
-      setRequest(plan.request);
+      setRequest(plan.request === "Plan the day around the places we picked." ? "" : plan.request);
       setPlan(null);
     });
 
@@ -187,7 +229,41 @@ export function DayPlanner({ trip, day, dayIndex, onApplied, onClose, initialReq
               generate(false);
             }}
           >
-            <Field label="What would you like to do?" htmlFor="plan-request" hint="Mention places, food, the mood of the day and anything to avoid.">
+            <section className="flex flex-col gap-3" aria-labelledby="pick-title">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 id="pick-title" className="text-sm font-semibold text-navy-900">
+                  Choose places for this day <span className="font-normal text-muted">from your Discovery Board</span>
+                </h3>
+                {picked.length > 0 && (
+                  <button type="button" className="text-xs font-semibold text-navy-700 hover:underline" onClick={() => setPicked([])}>
+                    Clear {picked.length} picked
+                  </button>
+                )}
+              </div>
+              <BoardPicker tripId={trip.id} selected={picked} onChange={setPicked} />
+              {picked.length >= MAX_PICKS && <p className="text-xs text-muted">That&apos;s the most for one day ({MAX_PICKS}).</p>}
+              {picked.length > 0 && (
+                <>
+                  <PickedChips tripId={trip.id} selected={picked} onChange={setPicked} />
+                  <Field label="How should TripWise use them?">
+                    <SegmentedControl
+                      aria-label="How to use the picked places"
+                      value={mode}
+                      onChange={setMode}
+                      options={[
+                        { value: "only", label: "Just these places" },
+                        { value: "mix", label: "These, plus a few ideas" },
+                      ]}
+                    />
+                  </Field>
+                </>
+              )}
+            </section>
+            <Field
+              label={picked.length ? "Anything else? (optional)" : "What would you like to do?"}
+              htmlFor="plan-request"
+              hint={picked.length ? "e.g. a late start, local food for lunch, nothing too far apart." : "Mention places, food, the mood of the day and anything to avoid. Or pick places from your board above."}
+            >
               <Textarea
                 id="plan-request"
                 value={request}
@@ -211,7 +287,7 @@ export function DayPlanner({ trip, day, dayIndex, onApplied, onClose, initialReq
               <Field label="Finish by" htmlFor="plan-end">
                 <TimeField id="plan-end" value={end} onChange={(v, ok) => ok && v && setEnd(v)} placeholder="e.g. 9:30pm" />
               </Field>
-              <Field label="Pace">
+              <Field label="Pace" hint={PACE_HINT[pace]}>
                 <SegmentedControl aria-label="Pace" value={pace} onChange={setPace} options={[{ value: "relaxed", label: "Relaxed" }, { value: "balanced", label: "Balanced" }, { value: "packed", label: "Packed" }]} />
               </Field>
             </div>
@@ -236,11 +312,13 @@ export function DayPlanner({ trip, day, dayIndex, onApplied, onClose, initialReq
             )}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <UsageNote status={ai} />
-              <Button type="submit" icon={<Sparkles className="h-4 w-4" />} loading={busy === "generate"} disabled={!!busy || request.trim().length < 3 || !!offline}>
-                {busy === "generate" ? "Planning your day…" : "Suggest a plan"}
+              <Button type="submit" icon={<Sparkles className="h-4 w-4" />} loading={busy === "generate"} disabled={!!busy || (request.trim().length < 3 && !picked.length) || !!offline}>
+                {busy === "generate" ? "Planning your day…" : picked.length ? `Plan the day with ${picked.length} ${picked.length === 1 ? "place" : "places"}` : "Suggest a plan"}
               </Button>
             </div>
-            {busy === "generate" && <p className="text-right text-xs text-muted">This usually takes 10–30 seconds.</p>}
+            {busy === "generate" && (
+              <p className="text-right text-xs text-muted">Checking opening hours and travel between places as well, so this can take up to a minute.</p>
+            )}
           </form>
         ) : (
           <div className="flex flex-col gap-5">
@@ -251,7 +329,11 @@ export function DayPlanner({ trip, day, dayIndex, onApplied, onClose, initialReq
                   <AIBadge />
                 </div>
                 {plan.summary && <p className="mt-1 text-sm text-slate-600">{plan.summary}</p>}
-                <p className="mt-1 text-xs text-muted">You asked: “{plan.request}”</p>
+                <p className="mt-1 text-xs text-muted">
+                  {plan.analysis?.selected_place_ids?.length
+                    ? `Built around ${plan.analysis.selected_place_ids.length} ${plan.analysis.selected_place_ids.length === 1 ? "place" : "places"} from your board${plan.request && plan.request !== "Plan the day around the places we picked." ? ` · “${plan.request}”` : ""}`
+                    : `You asked: “${plan.request}”`}
+                </p>
               </div>
               <div className="flex flex-wrap gap-2">
                 {plan.can_undo && (
@@ -267,6 +349,8 @@ export function DayPlanner({ trip, day, dayIndex, onApplied, onClose, initialReq
                 </Button>
               </div>
             </div>
+
+            {plan.analysis && <FeasibilityPanel analysis={plan.analysis} busy={!!busy} onAction={applySuggestion} onAdjust={startOver} />}
 
             {plan.rationale && (
               <div className="rounded-xl bg-navy-50 px-4 py-3">
@@ -322,7 +406,7 @@ export function DayPlanner({ trip, day, dayIndex, onApplied, onClose, initialReq
             </div>
 
             <div className="flex flex-col-reverse gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-muted">Nothing changes in your itinerary until you add it. Check opening hours, prices and travel times before you go.</p>
+              <p className="text-xs text-muted">Nothing changes in your itinerary until you add it. Travel times are approximate (Geoapify, no timetable); check prices before you go.</p>
               <Button icon={<Check className="h-4 w-4" />} loading={busy === "apply"} disabled={!!busy || accepted.length === 0} onClick={apply}>
                 Add {accepted.length} to Day {dayIndex}
               </Button>
@@ -348,17 +432,22 @@ function PlanItemCard({ item, showDistance, disabled, onToggle, onSave, onRemove
 
   return (
     <li className={clsx("rounded-xl border bg-white transition-colors", skipped ? "border-dashed border-line-strong bg-navy-50/50" : existing ? "border-line bg-slate-50" : "border-line hover:border-navy-200")} data-testid="plan-item">
-      {showDistance && item.distance_km != null && (
-        <div className="-mt-2 mb-1 ml-14 inline-flex items-center gap-1 rounded-full bg-white px-2 text-[11px] text-muted ring-1 ring-line" title="Straight-line distance between saved places, not a route">
-          <Ruler className="h-3 w-3" /> {item.distance_km} km straight-line
-        </div>
+      {showDistance && item.leg ? (
+        <LegRow leg={item.leg} />
+      ) : (
+        showDistance &&
+        item.distance_km != null && (
+          <div className="-mt-2 mb-1 ml-14 inline-flex items-center gap-1 rounded-full bg-white px-2 text-[11px] text-muted ring-1 ring-line" title="Straight-line distance between saved places, not a route">
+            <Ruler className="h-3 w-3" /> {item.distance_km} km straight-line
+          </div>
+        )
       )}
       <div className="flex gap-3 p-3.5">
         <div className="flex w-12 shrink-0 flex-col items-center gap-1">
           <span className={clsx("flex h-9 w-9 items-center justify-center rounded-lg", meta.cls)}>
             <meta.icon className="h-4.5 w-4.5" />
           </span>
-          <span className="text-xs font-semibold tabular text-navy-900">{item.start_time ?? "—"}</span>
+          <span className="whitespace-nowrap text-xs font-semibold tabular text-navy-900">{item.start_time ? formatTime12(item.start_time) : "—"}</span>
         </div>
         <div className={clsx("min-w-0 flex-1", skipped && "opacity-60")}>
           {editing ? (
@@ -416,7 +505,8 @@ function PlanItemCard({ item, showDistance, disabled, onToggle, onSave, onRemove
               </div>
               <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted">
                 <span>
-                  {item.start_time && item.end_time ? `${item.start_time}–${item.end_time}` : ""} · {minutesToLabel(item.duration_minutes)}
+                  {item.start_time && item.end_time ? `${formatTime12(item.start_time)} – ${formatTime12(item.end_time)} · ` : ""}
+                  {minutesToLabel(item.duration_minutes)}
                 </span>
                 <span>{meta.label}</span>
                 {item.place_name && (
@@ -427,6 +517,13 @@ function PlanItemCard({ item, showDistance, disabled, onToggle, onSave, onRemove
                 )}
               </div>
               {item.reason && !existing && <p className="mt-1.5 text-sm text-slate-700">{item.reason}</p>}
+              {!existing && item.hours?.status === "open" && item.hours.today && (
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-success">
+                  <Check className="h-3.5 w-3.5" /> Open {item.hours.today} that day
+                  <span className="text-muted">· {item.hours.source}{item.hours.checked_at ? `, checked ${new Date(item.hours.checked_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}</span>
+                </p>
+              )}
+              {!existing && item.hours?.status === "unverified" && <p className="mt-1 text-xs text-muted">{item.hours.message}</p>}
               {item.notes && <p className="mt-1 text-[13px] text-muted">{item.notes}</p>}
               {warnings.length > 0 && (
                 <ul className="mt-1.5 flex flex-col gap-0.5">
@@ -529,5 +626,137 @@ function AddOwnItem({ disabled, onAdd }: { disabled: boolean; onAdd: (item: Part
         </Button>
       </div>
     </form>
+  );
+}
+
+const MODE_TEXT = { walk: "walk", transit: "by public transport", drive: "by car" } as const;
+
+/** How to get to this item from the previous one: provider routes only, never estimated here. */
+function LegRow({ leg }: { leg: PlanLeg }) {
+  const [open, setOpen] = useState(false);
+  if (leg.status === "same_place") return null;
+  const best = leg.options.find((o) => o.mode === leg.best);
+  const other = leg.options.find((o) => o.mode !== leg.best);
+  const tight = best && leg.gap_minutes != null && best.minutes > Math.max(leg.gap_minutes, 0);
+  const Icon = best?.mode === "transit" ? TramFront : Footprints;
+  return (
+    <div className="mx-3.5 mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700" data-testid="plan-leg">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        {best ? (
+          <>
+            <Icon className={clsx("h-3.5 w-3.5 shrink-0", tight ? "text-danger" : "text-navy-600")} aria-hidden />
+            <span className={clsx("font-semibold", tight ? "text-danger" : "text-navy-900")}>
+              {best.mode === "walk" ? `${minutesToLabel(best.minutes)} walk` : `${minutesToLabel(best.minutes)} ${MODE_TEXT[best.mode]}`}
+            </span>
+            <span className="text-muted">
+              from {leg.from} · {best.distance_km} km{best.approximate ? " · approximate" : ""}
+            </span>
+            {other && <span className="text-muted">· or {minutesToLabel(other.minutes)} {other.mode === "walk" ? "on foot" : MODE_TEXT[other.mode]}</span>}
+            {best.steps.length > 0 && (
+              <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="font-semibold text-navy-700 hover:underline">
+                {open ? "Hide steps" : "Steps"}
+              </button>
+            )}
+          </>
+        ) : leg.status === "unavailable" ? (
+          <span className="text-muted">Travel time from {leg.from} couldn&apos;t be retrieved.</span>
+        ) : (
+          <span className="text-muted">Travel time unknown: {leg.from} or this stop has no map location.</span>
+        )}
+        {leg.directions_url && (
+          <a href={leg.directions_url} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex items-center gap-1 font-semibold text-navy-700 hover:underline">
+            Directions <ExternalLink className="h-3 w-3" aria-hidden />
+            <span className="sr-only">(opens Google Maps in a new tab)</span>
+          </a>
+        )}
+      </div>
+      {open && best && (
+        <ol className="mt-2 flex flex-col gap-1 border-l-2 border-navy-200 pl-3">
+          {best.steps.map((st, i) => (
+            <li key={i} className="flex items-start gap-1.5">
+              {st.kind === "ride" ? <TramFront className="mt-0.5 h-3 w-3 shrink-0 text-navy-600" aria-hidden /> : <Footprints className="mt-0.5 h-3 w-3 shrink-0 text-muted" aria-hidden />}
+              <span>{st.kind === "ride" ? st.text : `Walk about ${minutesToLabel(st.minutes)}`}</span>
+            </li>
+          ))}
+          <li className="text-[11px] text-muted">Route by Geoapify from OpenStreetMap and transit data. No timetable: check times locally.</li>
+        </ol>
+      )}
+    </div>
+  );
+}
+
+/** Why a plan may not work for the day, and one-click ways to fix it. */
+function FeasibilityPanel({ analysis, busy, onAction, onAdjust }: { analysis: PlanAnalysis; busy: boolean; onAction: (action: string) => void; onAdjust: () => void }) {
+  const f = analysis.feasibility;
+  const [showFixed, setShowFixed] = useState(false);
+  if (!f) return null;
+  const fixed = analysis.repaired ?? [];
+  if (f.fits && !f.reasons.length)
+    return (
+      <div className="flex flex-col gap-1 rounded-xl bg-success-soft px-4 py-3 text-sm text-success" data-testid="plan-fits">
+        <p className="flex items-center gap-2 font-semibold">
+          <Check className="h-4 w-4" /> This day looks doable
+        </p>
+        <p className="text-[13px] text-slate-700">
+          Opening hours and travel between stops were checked where map data has them.
+          {fixed.length > 0 && (
+            <>
+              {" "}
+              TripWise adjusted the first draft to fix {fixed.length} {fixed.length === 1 ? "problem" : "problems"}.{" "}
+              <button type="button" className="font-semibold text-navy-700 hover:underline" onClick={() => setShowFixed((v) => !v)}>
+                {showFixed ? "Hide" : "What was fixed?"}
+              </button>
+            </>
+          )}
+        </p>
+        {showFixed && (
+          <ul className="list-disc pl-5 text-[13px] text-slate-700">
+            {fixed.map((x, i) => (
+              <li key={i}>{x}</li>
+            ))}
+          </ul>
+        )}
+        {analysis.provider_note && <p className="text-[13px] text-slate-700">{analysis.provider_note}</p>}
+      </div>
+    );
+  const actions = f.suggestions.filter((sg) => sg.action);
+  const ideas = f.suggestions.filter((sg) => !sg.action);
+  return (
+    <div className={clsx("rounded-xl border px-4 py-3.5", f.fits ? "border-warning/40 bg-warning-soft/60" : "border-danger/30 bg-danger-soft/50")} data-testid="plan-feasibility" role="status">
+      <p className="flex items-center gap-2 text-sm font-semibold text-navy-900">
+        <AlertTriangle className={clsx("h-4 w-4", f.fits ? "text-warning" : "text-danger")} />
+        {f.fits ? "A few things to check" : "Your selected activities may not fit into this day"}
+      </p>
+      <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-muted">Why</p>
+      <ul className="mt-1 flex list-disc flex-col gap-1 pl-5 text-[13px] text-slate-700">
+        {f.reasons.map((r, i) => (
+          <li key={i}>{r.text}</li>
+        ))}
+      </ul>
+      {(actions.length > 0 || ideas.length > 0) && (
+        <>
+          <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-muted">What would help</p>
+          {ideas.length > 0 && (
+            <ul className="mt-1 flex list-disc flex-col gap-1 pl-5 text-[13px] text-slate-700">
+              {ideas.map((sg, i) => (
+                <li key={i}>{sg.text}</li>
+              ))}
+            </ul>
+          )}
+          <div className="mt-2 flex flex-wrap gap-2">
+            {actions.map((sg) => (
+              <Button key={sg.action} size="sm" variant="secondary" disabled={busy} onClick={() => onAction(sg.action)}>
+                {sg.text}
+              </Button>
+            ))}
+            <Button size="sm" variant="ghost" disabled={busy} onClick={onAdjust}>
+              Change picks and try again
+            </Button>
+          </div>
+          {actions.length > 0 && <p className="mt-1.5 text-[11px] text-muted">Each fix plans the day again (one AI request).</p>}
+        </>
+      )}
+      {analysis.provider_note && <p className="mt-2 text-[13px] text-slate-700">{analysis.provider_note}</p>}
+    </div>
   );
 }
