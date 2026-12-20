@@ -32,6 +32,7 @@ _Last updated: 20 December 2026_
 | #23 | `fix/settle-phone` | Settle up on phones: member balances as a stacked list (the table overflowed), pair names no longer truncated by the status badge, stat tiles in a 2×2 grid | Merged |
 | #24 | `fix/home-and-food-phone` | Home: converted cross-trip totals marked ≈ (server flags `personal.converted`); hero card grows with its content so the status badge never hides under the photo credit. Food on phones: no empty photo blocks, filters in one row, names wrap to two lines | Merged |
 | #25 | `fix/phone-forms` | Forms on phones: amount and currency side by side, start and end dates side by side; payment deadline hidden once an expense is paid; "currency SGD" instead of "currencies SGD and SGD" | Merged |
+| #26 | `fix/offline-session` | A server outage no longer signs people out: session refresh tells "signed out" from "unreachable"; the app shows a "Can't reach TripWise" screen that retries on its own; e2e journey 14 covers it | Merged |
 
 | Check (latest branch) | Result |
 |---|---|

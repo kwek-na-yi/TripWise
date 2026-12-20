@@ -32,7 +32,7 @@ export class ApiError extends Error {
 }
 
 let accessToken: string | null = null;
-let refreshPromise: Promise<string | null> | null = null;
+let refreshPromise: Promise<RefreshResult> | null = null;
 let unauthorizedHandler: (() => void) | null = null;
 
 export function setAccessToken(token: string | null) {
@@ -60,21 +60,37 @@ function buildUrl(path: string, query?: Record<string, string | number | boolean
   return qs ? `${url}?${qs}` : url;
 }
 
-export async function refreshAccess(): Promise<string | null> {
+export interface RefreshResult {
+  token: string | null;
+  /** The server couldn't be reached (offline, or the backend is down): the session may still be fine. */
+  unreachable: boolean;
+}
+
+/**
+ * Exchange the refresh cookie for a new access token. Tells "signed out" (the server said no)
+ * apart from "unreachable", so a network blip never throws someone out of their session.
+ */
+export async function refreshSession(): Promise<RefreshResult> {
   if (!refreshPromise) {
     refreshPromise = fetch("/api/auth/token/refresh", { method: "POST", credentials: "include" })
-      .then(async (res) => {
-        if (!res.ok) return null;
+      .then(async (res): Promise<RefreshResult> => {
+        // 5xx here means the proxy couldn't reach Django, or Django failed: not a verdict on the session.
+        if (res.status >= 500) return { token: null, unreachable: true };
+        if (!res.ok) return { token: null, unreachable: false };
         const data = await res.json();
         accessToken = data.access ?? null;
-        return accessToken;
+        return { token: accessToken, unreachable: false };
       })
-      .catch(() => null)
+      .catch((): RefreshResult => ({ token: null, unreachable: true }))
       .finally(() => {
         refreshPromise = null;
       });
   }
   return refreshPromise;
+}
+
+export async function refreshAccess(): Promise<string | null> {
+  return (await refreshSession()).token;
 }
 
 async function parseError(res: Response): Promise<ApiError> {
@@ -125,8 +141,9 @@ async function rawRequest(path: string, opts: RequestOptions, retry = true): Pro
   }
 
   if (res.status === 401 && opts.auth !== false && retry) {
-    const token = await refreshAccess();
+    const { token, unreachable } = await refreshSession();
     if (token) return rawRequest(path, opts, false);
+    if (unreachable) throw new ApiError(0, "Cannot reach the TripWise server. Check your connection and try again.", "network_error");
     unauthorizedHandler?.();
   }
   return res;

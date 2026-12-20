@@ -9,7 +9,8 @@ export default function Home() {
   const { status } = useAuth();
   const router = useRouter();
   useEffect(() => {
-    if (status === "authenticated") router.replace("/overview");
+    // Offline goes to /overview too: the app layout shows the retry screen there.
+    if (status === "authenticated" || status === "offline") router.replace("/overview");
     if (status === "anonymous") router.replace("/login");
   }, [status, router]);
   return (

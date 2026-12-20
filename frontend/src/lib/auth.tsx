@@ -2,12 +2,15 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, onUnauthorized, refreshAccess, setAccessToken } from "./api";
+import { api, ApiError, onUnauthorized, refreshSession, setAccessToken } from "./api";
 import type { Me } from "./types";
 
 interface AuthState {
   user: Me | null;
-  status: "loading" | "authenticated" | "anonymous";
+  /** "offline": the server couldn't be reached while restoring the session; it retries on its own. */
+  status: "loading" | "authenticated" | "anonymous" | "offline";
+  /** Try restoring the session again now (after "offline"). */
+  retry: () => void;
   login: (email: string, password: string) => Promise<Me>;
   register: (data: { email: string; password: string; display_name: string; home_currency?: string }) => Promise<{ user: Me; emailSent: boolean }>;
   logout: () => Promise<void>;
@@ -21,13 +24,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Me | null>(null);
   const [status, setStatus] = useState<AuthState["status"]>("loading");
 
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const token = await refreshAccess();
+      const { token, unreachable } = await refreshSession();
       if (cancelled) return;
       if (!token) {
-        setStatus("anonymous");
+        setStatus(unreachable ? "offline" : "anonymous");
         return;
       }
       try {
@@ -36,14 +42,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(me);
           setStatus("authenticated");
         }
-      } catch {
-        if (!cancelled) setStatus("anonymous");
+      } catch (err) {
+        if (cancelled) return;
+        const offline = err instanceof ApiError && (err.status === 0 || err.status >= 500);
+        setStatus(offline ? "offline" : "anonymous");
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
+
+  // While offline, try again every few seconds and as soon as the device is back online.
+  useEffect(() => {
+    if (status !== "offline") return;
+    const timer = setInterval(retry, 8000);
+    window.addEventListener("online", retry);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("online", retry);
+    };
+  }, [status, retry]);
 
   useEffect(() => {
     onUnauthorized(() => {
@@ -84,7 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(await api<Me>("/auth/me"));
   }, []);
 
-  const value = useMemo(() => ({ user, status, login, register, logout, refreshUser, setUser }), [user, status, login, register, logout, refreshUser]);
+  const value = useMemo(() => ({ user, status, retry, login, register, logout, refreshUser, setUser }), [user, status, retry, login, register, logout, refreshUser]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
