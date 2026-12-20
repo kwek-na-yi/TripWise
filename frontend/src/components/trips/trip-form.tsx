@@ -149,8 +149,9 @@ export function TripFormModal({ open, onClose, onSaved, trip }: { open: boolean;
         >
           <Input id="trip-destination" value={form.destination} onChange={set("destination")} placeholder="Taipei, Taiwan" invalid={!!errors.destination} autoComplete="off" />
         </Field>
-        {/* Start and end side by side, phones included. */}
-        <div className="grid grid-cols-2 gap-3 sm:col-span-2 sm:gap-4">
+        {/* Start and end side by side, phones included; stacked below 360px, where the date
+            text would run under the calendar icon. */}
+        <div className="grid grid-cols-2 gap-3 max-[359px]:grid-cols-1 sm:col-span-2 sm:gap-4">
           <Field label="Start date" htmlFor="trip-start" error={errors.start_date} required>
             <Input id="trip-start" type="date" value={form.start_date} onChange={set("start_date")} invalid={!!errors.start_date} />
           </Field>
