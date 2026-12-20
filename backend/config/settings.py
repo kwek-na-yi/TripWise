@@ -246,6 +246,10 @@ PLACES_PROVIDER = os.environ.get("PLACES_PROVIDER", "geoapify" if GEOAPIFY_API_K
 GEOAPIFY_TIMEOUT_SECONDS = int(os.environ.get("GEOAPIFY_TIMEOUT_SECONDS", 10))
 # TripWise's own daily cap on Geoapify calls, below the free plan's 3,000 credits/day.
 GEOAPIFY_DAILY_LIMIT = int(os.environ.get("GEOAPIFY_DAILY_LIMIT", 2000))
+# Place photos from Wikipedia/Wikimedia Commons (free, keyless). Wikimedia asks clients to send a
+# User-Agent with a way to contact the operator; set PROVIDER_USER_AGENT in production.
+PROVIDER_USER_AGENT = os.environ.get("PROVIDER_USER_AGENT", "").strip()
+WIKIMEDIA_DAILY_LIMIT = int(os.environ.get("WIKIMEDIA_DAILY_LIMIT", 600))
 ROUTE_CACHE_DAYS = int(os.environ.get("ROUTE_CACHE_DAYS", 7))
 SEARCH_CACHE_DAYS = int(os.environ.get("SEARCH_CACHE_DAYS", 7))
 

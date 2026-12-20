@@ -54,6 +54,17 @@ class SavedLocation(TimeStampedModel):
     visited = models.BooleanField(default=False)
     added_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
 
+    # A freely licensed photo of this exact place (Wikimedia Commons), matched by coordinates
+    # and name, never by name alone. Empty when none was found; credit and licence are kept
+    # because the licence requires showing them.
+    photo_url = models.URLField(max_length=800, blank=True)
+    photo_credit = models.CharField(max_length=300, blank=True)
+    photo_license = models.CharField(max_length=80, blank=True)
+    photo_license_url = models.URLField(max_length=400, blank=True)
+    photo_source_url = models.URLField(max_length=600, blank=True, help_text="The image's page on Wikimedia Commons.")
+    reference_url = models.URLField(max_length=600, blank=True, help_text="Encyclopedia article about this place.")
+    photo_checked_at = models.DateTimeField(null=True, blank=True, help_text="When a photo was last looked up; null means not yet.")
+
     class Meta:
         ordering = ["name", "id"]
         indexes = [models.Index(fields=["trip", "category"])]

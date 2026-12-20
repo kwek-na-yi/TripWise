@@ -11,7 +11,7 @@ from apps.core.permissions import TripScopedMixin
 
 from apps.itinerary.models import ItineraryDay, ItineraryStop
 
-from . import board, external, geoapify, weather
+from . import board, external, geoapify, photos, weather
 from .models import SavedLocation
 from .providers import get_places_provider
 from .serializers import SavedLocationSerializer
@@ -69,6 +69,9 @@ class SavedLocationViewSet(TripScopedMixin, viewsets.ModelViewSet):
         if not collaborative:
             self._check_owner(serializer.instance)
         extra = _provenance(serializer, serializer.instance) if {"latitude", "longitude", "coordinate_source"} & set(serializer.validated_data) else {}
+        inst, data = serializer.instance, serializer.validated_data
+        if any(k in data and data[k] != getattr(inst, k) for k in ("name", "latitude", "longitude")):
+            extra.update(photos.reset(inst))  # a different place now: look its photo up again
         serializer.save(**extra)
 
     def perform_destroy(self, instance):
@@ -216,3 +219,14 @@ class TripWeatherView(TripScopedMixin, APIView):
             return Response(weather.trip_forecast(self.trip))
         except external.ProviderError as exc:
             return Response({"available": False, "source": "Open-Meteo", "attribution": weather.ATTRIBUTION, "days": [], "message": str(exc.detail)})
+
+
+class PlacePhotosView(TripScopedMixin, APIView):
+    """Look up freely licensed photos for a few saved places not checked yet (see photos.py).
+
+    The board calls this once after loading when some places have never been checked; the
+    results are stored on the places, so later page loads make no outside requests.
+    """
+
+    def post(self, request, trip_id):
+        return Response(photos.refresh(self.trip, user=request.user))

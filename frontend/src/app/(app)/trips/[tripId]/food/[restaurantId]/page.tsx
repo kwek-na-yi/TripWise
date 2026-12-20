@@ -1,5 +1,6 @@
 "use client";
 
+import { PlacePhoto } from "@/components/place-photo";
 import { ArrowLeft, CalendarPlus, CheckCircle2, ExternalLink, MapPin, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -78,6 +79,7 @@ export default function RestaurantDetailPage() {
       <Link href={`/trips/${trip.id}/food`} className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted hover:text-navy-800">
         <ArrowLeft className="h-4 w-4" /> Food Discovery
       </Link>
+      {r.photo && <PlacePhoto photo={r.photo} name={r.name} ratio="aspect-[16/9] sm:aspect-[3/1]" className="mb-6 rounded-[var(--radius-card)]" />}
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap gap-1.5">
@@ -87,6 +89,11 @@ export default function RestaurantDetailPage() {
           </div>
           <h1 className="mt-2 font-display text-3xl font-semibold text-navy-900">{r.name}</h1>
           <p className="mt-1 text-sm text-muted">{[cat?.label, r.cuisine, priceLabel(r.price_level)].filter(Boolean).join(" · ")}</p>
+          {r.photo?.reference_url && (
+            <a href={r.photo.reference_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm font-semibold text-navy-700 hover:underline">
+              About this place on Wikipedia ↗<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <WishButton r={r} tripId={trip.id} onChange={res.setData} />

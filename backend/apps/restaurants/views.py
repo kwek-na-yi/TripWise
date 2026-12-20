@@ -10,6 +10,7 @@ from apps.core import audit
 from apps.core.permissions import TripScopedMixin
 from apps.itinerary.models import ItineraryStop
 from apps.locations.board import duplicate_response
+from apps.locations import photos
 from apps.locations.models import SavedLocation
 
 from .models import Restaurant, RestaurantVote, RestaurantWish
@@ -75,8 +76,12 @@ class RestaurantViewSet(TripScopedMixin, viewsets.ModelViewSet):
         if not changed <= COLLABORATIVE:
             self._check_owner(serializer.instance)
         location = serializer.instance.location
+        moved = any(k in loc_data and loc_data[k] != getattr(location, k) for k in ("name", "latitude", "longitude"))
         for k, v in loc_data.items():
             setattr(location, k, v)
+        if moved:
+            for k, v in photos.reset(location).items():
+                setattr(location, k, v)
         location.save()
         serializer.save()
 

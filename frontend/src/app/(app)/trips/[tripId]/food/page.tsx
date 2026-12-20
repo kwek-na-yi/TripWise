@@ -1,5 +1,6 @@
 "use client";
 
+import { usePhotoLookup } from "@/components/place-photo";
 import { clsx } from "clsx";
 import { Columns3, Plus, Search, UtensilsCrossed, X } from "lucide-react";
 import Link from "next/link";
@@ -99,6 +100,7 @@ export default function FoodPage() {
     status: view === "shortlist" ? "SHORTLIST" : undefined,
     visited: view === "visited" ? 1 : undefined,
   });
+  usePhotoLookup(trip.id, (res.data ?? []).some((r) => r.latitude != null && !r.photo), res.reload);
   const list = res.data ?? [];
 
   function replace(r: Restaurant) {
