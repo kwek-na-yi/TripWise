@@ -48,6 +48,7 @@ _Last updated: 21 December 2026_
 | #39 | `fix/settle-plan-follows-pairs` | Bug: "Simplest way to settle" was built from net balances and could tell someone to pay a person they owe nothing, a payment the app refuses (overpayment). Replaced by "Everything left to settle": the open pair payments, each recordable as listed (test proves each is accepted). Member balances use the stacked list at every width (the desktop table's amounts ran together) | Merged |
 | #40 | `fix/trip-summary-upcoming` | Trip summary said "No plans yet" mid-trip when only the remaining days were empty; now "Nothing planned for today / Nothing more planned" with the count of planned activities and "Plan Day N with AI" opening that day. Itinerary honours `?day=<id>` | Merged |
 | #41 | `fix/home-upcoming` | Same honesty on Home: overview returns `itinerary_summary` (activities planned, first open date from today, walking dates since day rows are lazy); card says "Nothing planned for today" with a "Plan Day N" link to that day. Stale "sample rates" note on Home's money card corrected | Merged |
+| #42 | `polish/board-cards` | Board: phones drop the icon-only placeholder band on cards without a photo (the icon already sits beside the name); "Day N" badges open that day in the itinerary | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
