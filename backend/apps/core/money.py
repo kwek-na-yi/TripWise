@@ -60,3 +60,8 @@ def split_equal(total, count: int) -> list[Decimal]:
     if count <= 0:
         raise ValueError("Count must be positive.")
     return allocate(total, [1] * count)
+
+
+def label(amount, currency: str) -> str:
+    """Human-readable money for messages: "1,000.00 TWD" (grouped, two decimals)."""
+    return f"{q(amount):,} {currency}"

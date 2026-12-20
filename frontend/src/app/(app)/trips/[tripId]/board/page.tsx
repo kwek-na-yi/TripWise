@@ -316,7 +316,7 @@ function PlaceCard({
       className="flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)]"
       data-testid="board-card"
     >
-      {photo ? <PlacePhoto photo={photo} name={p.name} /> : <PhotoPlaceholder color={group.color} icon={<Icon />} />}
+      {photo ? <PlacePhoto photo={photo} name={p.name} /> : <PhotoPlaceholder color={group.color} icon={<Icon />} ratio="h-14 sm:h-auto sm:aspect-[16/9]" />}
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-start gap-3">
           <span

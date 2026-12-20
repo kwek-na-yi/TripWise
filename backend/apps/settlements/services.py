@@ -13,6 +13,8 @@ cannot be paid twice).
 
 from __future__ import annotations
 
+from apps.core.money import label as money_label
+
 from collections import defaultdict
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -207,10 +209,10 @@ def submit_reimbursement(trip: Trip, actor, *, payer, recipient, amount: Decimal
     link = f"/trips/{trip.id}/settlements"
     if recording:
         audit.record(actor, "reimbursement.recorded", trip=trip, target=r, summary=f"recorded receiving {amount} {trip.base_currency_id} from {payer.name}")
-        notify([payer], Notification.Kind.REIMBURSEMENT_CONFIRMED, f"{recipient.name} recorded your payment of {amount} {trip.base_currency_id}", trip=trip, link=link, actor=actor)
+        notify([payer], Notification.Kind.REIMBURSEMENT_CONFIRMED, f"{recipient.name} recorded your payment of {money_label(amount, trip.base_currency_id)}", trip=trip, link=link, actor=actor)
     else:
         audit.record(actor, "reimbursement.submitted", trip=trip, target=r, summary=f"paid back {amount} {trip.base_currency_id} to {recipient.name}")
-        notify([recipient], Notification.Kind.REIMBURSEMENT_SUBMITTED, f"{payer.name} says they paid you {amount} {trip.base_currency_id}", body="Confirm once you've received it.", trip=trip, link=link, actor=actor)
+        notify([recipient], Notification.Kind.REIMBURSEMENT_SUBMITTED, f"{payer.name} says they paid you {money_label(amount, trip.base_currency_id)}", body="Confirm once you've received it.", trip=trip, link=link, actor=actor)
     return r
 
 
@@ -231,7 +233,7 @@ def confirm_reimbursement(r: Reimbursement, actor, note: str = "") -> Reimbursem
     r.save(update_fields=["status", "responded_at"])
     _history(r, actor, PaymentConfirmation.Action.CONFIRMED, note)
     audit.record(actor, "reimbursement.confirmed", trip=r.trip, target=r, summary=f"confirmed receiving {r.amount} {r.trip.base_currency_id} from {r.payer.name}")
-    notify([r.payer], Notification.Kind.REIMBURSEMENT_CONFIRMED, f"{r.recipient.name} confirmed your payment of {r.amount} {r.trip.base_currency_id}", trip=r.trip, link=f"/trips/{r.trip_id}/settlements", actor=actor)
+    notify([r.payer], Notification.Kind.REIMBURSEMENT_CONFIRMED, f"{r.recipient.name} confirmed your payment of {money_label(r.amount, r.trip.base_currency_id)}", trip=r.trip, link=f"/trips/{r.trip_id}/settlements", actor=actor)
     return r
 
 
@@ -248,7 +250,7 @@ def reject_reimbursement(r: Reimbursement, actor, reason: str = "") -> Reimburse
     r.save(update_fields=["status", "rejection_reason", "responded_at"])
     _history(r, actor, PaymentConfirmation.Action.REJECTED, reason)
     audit.record(actor, "reimbursement.rejected", trip=r.trip, target=r, summary=f"rejected a payment of {r.amount} {r.trip.base_currency_id} from {r.payer.name}")
-    notify([r.payer], Notification.Kind.REIMBURSEMENT_REJECTED, f"{r.recipient.name} hasn't received your {r.amount} {r.trip.base_currency_id}", body=reason or "They rejected the payment. Check with them and try again.", trip=r.trip, link=f"/trips/{r.trip_id}/settlements", actor=actor)
+    notify([r.payer], Notification.Kind.REIMBURSEMENT_REJECTED, f"{r.recipient.name} hasn't received your {money_label(r.amount, r.trip.base_currency_id)}", body=reason or "They rejected the payment. Check with them and try again.", trip=r.trip, link=f"/trips/{r.trip_id}/settlements", actor=actor)
     return r
 
 
