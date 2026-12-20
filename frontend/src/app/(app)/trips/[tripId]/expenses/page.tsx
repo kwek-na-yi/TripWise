@@ -16,12 +16,76 @@ import { CATEGORY_MAP, STATUS_META } from "@/lib/expenses";
 import { formatDate, toNumber } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
-import type { Expense, TripAnalytics } from "@/lib/types";
+import { useAuth } from "@/lib/auth";
+import type { Expense, MemberContribution, TripAnalytics } from "@/lib/types";
 import { Money, expenseRate } from "@/components/money";
+
+/** Each member: what they paid for the group, their share of costs, and where they stand after settlements. */
+function GroupBalances({ members, currency, tripId, meId }: { members: MemberContribution[]; currency: string; tripId: number; meId?: number }) {
+  if (!members.length) return null;
+  return (
+    <Card data-testid="group-balances">
+      <CardHeader
+        title="Who paid, who owes"
+        subtitle="Paid for the group, each person's share, and the balance after settlements"
+        action={
+          <Link href={`/trips/${tripId}/settlements`} className="text-sm font-medium text-navy-700 hover:underline">
+            Settle up
+          </Link>
+        }
+      />
+      <CardBody className="pt-0">
+        <table className="w-full table-fixed text-sm max-sm:text-[13px]">
+          <thead>
+            <tr className="border-b border-line text-left text-xs text-muted">
+              <th scope="col" className="w-[34%] py-2 font-medium max-sm:w-auto">Member</th>
+              <th scope="col" className="py-2 text-right font-medium max-sm:hidden">Paid</th>
+              <th scope="col" className="py-2 text-right font-medium max-sm:hidden">Share</th>
+              <th scope="col" className="py-2 text-right font-medium max-sm:w-[40%]">Balance</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {members.map((m) => {
+              const net = toNumber(m.net_balance);
+              return (
+                <tr key={m.user.id}>
+                  <th scope="row" className="py-2.5 pr-3 text-left font-medium">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="shrink-0 max-sm:hidden"><Avatar id={m.user.id} name={m.user.name} src={m.user.avatar} size={24} /></span>
+                      <span className="min-w-0 truncate">{m.user.id === meId ? `${m.user.name} (you)` : m.user.name}</span>
+                    </span>
+                    <span className="mt-0.5 block text-xs font-normal text-muted sm:hidden">
+                      Paid <Money amount={m.paid_for_group} currency={currency} /> · share <Money amount={m.personal_share} currency={currency} />
+                    </span>
+                  </th>
+                  <td className="py-2.5 text-right tabular max-sm:hidden"><Money amount={m.paid_for_group} currency={currency} /></td>
+                  <td className="py-2.5 text-right tabular max-sm:hidden"><Money amount={m.personal_share} currency={currency} /></td>
+                  <td className={`py-2.5 text-right font-semibold tabular ${net > 0.005 ? "text-success" : net < -0.005 ? "text-danger" : "text-muted"}`}>
+                    {Math.abs(net) < 0.005 ? (
+                      "Settled"
+                    ) : (
+                      <>
+                        <span className="sr-only">{net > 0 ? "is owed " : "owes "}</span>
+                        <span aria-hidden className="max-sm:block max-sm:text-[11px] max-sm:font-normal">{net > 0 ? "gets " : "owes "}</span>
+                        <Money amount={String(Math.abs(net))} currency={currency} />
+                      </>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <p className="mt-3 text-xs leading-5 text-muted">Only paid expenses count here; planned and pending ones join once they&apos;re marked paid. Balances already allow for confirmed settlements.</p>
+      </CardBody>
+    </Card>
+  );
+}
 
 export default function ExpenseOverviewPage() {
   const { trip, isManager } = useTrip();
   const toast = useToast();
+  const { user } = useAuth();
   const analytics = useApi<TripAnalytics>(`/trips/${trip.id}/analytics`);
   const expenses = useApi<Expense[]>(`/trips/${trip.id}/expenses`, { ordering: "-created_at" });
   const [creating, setCreating] = useState(false);
@@ -107,6 +171,7 @@ export default function ExpenseOverviewPage() {
                 </details>
               </CardBody>
             </Card>
+              <GroupBalances members={a.members} currency={cur} tripId={trip.id} meId={user?.id} />
               <Card>
               <CardHeader title="Where the money goes" subtitle="Share of expected spending by category" action={<Link href={`/trips/${trip.id}/expenses/insights`} className="text-sm font-medium text-navy-700 hover:underline">Insights</Link>} />
               <CardBody>
