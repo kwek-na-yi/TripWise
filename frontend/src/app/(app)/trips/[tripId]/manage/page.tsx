@@ -262,9 +262,9 @@ export default function ManageTripPage() {
                       </div>
                     </div>
                     {/* Phones: role and remove sit on their own row, lined up under the name. */}
-                    <div className="flex basis-full items-center gap-2 pl-[52px] sm:w-48 sm:basis-auto sm:pl-0">
+                    <div className="flex min-w-0 basis-full items-center gap-2 pl-[52px] sm:w-48 sm:basis-auto sm:pl-0">
                       {isAdmin ? (
-                        <Select value={m.role} onChange={(e) => changeRole(m, e.target.value as Role)} className="w-36!" aria-label={`Role for ${m.user.name}`}>
+                        <Select value={m.role} onChange={(e) => changeRole(m, e.target.value as Role)} className="w-auto! min-w-0 max-w-36 flex-1 sm:w-36! sm:flex-none" aria-label={`Role for ${m.user.name}`}>
                           <option value="ADMIN">Admin</option>
                           <option value="CO_ADMIN">Co-admin</option>
                           <option value="MEMBER">Member</option>
@@ -274,7 +274,7 @@ export default function ManageTripPage() {
                       )}
                       {canRemove && (
                         <Button variant="ghost" size="sm" onClick={() => setRemoving(m)} aria-label={`Remove ${m.user.name}`} icon={<UserMinus className="h-4 w-4" />}>
-                          <span className="sm:sr-only">Remove</span>
+                          <span className="max-[359px]:sr-only sm:sr-only">Remove</span>
                         </Button>
                       )}
                     </div>

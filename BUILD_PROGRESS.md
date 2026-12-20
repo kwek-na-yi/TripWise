@@ -55,6 +55,7 @@ _Last updated: 21 December 2026_
 | #46 | `fix/insights-sgd-first` | Insights mixed NT$ and S$ in SGD mode (hints, goals, categories, charts, insight sentences). The Analytics conversion became a shared `useAnalyticsDisplay` hook used by both pages; the goal editor keeps raw trip-currency targets so saving never stores an SGD number as TWD | Merged |
 | #47 | `polish/not-found-and-error` | Branded 404 ("This page isn't on the map", Home / My trips) instead of Next's bare default; in-app error boundary keeps the navigation and offers Try again / Go home (verified with a temporary crashing page) | Merged |
 | #48 | `fix/google-button-phone-width` | Login/register scrolled sideways on phones: Google's button was drawn at a fixed 360px inside a 342px column. It now fits the column (200–360px); no overflow at 320/390, desktop unchanged | Merged |
+| #49 | `fix/manage-roles-320` | A sideways-overflow sweep of all 20 signed-in pages at 320px found one: Members' role select + Remove ran 20px off-screen. The select now flexes (max 144px) and Remove is icon-only below 360px (it keeps its aria-label); all 20 pages fit | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
