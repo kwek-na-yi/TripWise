@@ -157,7 +157,8 @@ test.describe.serial("TripWise core journeys", () => {
     await expect(dialog.getByTestId("stop-when")).toContainText("overnight");
     await dialog.getByRole("button", { name: "Add to day" }).click();
     await expect(dialog).toBeHidden();
-    await expect(a.getByText("7:00 PM – 2:00 AM next day · 7h")).toBeVisible();
+    // The card names the real end date rather than "next day".
+    await expect(a.getByText(/^7:00 PM – \w{3}, \d{1,2} \w{3}, 2:00 AM · 7h$/)).toBeVisible();
   });
 
   test("10b. AI day planner opens on request and never calls AI by itself", async () => {
