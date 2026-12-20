@@ -1,6 +1,6 @@
 # Build progress
 
-_Last updated: 20 December 2026_
+_Last updated: 21 December 2026_
 
 ## Status (source of truth for resuming)
 
@@ -37,12 +37,13 @@ _Last updated: 20 December 2026_
 | #28 | `fix/shorten-trip-warning` | Editing trip dates warns when planned activities would fall outside them (how many, which dates), and says they are kept and flagged rather than deleted | Merged |
 | #29 | `feature/chat-badge-and-reminders` | Unread chat badge on the trip's Group nav (desktop and phone), cleared on opening chat; `GET chat/read/` returns the count. Deadline reminders name the date ("Payment due Sun 20 Dec") instead of "tomorrow", which went stale; notification bell refreshes on returning to the tab | Merged |
 | #30 | `fix/google-signin-and-test-mail` | Sign in with Google now lands on Home (it set the user but not the signed-in state, so the app bounced back to /login); Google's script loads once; e2e journey 15. Real SMTP skips reserved test/demo domains (.test, .local, example.com…), ending bounce emails from test runs | Merged |
+| #31 | `feature/multi-day-activities` | Activities up to 3 days long (overnight trains, two-night stays) with an "Ends on" date; later days show a "continues from …" row instead of a duplicate, and clashes with it are flagged on both days; cards show the real end date; stays don't make a day "packed"; "today" uses the local date | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
-| Backend `python manage.py test apps` | **271 passed** |
+| Backend `python manage.py test apps` | **274 passed** |
 | Frontend unit tests, typecheck, lint | 25 passed, clean |
-| Playwright `npx playwright test` | **18 / 18 passed** (AI endpoints are mocked in the browser; no Gemini usage) |
+| Playwright `npx playwright test` | **20 / 20 passed** (AI endpoints are mocked in the browser; no Gemini usage) |
 | `npm run build` | Succeeds |
 
 ### Backlog, in planned order

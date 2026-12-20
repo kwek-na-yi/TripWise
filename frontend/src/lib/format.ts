@@ -95,8 +95,13 @@ export function timeAgo(value: string) {
   return formatShortDate(value);
 }
 
-export function minutesToLabel(mins: number) {
+export function minutesToLabel(mins: number): string {
   if (mins < 60) return `${mins} min`;
+  if (mins >= 1440) {
+    const d = Math.floor(mins / 1440);
+    const rest = mins % 1440;
+    return `${d}d${rest ? ` ${minutesToLabel(rest)}` : ""}`;
+  }
   const h = Math.floor(mins / 60);
   const m = mins % 60;
   return m ? `${h}h ${m}m` : `${h}h`;

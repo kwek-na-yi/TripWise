@@ -17,6 +17,7 @@ import {
   Info,
   Lock,
   MapPin,
+  MoonStar,
   MoreHorizontal,
   OctagonAlert,
   Pencil,
@@ -43,7 +44,7 @@ import { EmptyState, ErrorState, LoadingState, Notice } from "@/components/ui/fe
 import { Field, Input, SegmentedControl, Select } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
-import { formatDate, minutesToLabel } from "@/lib/format";
+import { formatDate, minutesToLabel, todayISO } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { formatTime12 } from "@/lib/time-input";
 import { useTrip } from "@/lib/trip-context";
@@ -57,6 +58,9 @@ const ISSUE_META: Record<ItineraryIssue["level"], { icon: typeof Info; cls: stri
   warning: { icon: AlertTriangle, cls: "text-warning", label: "Heads up" },
   info: { icon: Info, cls: "text-navy-600", label: "Note" },
 };
+
+/** "2026-12-22T02:00" -> "Tue 22 Dec" (the date part only, so no timezone shift). */
+const shortDay = (iso: string) => formatDate(iso.slice(0, 10), { weekday: "short", day: "numeric", month: "short" });
 
 function hhmm(t: string | null) {
   return t ? t.slice(0, 5) : null;
@@ -214,7 +218,7 @@ function StopRow({
           <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted">
             <span className="inline-flex items-center gap-1">
               <Clock className="h-3 w-3" />
-              {start && stop.end_time ? `${formatTime12(start)} – ${formatTime12(stop.end_time)}${stop.ends_at && stop.starts_at && stop.ends_at.slice(0, 10) > stop.starts_at.slice(0, 10) ? " next day" : ""} · ${minutesToLabel(stop.duration_minutes)}` : minutesToLabel(stop.duration_minutes)}
+              {start && stop.end_time ? `${formatTime12(start)} – ${stop.ends_at && stop.starts_at && stop.ends_at.slice(0, 10) > stop.starts_at.slice(0, 10) ? `${shortDay(stop.ends_at)}, ` : ""}${formatTime12(stop.end_time)} · ${minutesToLabel(stop.duration_minutes)}` : minutesToLabel(stop.duration_minutes)}
             </span>
             <span>{STOP_KINDS.find((k) => k.value === stop.kind)?.label}</span>
             {stop.location &&
@@ -334,7 +338,7 @@ function ItineraryInner() {
   const [scheduleIssues, setScheduleIssues] = useState<ItineraryIssue[] | null>(null);
 
   const days = useMemo(() => res.data?.days ?? [], [res.data]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
   const day = days.find((d) => d.id === selectedId) ?? days.find((d) => d.date === today) ?? days[0];
 
   const issuesByStop = useMemo(() => {
@@ -510,10 +514,38 @@ function ItineraryInner() {
               </Notice>
             )}
 
+            {!!day.carry_in?.length && (
+              <ul aria-label="Continuing from earlier days">
+              {(day.carry_in ?? []).map((c) => (
+                <li key={`carry-${c.stop_id}`} className="mb-3" data-testid="carry-in">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const from = days.find((d) => d.id === c.day);
+                      if (!from) return;
+                      setSelectedId(from.id);
+                      requestAnimationFrame(() => document.getElementById(`stop-${c.stop_id}`)?.scrollIntoView({ block: "center", behavior: "smooth" }));
+                    }}
+                    className="flex w-full items-center gap-3 rounded-xl border border-dashed border-navy-200 bg-navy-50/60 px-3.5 py-2.5 text-left text-sm hover:border-navy-300 hover:bg-navy-50"
+                  >
+                    <MoonStar className="h-4 w-4 shrink-0 text-navy-600" aria-hidden />
+                    <span className="min-w-0 flex-1">
+                      <span className="font-semibold text-navy-900">{c.title}</span>{" "}
+                      <span className="text-muted">
+                        continues from {shortDay(c.starts_at)} until {c.ends_at.slice(0, 10) === day.date ? "" : `${shortDay(c.ends_at)}, `}
+                        {formatTime12(c.ends_at.slice(11, 16))}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-xs font-semibold text-navy-700">View</span>
+                  </button>
+                </li>
+              ))}
+              </ul>
+            )}
             {day.stops.length === 0 ? (
               <EmptyState
                 icon={<CalendarRange className="h-6 w-6" />}
-                title="Nothing planned yet"
+                title={day.carry_in?.length ? "Nothing else planned yet" : "Nothing planned yet"}
                 description="Tell TripWise what you'd like to do and get a suggested timeline, or add activities yourself."
                 action={
                   <div className="flex flex-wrap justify-center gap-2">

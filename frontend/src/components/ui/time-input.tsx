@@ -181,7 +181,7 @@ export function TimeField({
 const QUICK = [30, 60, 90, 120, 180];
 
 /** Duration with one-tap presets and free text ("1h 30m", "45 min", "2.5h"). */
-export function DurationField({ id, value, onChange, invalid }: { id: string; value: number; onChange: (minutes: number | null) => void; invalid?: boolean }) {
+export function DurationField({ id, value, onChange, invalid, max = 1440 }: { id: string; value: number; onChange: (minutes: number | null) => void; invalid?: boolean; max?: number }) {
   const [text, setText] = useState(() => minutesToLabel(value));
   const [bad, setBad] = useState(false);
   const focused = useRef(false);
@@ -224,7 +224,7 @@ export function DurationField({ id, value, onChange, invalid }: { id: string; va
         onChange={(e) => {
           setText(e.target.value);
           const m = parseDuration(e.target.value);
-          const ok = m != null && m >= 5 && m <= 1440;
+          const ok = m != null && m >= 5 && m <= max;
           setBad(!ok && !!e.target.value.trim());
           onChange(ok ? m : null);
         }}

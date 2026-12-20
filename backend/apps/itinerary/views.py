@@ -58,7 +58,10 @@ class StopWriteSerializer(serializers.ModelSerializer):
     location = serializers.PrimaryKeyRelatedField(queryset=SavedLocation.objects.all(), required=False, allow_null=True)
     day = serializers.PrimaryKeyRelatedField(queryset=ItineraryDay.objects.all(), required=False)
     title = serializers.CharField(max_length=160, required=False, allow_blank=True)
-    duration_minutes = serializers.IntegerField(min_value=5, max_value=24 * 60, required=False)
+    duration_minutes = serializers.IntegerField(
+        min_value=5, max_value=3 * 24 * 60, required=False,
+        error_messages={"max_value": "An activity can last up to 3 days. Split longer stays into separate activities."},
+    )
     travel_minutes = serializers.IntegerField(min_value=0, max_value=24 * 60, required=False, allow_null=True)
 
     class Meta:
@@ -106,23 +109,37 @@ def itinerary_payload(trip):
     }
 
 
+def _hm(dt: datetime) -> str:
+    return f"{dt.hour % 12 or 12}:{dt.minute:02d} {'AM' if dt.hour < 12 else 'PM'}"
+
+
 def _flag_overnight_clashes(days, by_day, out) -> None:
-    """A late night that runs into the next day's first timed activity is a real clash, so report it on both days."""
-    for (d1, o1), (d2, o2) in zip(zip(days, out), list(zip(days, out))[1:]):
-        if (d2.date - d1.date).days != 1:
-            continue
-        ends = [w[1] for s in by_day.get(d1.id, []) if (w := stop_window(s))]
-        nxt = sorted(((w[0], s) for s in by_day.get(d2.id, []) if (w := stop_window(s))), key=lambda x: x[0])
-        if not ends or not nxt:
-            continue
-        last_end, (first_start, first) = max(ends), nxt[0]
-        if last_end > first_start:
-            late = max(by_day[d1.id], key=lambda s: stop_window(s)[1] if stop_window(s) else datetime.min)
-            hm = lambda dt: f"{dt.hour % 12 or 12}:{dt.minute:02d} {'AM' if dt.hour < 12 else 'PM'}"  # noqa: E731
-            msg = f"“{late.title}” on {d1.date:%a %d %b} ends at {hm(last_end)} on {last_end:%a}, after “{first.title}” starts at {hm(first_start)}."
-            issue = {"level": "critical", "code": "overnight_clash", "message": msg, "stop_ids": [late.id, first.id]}
-            o1["analysis"]["issues"].append(issue)
-            o2["analysis"]["issues"].append(issue)
+    """Activities that run past midnight belong to the day they started on, and are shown once there.
+
+    Later days get a ``carry_in`` entry for each (so the plan reads as one continuous timeline without
+    duplicating the activity), and a later activity that starts before it ends is a clash on both days.
+    """
+    windows = {d.id: sorted(((w, s) for s in by_day.get(d.id, []) if (w := stop_window(s))), key=lambda x: x[0][0]) for d in days}
+    for d2, o2 in zip(days, out):
+        o2["carry_in"] = []
+        midnight = datetime.combine(d2.date, datetime.min.time())
+        for d1, o1 in zip(days, out):
+            if not (0 < (d2.date - d1.date).days <= 3):
+                continue
+            for (start, end), late in windows[d1.id]:
+                if end <= midnight or start >= midnight:
+                    continue
+                o2["carry_in"].append({
+                    "stop_id": late.id, "title": late.title, "day": d1.id, "kind": late.kind,
+                    "starts_at": start.isoformat(timespec="minutes"), "ends_at": end.isoformat(timespec="minutes"),
+                })
+                clash = next(((s_, s) for (s_, _), s in windows[d2.id] if s_ < end and s_ >= midnight), None)
+                if clash:
+                    first_start, first = clash
+                    msg = f"“{late.title}” from {d1.date:%a %d %b} runs until {_hm(end)} on {end:%a %d %b}, after “{first.title}” starts at {_hm(first_start)}."
+                    issue = {"level": "critical", "code": "overnight_clash", "message": msg, "stop_ids": [late.id, first.id]}
+                    o1["analysis"]["issues"].append(issue)
+                    o2["analysis"]["issues"].append(issue)
 
 
 class ItineraryView(TripScopedMixin, APIView):

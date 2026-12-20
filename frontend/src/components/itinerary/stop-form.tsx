@@ -6,7 +6,10 @@ import { Modal } from "@/components/ui/dialog";
 import { Checkbox, Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
 import { api, ApiError } from "@/lib/api";
 import { formatDate, minutesToLabel } from "@/lib/format";
-import { durationBetween, endOf, formatTime12 } from "@/lib/time-input";
+import { durationBetween, endOf, formatTime12, minutesOf } from "@/lib/time-input";
+
+/** Longest single activity (an overnight train, a two-night island stay); matches the API. */
+const MAX_MINUTES = 3 * 24 * 60;
 import { DurationField, TimeField } from "@/components/ui/time-input";
 import type { ItineraryDay, ItineraryStop, SavedLocation, StopKind } from "@/lib/types";
 
@@ -68,6 +71,7 @@ export function StopFormModal({
   const [busy, setBusy] = useState(false);
   const [startOk, setStartOk] = useState(true);
   const dayDate = days.find((d) => String(d.id) === form.day)?.date;
+  const end = form.start_time && startOk && form.duration_minutes ? endOf(form.start_time, form.duration_minutes) : null;
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   function pickLocation(id: string) {
@@ -87,7 +91,7 @@ export function StopFormModal({
     const errs: Record<string, string> = {};
     if (!form.title.trim() && !form.location) errs.title = "Give the stop a name or choose a saved place.";
     const dur = form.duration_minutes ?? 0;
-    if (!(dur >= 5 && dur <= 1440)) errs.duration_minutes = "Between 5 minutes and 24 hours, e.g. 1h 30m.";
+    if (!(dur >= 5 && dur <= MAX_MINUTES)) errs.duration_minutes = "Between 5 minutes and 3 days, e.g. 1h 30m or 26h.";
     if (!startOk) errs.start_time = "Type a time like 7pm or 19:30, or leave it empty.";
     if (form.travel_minutes && !(Number(form.travel_minutes) >= 0 && Number(form.travel_minutes) <= 1440)) errs.travel_minutes = "Between 0 and 1440 minutes.";
     setErrors(errs);
@@ -183,17 +187,43 @@ export function StopFormModal({
             }}
           />
         </Field>
-        <Field label="Ends" htmlFor="stop-end" optional hint={form.start_time ? "An earlier time means the next day." : "Set a start time first."}>
+        <Field label="Ends" htmlFor="stop-end" optional hint={form.start_time ? "An earlier time than the start means the next day." : "Set a start time first."}>
           <TimeField
             key={form.start_time ? "on" : "off"}
             id="stop-end"
             placeholder={form.start_time ? "e.g. 2am" : "—"}
-            value={form.start_time && form.duration_minutes ? endOf(form.start_time, form.duration_minutes).time : ""}
+            value={end ? end.time : ""}
             onChange={(v, ok) => {
-              if (ok && v && form.start_time) set("duration_minutes", durationBetween(form.start_time, v));
+              if (!(ok && v && form.start_time)) return;
+              // Keep the end date the person chose; if the time would then be at or before the start, it's the next day.
+              const d = (end?.dayOffset ?? 0) * 1440 + minutesOf(v) - minutesOf(form.start_time);
+              set("duration_minutes", d > 0 ? d : durationBetween(form.start_time, v));
             }}
           />
         </Field>
+        {end && dayDate && (
+          <Field label="Ends on" htmlFor="stop-end-day" className="sm:col-span-2" hint="Change this for something that runs over more than one night, like an overnight train.">
+            <Select
+              id="stop-end-day"
+              value={String(end.dayOffset)}
+              onChange={(e) => {
+                const d = Number(e.target.value) * 1440 + minutesOf(end.time) - minutesOf(form.start_time);
+                if (d > 0) set("duration_minutes", d);
+              }}
+            >
+              {[0, 1, 2, 3].map((off) => {
+                const d = off * 1440 + minutesOf(end.time) - minutesOf(form.start_time);
+                if (d > MAX_MINUTES) return null;
+                return (
+                  <option key={off} value={off} disabled={d <= 0}>
+                    {shortDate(addDays(dayDate, (form.starts_next_day ? 1 : 0) + off))}
+                    {off === 0 ? " (same day)" : off === 1 ? " (next day)" : ` (${off} days later)`}
+                  </option>
+                );
+              })}
+            </Select>
+          </Field>
+        )}
         {form.start_time && Number(form.start_time.slice(0, 2)) < 6 && dayDate && (
           <Checkbox
             className="sm:col-span-2"
@@ -203,7 +233,7 @@ export function StopFormModal({
           />
         )}
         <Field label="How long" htmlFor="stop-dur" error={errors.duration_minutes} className="sm:col-span-2">
-          <DurationField id="stop-dur" value={form.duration_minutes ?? 0} onChange={(m) => set("duration_minutes", m)} invalid={!!errors.duration_minutes} />
+          <DurationField id="stop-dur" value={form.duration_minutes ?? 0} onChange={(m) => set("duration_minutes", m)} invalid={!!errors.duration_minutes} max={MAX_MINUTES} />
         </Field>
         {form.start_time && startOk && form.duration_minutes && dayDate && (
           <p className="-mt-1 rounded-lg bg-navy-50 px-3 py-2 text-[13px] text-navy-900 sm:col-span-2" data-testid="stop-when">
@@ -219,7 +249,7 @@ export function StopFormModal({
                     {formatTime12(end.time)}
                   </span>{" "}
                   · {minutesToLabel(form.duration_minutes)}
-                  {!sameDay && <span className="ml-1 font-semibold text-navy-700">(overnight)</span>}
+                  {!sameDay && <span className="ml-1 font-semibold text-navy-700">({end.dayOffset > 1 ? `runs over ${end.dayOffset} nights` : "overnight"})</span>}
                 </>
               );
             })()}

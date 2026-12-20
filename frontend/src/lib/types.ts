@@ -498,6 +498,8 @@ export interface ItineraryDay {
   index: number;
   in_trip: boolean;
   stops: ItineraryStop[];
+  /** Activities from earlier days still running after this day's midnight (shown once, on their own day). */
+  carry_in?: { stop_id: number; title: string; day: number; kind: StopKind; starts_at: string; ends_at: string }[];
   analysis: {
     stops: Record<string, { end: number | null; straight_line_km: number | null; travel_known: boolean }>;
     issues: ItineraryIssue[];

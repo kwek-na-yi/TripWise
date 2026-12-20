@@ -42,8 +42,19 @@ class EngineTests(SimpleTestCase):
         r = engine.analyse_day([S(1, 19 * 60, 300), S(2, 24 * 60 + 30, 60, travel=0)])
         self.assertNotIn("out_of_order", self.codes(r))
         self.assertNotIn("overlap", self.codes(r))
-        # Beyond the end of the following day is impossible.
-        self.assertIn("too_late", self.codes(engine.analyse_day([S(1, 47 * 60, 120)])))
+        # Late on the following night and on past another midnight: still allowed, not an error.
+        r = engine.analyse_day([S(1, 47 * 60, 120)])
+        self.assertIn("overnight", self.codes(r))
+        self.assertNotIn("too_late", self.codes(r))
+        # An overnight train: 9:30 AM on day 1 until 2:00 AM two days later.
+        r = engine.analyse_day([S(1, 9 * 60 + 30, 2 * 24 * 60 - 9 * 60 - 30 + 2 * 60)])
+        self.assertIn("multi_day", self.codes(r))
+        self.assertIn("2:00 AM", r["issues"][0]["message"])
+        self.assertIn("too_long", self.codes(engine.analyse_day([S(1, 9 * 60, 3 * 24 * 60 + 1)])))
+        # A two-night stay doesn't make the day "packed".
+        stay = S(1, 9 * 60 + 30, 2390)
+        stay.kind = "STAY"
+        self.assertNotIn("packed", self.codes(engine.analyse_day([stay])))
 
     def test_from_min_keeps_next_day(self):
         self.assertEqual(engine.from_min(25 * 60 + 15), (engine.time(1, 15), True))
@@ -158,6 +169,28 @@ class ItineraryApiTests(APITestCase):
             clash = [i for i in d["analysis"]["issues"] if i["code"] == "overnight_clash"]
             self.assertEqual(clash[0]["stop_ids"], [late["id"], early["id"]])
         self.assertEqual(data["totals"]["issues"], 1)  # counted once
+
+    def test_multi_day_activity_carries_into_later_days_once(self):
+        days = self.get()["days"]
+        # Day 1, 9:30 AM until Day 3, 2:00 AM (an overnight train and a night out on arrival).
+        trip = self.add(days[0]["id"], title="Overnight train", start_time="09:30", duration_minutes=2 * 24 * 60 - 9 * 60 - 30 + 2 * 60)
+        self.assertEqual(trip["ends_at"], f"{(self.trip.start_date + timedelta(days=2)).isoformat()}T02:00")
+        data = self.get()
+        self.assertEqual([s["id"] for s in data["days"][0]["stops"]], [trip["id"]])
+        for d in data["days"][1:3]:
+            self.assertEqual(d["stops"], [])  # never duplicated
+            self.assertEqual([c["stop_id"] for c in d["carry_in"]], [trip["id"]])
+            self.assertEqual(d["carry_in"][0]["ends_at"], trip["ends_at"])
+        self.assertEqual(data["days"][0]["carry_in"], [])
+        # Something on Day 3 at 1:00 AM clashes with it; 3:00 AM does not.
+        clash = self.add(data["days"][2]["id"], title="Supper", start_time="01:00")
+        self.assertEqual(self.get()["totals"]["issues"], 1)
+        self.client.patch(f"{self.url}stops/{clash['id']}/", {"start_time": "03:00"}, format="json")
+        self.assertEqual(self.get()["totals"]["issues"], 0)
+        # Longer than 3 days is refused with an explanation.
+        res = self.client.post(f"{self.url}stops/", {"day": days[0]["id"], "title": "X", "duration_minutes": 3 * 24 * 60 + 1}, format="json")
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("up to 3 days", str(res.data))
 
     def test_auto_schedule_can_run_past_midnight(self):
         d1 = self.get()["days"][0]["id"]
