@@ -229,7 +229,11 @@ export default function NotificationsPage() {
                         </div>
                       </button>
                       <div className="flex shrink-0 items-center gap-1">
-                        {!n.is_read && <span className="mr-1 h-2 w-2 rounded-full bg-navy-500" aria-label="Unread" />}
+                        {!n.is_read && (
+                          <span className="mr-1 h-2 w-2 rounded-full bg-navy-500">
+                            <span className="sr-only">Unread</span>
+                          </span>
+                        )}
                         <button
                           type="button"
                           onClick={() => setRead(n, !n.is_read)}

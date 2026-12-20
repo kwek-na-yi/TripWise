@@ -419,8 +419,12 @@ test.describe.serial("TripWise core journeys", () => {
   });
 
   test("13. accessibility: no WCAG 2.1 A/AA violations on the main pages, desktop and phone", async () => {
-    test.setTimeout(240_000); // 18 full-page scans
-    const pages = ["/overview", `/trips/${tripId}`, `/trips/${tripId}/itinerary`, `/trips/${tripId}/map`, `/trips/${tripId}/board`, `/trips/${tripId}/plan`, `/trips/${tripId}/food`, `/trips/${tripId}/expenses`, `/trips/${tripId}/chat`];
+    test.setTimeout(480_000); // 34 full-page scans
+    const pages = [
+      "/overview", "/trips", "/notifications", "/settings", "/currency",
+      `/trips/${tripId}`, `/trips/${tripId}/itinerary`, `/trips/${tripId}/map`, `/trips/${tripId}/board`, `/trips/${tripId}/plan`, `/trips/${tripId}/food`, `/trips/${tripId}/chat`, `/trips/${tripId}/manage`,
+      `/trips/${tripId}/expenses`, `/trips/${tripId}/expenses/transactions`, `/trips/${tripId}/settlements`, `/trips/${tripId}/expenses/insights`,
+    ];
     const phone = await ctxA.newPage();
     await phone.setViewportSize({ width: 390, height: 844 });
     const found: string[] = [];
