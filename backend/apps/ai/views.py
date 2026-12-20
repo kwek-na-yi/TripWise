@@ -113,7 +113,9 @@ class MessageView(TripScopedMixin, APIView):
 
 class PlanCreateSerializer(serializers.Serializer):
     day = serializers.IntegerField()
-    request = serializers.CharField(max_length=1500)
+    request = serializers.CharField(max_length=1500, required=False, allow_blank=True, default="")
+    place_ids = serializers.ListField(child=serializers.IntegerField(), required=False, default=list, max_length=planning.MAX_SELECTED)
+    mode = serializers.ChoiceField(choices=list(planning.MODES), default="mix")
     start_time = serializers.RegexField(r"^\d{2}:\d{2}$", required=False)
     end_time = serializers.RegexField(r"^\d{2}:\d{2}$", required=False)
     pace = serializers.ChoiceField(choices=list(planning.PACES), default="balanced")
@@ -137,7 +139,10 @@ class PlanListView(TripScopedMixin, APIView):
         d = s.validated_data
         day = get_object_or_404(ItineraryDay, pk=d["day"], trip=self.trip)
         prefs = {k: d[k] for k in ("start_time", "end_time", "pace", "budget", "include_meals") if k in d}
-        plan = planning.create_plan(trip=self.trip, day=day, user=request.user, request_text=d["request"], prefs=prefs, fresh=d["fresh"])
+        plan = planning.create_plan(
+            trip=self.trip, day=day, user=request.user, request_text=d["request"], prefs=prefs, fresh=d["fresh"],
+            place_ids=d["place_ids"], mode=d["mode"],
+        )
         return Response(AIDayPlanSerializer(plan).data, status=status.HTTP_201_CREATED)
 
 
