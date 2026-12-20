@@ -62,10 +62,11 @@ _Last updated: 21 December 2026_
 | #53 | `polish/board-filters-tablet` | Tablet sweep (768px): board filters were cut off ("Things to") with the counts squeezed beside them, so the counts and sort now get their own line below xl. Page headers: the title keeps at least 16rem and takes spare room, so actions sit in one row when they fit and wrap tidily when they don't (no more narrow stacked buttons). No overflow at 640/768/1024 on 13 pages | Merged |
 | #54 | `fix/axe-sweep` | axe on all 20 signed-in pages (desktop + phone): danger text 4.47:1 on its pale badge → darkened to #bb3b37 (4.8:1); amounts inside notification/activity rows were focusable buttons nested in a clickable row (from #44) → `Money interactive={false}`; category-bar segments and the unread dot had aria-labels without roles. The e2e axe test now scans 17 pages (was 9) at both widths | Merged |
 | #55 | `polish/ai-stop-badge` | AI-added stops repeated "Suggested by TripWise AI. Check opening hours, prices and travel times before you go." in every card's notes; cards now show the existing "AI suggestion" badge (its tooltip keeps the caution) and the stored notes are untouched (`splitAiNote`, unit-tested). Stop photos get a tinted background while they lazy-load instead of a white box. axe: 12 dialogs clean | Merged |
+| #56 | `feature/use-profile-timezone` | The Settings time zone was saved but used nowhere. Timestamps (chat, payment history, "as of", weather/hours checks), the greeting and "today" now follow it; calendar dates never shift. The server rejects zones that aren't real IANA zones, and `tzdata` is pinned so slim Linux images have the data. Verified live: Tokyo moves chat times +1h and back | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
-| Backend `python manage.py test apps` | **301 passed** |
+| Backend `python manage.py test apps` | **302 passed** |
 | Frontend unit tests, typecheck, lint | 25 passed, clean |
 | Playwright `npx playwright test` | **22 / 22 passed** (AI endpoints are mocked in the browser; no Gemini usage) |
 | `npm run build` | Succeeds |

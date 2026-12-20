@@ -15,14 +15,14 @@ import { Badge, ProgressBar, Stat } from "@/components/ui/data";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { Disclosure } from "@/components/ui/form";
 import { useAuth } from "@/lib/auth";
-import { formatDate, formatDateRange, toNumber } from "@/lib/format";
+import { currentHour, formatDate, formatDateRange, toNumber } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { formatTime12 } from "@/lib/time-input";
 import type { Overview, OverviewTripRow } from "@/lib/types";
 import { Money } from "@/components/money";
 
 function greeting() {
-  const h = new Date().getHours();
+  const h = currentHour();
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
 

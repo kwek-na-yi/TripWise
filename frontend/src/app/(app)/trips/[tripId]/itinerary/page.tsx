@@ -47,7 +47,7 @@ import { Field, Input, SegmentedControl, Select } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { splitAiNote } from "@/lib/ai-note";
 import { api, ApiError } from "@/lib/api";
-import { formatDate, minutesToLabel, todayISO } from "@/lib/format";
+import { formatDate, formatDateTime, minutesToLabel, todayISO } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { formatTime12 } from "@/lib/time-input";
 import { useTrip } from "@/lib/trip-context";
@@ -839,7 +839,7 @@ function ItineraryInner() {
                 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" className="underline">
                   {weather.data.attribution}
                 </a>
-                , updated {weather.data.fetched_at ? new Date(weather.data.fetched_at).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""}.{" "}
+                , updated {weather.data.fetched_at ? formatDateTime(weather.data.fetched_at) : ""}.{" "}
               </>
             )}
             {!weather.data?.available && weather.data?.message && <>{weather.data.message} </>}

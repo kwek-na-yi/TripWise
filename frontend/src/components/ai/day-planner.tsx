@@ -520,7 +520,7 @@ function PlanItemCard({ item, showDistance, disabled, onToggle, onSave, onRemove
               {!existing && item.hours?.status === "open" && item.hours.today && (
                 <p className="mt-1 flex items-center gap-1.5 text-xs text-success">
                   <Check className="h-3.5 w-3.5" /> Open {item.hours.today} that day
-                  <span className="text-muted">· {item.hours.source}{item.hours.checked_at ? `, checked ${new Date(item.hours.checked_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}</span>
+                  <span className="text-muted">· {item.hours.source}{item.hours.checked_at ? `, checked ${formatDate(item.hours.checked_at, { day: "numeric", month: "short" })}` : ""}</span>
                 </p>
               )}
               {!existing && item.hours?.status === "unverified" && <p className="mt-1 text-xs text-muted">{item.hours.message}</p>}

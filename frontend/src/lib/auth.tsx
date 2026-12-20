@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, ApiError, onUnauthorized, refreshSession, setAccessToken } from "./api";
 import type { Me } from "./types";
+import { setDisplayTimeZone } from "@/lib/format";
 
 interface AuthState {
   user: Me | null;
@@ -111,6 +112,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(await api<Me>("/auth/me"));
   }, []);
 
+  // Times across the app follow the time zone chosen in Settings.
+  setDisplayTimeZone(user?.profile.timezone);
   const value = useMemo(() => ({ user, status, retry, login, register, logout, refreshUser, setUser, signIn }), [user, status, retry, login, register, logout, refreshUser, signIn]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

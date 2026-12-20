@@ -97,7 +97,7 @@ export default function SettingsPage() {
               ))}
             </Select>
           </Field>
-          <Field label="Time zone" htmlFor="timezone">
+          <Field label="Time zone" htmlFor="timezone" hint="Message times, payment history and other timestamps are shown in this zone. Trip dates stay as planned.">
             <Select id="timezone" value={prefs.timezone} onChange={(e) => setPrefs((p) => ({ ...p, timezone: e.target.value }))}>
               {TIMEZONES.map((tz) => (
                 <option key={tz}>{tz}</option>

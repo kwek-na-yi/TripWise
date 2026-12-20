@@ -1,4 +1,5 @@
 import re
+import zoneinfo
 
 from django.apps import apps as django_apps
 from django.contrib.auth import authenticate, password_validation
@@ -51,6 +52,12 @@ class ProfileSerializer(serializers.ModelSerializer):
             return value
         if Currency.objects.exists() and not Currency.objects.filter(code=value).exists():
             raise serializers.ValidationError(f"{value} is not a supported currency.")
+        return value
+
+    def validate_timezone(self, value):
+        # Times in the app are shown in this zone, so it must be a real IANA zone (tzdata is pinned).
+        if value not in zoneinfo.available_timezones():
+            raise serializers.ValidationError("Choose a time zone from the list, e.g. Asia/Singapore.")
         return value
 
 

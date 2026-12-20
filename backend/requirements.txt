@@ -13,4 +13,5 @@ psycopg==3.3.10
 psycopg-binary==3.3.10
 python-dotenv==1.2.4
 redis==8.2.1
+tzdata==2026.6
 whitenoise==6.12.0
