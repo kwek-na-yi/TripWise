@@ -19,6 +19,7 @@ import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
 import type { GoalProgress, TripAnalytics } from "@/lib/types";
 import { Money } from "@/components/money";
+import { useAnalyticsDisplay } from "@/lib/analytics-display";
 
 function GoalModal({ tripId, goal, taken, currency, onClose, onSaved }: { tripId: number; goal: GoalProgress | null; taken: string[]; currency: string; onClose: () => void; onSaved: () => void }) {
   const toast = useToast();
@@ -93,20 +94,21 @@ export default function InsightsPage() {
   const res = useApi<TripAnalytics>(`/trips/${trip.id}/analytics`);
   const [editing, setEditing] = useState<GoalProgress | null | "new">(null);
   const [deleting, setDeleting] = useState<GoalProgress | null>(null);
-  const a = res.data;
-  const cur = trip.base_currency;
+  // Figures follow the SGD / local toggle; the goal editor keeps the raw trip-currency data.
+  const { a, cur, k, waiting } = useAnalyticsDisplay(res.data, trip.base_currency);
+  const rawGoal = (g: GoalProgress) => res.data?.goals.find((x) => x.category === g.category) ?? g;
 
   return (
     <div>
-      <PageHeader title="Expenses" subtitle="Observations, goals and who's carrying what." />
-      {res.loading ? (
+      <PageHeader title="Expenses" subtitle={k ? `Observations, goals and who's carrying what. Shown in ${cur} at today's rate (≈); switch to ${trip.base_currency} above for exact figures.` : "Observations, goals and who's carrying what."} />
+      {res.loading || waiting ? (
         <LoadingState />
       ) : res.error || !a ? (
         <ErrorState message={res.error?.message} onRetry={res.reload} />
       ) : (
         <div className="flex flex-col gap-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Forecast final spend" value={<Money amount={a.forecast} currency={cur} />} hint={toNumber(a.forecast_overrun) > 0 ? `${money(a.forecast_overrun, cur)} over budget` : toNumber(a.budget) > 0 ? "Within budget" : "No budget set"} tone={toNumber(a.forecast_overrun) > 0 ? "negative" : "default"} />
+            <Stat label="Forecast final spend" value={<Money amount={a.forecast} currency={cur} />} hint={toNumber(a.forecast_overrun) > 0 ? `${k ? "≈" : ""}${money(a.forecast_overrun, cur)} over budget` : toNumber(a.budget) > 0 ? "Within budget" : "No budget set"} tone={toNumber(a.forecast_overrun) > 0 ? "negative" : "default"} />
             <Stat label="Average per day" value={a.average_daily != null ? <Money amount={a.average_daily} currency={cur} /> : "—"} hint={a.timeline.elapsed_days ? `Over ${plural(a.timeline.elapsed_days, "day")} so far` : a.timeline.days_until_start === 0 ? "Trip starts today" : `Trip starts in ${plural(a.timeline.days_until_start, "day")}`} />
             <Stat label="Recommended per day" value={a.recommended_daily_allowance != null ? <Money amount={a.recommended_daily_allowance} currency={cur} /> : "—"} hint={a.recommended_daily_allowance == null ? "Needs a budget" : toNumber(a.recommended_daily_allowance) === 0 ? "Nothing left after expected spending" : `For the remaining ${plural(a.timeline.elapsed_days ? a.timeline.remaining_days : a.timeline.total_days, "day")}`} />
             <Stat label="Budget used" value={a.budget_utilisation ? `${a.budget_utilisation}%` : "—"} hint={a.expected_utilisation ? `${a.expected_utilisation}% once everything expected is paid` : undefined} />
@@ -153,7 +155,7 @@ export default function InsightsPage() {
               />
               <CardBody>
                 {a.goals.length === 0 ? (
-                  <EmptyState icon={<Target className="h-6 w-6" />} title="No goals yet" description={isManager ? `Set a target, e.g. food under ${money(toNumber(trip.budget) > 0 ? Math.round(toNumber(trip.budget) * 0.3) : 500, cur)}.` : "Trip admins can set spending goals."} className="py-6" />
+                  <EmptyState icon={<Target className="h-6 w-6" />} title="No goals yet" description={isManager ? `Set a target, e.g. food under ${money(toNumber(trip.budget) > 0 ? Math.round(toNumber(trip.budget) * 0.3) : 500, trip.base_currency)}.` : "Trip admins can set spending goals."} className="py-6" />
                 ) : (
                   <ul className="flex flex-col gap-4">
                     {a.goals.map((g) => {
@@ -168,7 +170,7 @@ export default function InsightsPage() {
                             </span>
                             {isManager && (
                               <span className="flex gap-1">
-                                <button type="button" aria-label={`Edit ${g.label} goal`} onClick={() => setEditing(g)} className="rounded-lg p-1.5 text-muted hover:bg-navy-100 hover:text-navy-800">
+                                <button type="button" aria-label={`Edit ${g.label} goal`} onClick={() => setEditing(rawGoal(g))} className="rounded-lg p-1.5 text-muted hover:bg-navy-100 hover:text-navy-800">
                                   <Pencil className="h-3.5 w-3.5" />
                                 </button>
                                 <button type="button" aria-label={`Delete ${g.label} goal`} onClick={() => setDeleting(g)} className="rounded-lg p-1.5 text-muted hover:bg-danger-soft hover:text-danger">
@@ -183,7 +185,7 @@ export default function InsightsPage() {
                               <Money amount={current} currency={cur} /> paid of <Money amount={target} currency={cur} />
                             </span>
                             <span className={clsx(toNumber(g.remaining) < 0 && "text-danger")}>
-                              {toNumber(g.remaining) < 0 ? `${money(-toNumber(g.remaining), cur)} over` : `${money(g.remaining, cur)} left`} · expected <Money amount={g.expected} currency={cur} />
+                              {k ? "≈" : ""}{toNumber(g.remaining) < 0 ? `${money(-toNumber(g.remaining), cur)} over` : `${money(g.remaining, cur)} left`} · expected <Money amount={g.expected} currency={cur} />
                             </span>
                           </div>
                         </li>
@@ -215,7 +217,7 @@ export default function InsightsPage() {
         </div>
       )}
       {editing && a && (
-        <GoalModal tripId={trip.id} goal={editing === "new" ? null : editing} taken={a.goals.map((g) => g.category)} currency={cur} onClose={() => setEditing(null)} onSaved={res.reload} />
+        <GoalModal tripId={trip.id} goal={editing === "new" ? null : editing} taken={a.goals.map((g) => g.category)} currency={trip.base_currency} onClose={() => setEditing(null)} onSaved={res.reload} />
       )}
       <ConfirmDialog
         open={!!deleting}

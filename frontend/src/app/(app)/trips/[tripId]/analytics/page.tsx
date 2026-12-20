@@ -10,28 +10,9 @@ import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { money, toNumber } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
-import { useDisplayMode, useReferenceRate } from "@/lib/rates";
+import { useAnalyticsDisplay } from "@/lib/analytics-display";
 import type { TripAnalytics } from "@/lib/types";
 import { Money } from "@/components/money";
-
-const TOP = ["budget", "actual", "pending", "overdue", "planned", "expected", "forecast", "daily_run_rate", "projected_additional", "remaining_budget", "remaining_after_expected", "forecast_overrun", "outstanding_reimbursements", "awaiting_confirmation", "average_daily", "recommended_daily_allowance"] as const;
-
-/** Every amount times k (rounded to cents); percentages and counts untouched. */
-function scaled(a: TripAnalytics, k: number, from: string, to: string): TripAnalytics {
-  // Server-written sentences quote amounts as "1,968.00 TWD": convert those too, so one page shows one currency.
-  const text = (t: string) => t.replace(new RegExp(`(-?[\\d,]+(?:\\.\\d+)?) ${from}\\b`, "g"), (_, n: string) => `≈${money(Number(n.replace(/,/g, "")) * k, to)}`);
-  const x = (v: string | number | null) => (v === null ? null : (Math.round(Number(v) * k * 100) / 100).toFixed(2));
-  const out = { ...a } as TripAnalytics;
-  for (const key of TOP) (out as unknown as Record<string, unknown>)[key] = x(a[key] as string | null);
-  out.categories = a.categories.map((c) => ({ ...c, actual: x(c.actual)!, expected: x(c.expected)! }));
-  out.daily = a.daily.map((d) => ({ ...d, amount: x(d.amount)!, cumulative: x(d.cumulative)! }));
-  out.members = a.members.map((m) => ({ ...m, paid_for_group: x(m.paid_for_group)!, personal_share: x(m.personal_share)!, paid_on_behalf_of_others: x(m.paid_on_behalf_of_others)!, net_balance: x(m.net_balance)! }));
-  out.forecast_method = text(a.forecast_method);
-  out.insights = a.insights.map((i) => ({ ...i, detail: text(i.detail) }));
-  out.health = { ...a.health, flags: a.health.flags.map((f) => ({ ...f, message: text(f.message), amount: f.amount == null ? f.amount : x(f.amount)! })) };
-  out.goals = a.goals.map((g) => ({ ...g, target: x(g.target)!, current: x(g.current)!, expected: x(g.expected)!, remaining: x(g.remaining)! }));
-  return out;
-}
 
 /** An amount; marked ≈ when converted from the trip currency at today's rate. */
 function Amt({ v, currency, from }: { v: string | null; currency: string; from: string | null }) {
@@ -46,16 +27,11 @@ function Amt({ v, currency, from }: { v: string | null; currency: string; from: 
 export default function AnalyticsPage() {
   const { trip } = useTrip();
   const res = useApi<TripAnalytics>(`/trips/${trip.id}/analytics`);
-  const { mode, home } = useDisplayMode();
   const tripCur = trip.base_currency;
   // SGD first: in home-currency mode the trip's totals are shown in SGD at today's rate (marked ≈).
-  const convert = mode === "home" && tripCur !== home;
-  const ref = useReferenceRate(tripCur, convert);
-  const k = convert && ref ? Number(ref.rate) : null;
-  const a = res.data && k ? scaled(res.data, k, tripCur, home) : res.data;
-  const cur = k ? home : tripCur;
+  const { a, cur, k, home, isSample, waiting } = useAnalyticsDisplay(res.data, tripCur);
 
-  if (res.loading || (convert && ref === undefined))
+  if (res.loading || waiting)
     return (
       <div>
         <PageHeader title="Analytics" />
@@ -81,7 +57,7 @@ export default function AnalyticsPage() {
         title="Analytics"
         subtitle={
           k
-            ? `Shown in ${home}: the trip's ${tripCur} totals at today's rate (≈${ref?.is_sample ? ", sample rate" : ""}). Switch to ${tripCur} above for exact figures. Reimbursements between members are not spending.`
+            ? `Shown in ${home}: the trip's ${tripCur} totals at today's rate (≈${isSample ? ", sample rate" : ""}). Switch to ${tripCur} above for exact figures. Reimbursements between members are not spending.`
             : `All figures in ${cur}, converted at each expense's stored rate. Reimbursements between members are not spending.`
         }
         actions={<HealthBadge health={a.health} />}
