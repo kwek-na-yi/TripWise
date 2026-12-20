@@ -299,6 +299,42 @@ function StopRow({
   );
 }
 
+const located = (s: ItineraryStop) => s.location?.latitude != null && s.location?.longitude != null;
+
+/** Straight-line km between two stops (for orientation only; real times come from the comparison). */
+function crowKm(a: ItineraryStop, b: ItineraryStop) {
+  const r = Math.PI / 180;
+  const [la1, lo1, la2, lo2] = [Number(a.location!.latitude) * r, Number(a.location!.longitude) * r, Number(b.location!.latitude) * r, Number(b.location!.longitude) * r];
+  const h = Math.sin((la2 - la1) / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin((lo2 - lo1) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+/** From the stop picked on the map to the next stop that has a place: compare real options or open directions. */
+function NextLeg({ stops, from, onCompare, onPick }: { stops: ItineraryStop[]; from: ItineraryStop; onCompare: (to: ItineraryStop) => void; onPick: (locationId: number) => void }) {
+  if (!located(from)) return null;
+  const next = stops.slice(stops.indexOf(from) + 1).find(located);
+  if (!next) return <p className="mt-2 px-1 text-xs text-muted">“{from.title}” is the last stop with a place on this day.</p>;
+  const km = crowKm(from, next);
+  const dir = `https://www.google.com/maps/dir/?api=1&origin=${from.location!.latitude},${from.location!.longitude}&destination=${next.location!.latitude},${next.location!.longitude}&travelmode=${km <= 1.2 ? "walking" : "transit"}`;
+  return (
+    <div className="mt-3 rounded-[var(--radius-card)] border border-line bg-white p-3.5 text-sm" data-testid="next-leg">
+      <div className="text-xs font-medium text-muted">Next stop</div>
+      <button type="button" onClick={() => onPick(next.location!.id)} className="mt-0.5 block max-w-full truncate text-left font-semibold text-navy-900 hover:underline">
+        {stops.indexOf(next) + 1}. {next.title}
+      </button>
+      <div className="text-xs text-muted">{km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`} in a straight line</div>
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        <Button size="sm" variant="secondary" onClick={() => onCompare(next)}>
+          Compare ways to get there
+        </Button>
+        <a href={dir} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-lg px-2.5 text-[13px] font-semibold text-navy-700 hover:underline">
+          Directions ↗
+        </a>
+      </div>
+    </div>
+  );
+}
+
 /** The day's money: members' own estimates next to what the group actually recorded for that date. */
 function DaySpendingCard({ tripId, date, s }: { tripId: number; date: string; s: DaySpending }) {
   const est = s.estimated;
@@ -694,7 +730,7 @@ function ItineraryInner() {
           </CardBody>
         </Card>
 
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6 xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto xl:overscroll-contain xl:pb-1">
           <div className={clsx(view === "list" && "hidden xl:block")}>
             <DayMap
               tripId={trip.id}
@@ -729,6 +765,7 @@ function ItineraryInner() {
                 </Button>
               </div>
             )}
+            {selectedStop && <NextLeg stops={day.stops} from={selectedStop} onCompare={(to) => setComparing({ from: selectedStop, to })} onPick={(id) => setMapLocation(id)} />}
           </div>
           {!planning && view === "list" && day.stops.length > 0 && (
             <Card className="border-navy-200 bg-gradient-to-br from-navy-50 to-white">
