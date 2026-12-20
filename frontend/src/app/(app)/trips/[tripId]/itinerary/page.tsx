@@ -26,6 +26,8 @@ import {
   Trash2,
   Unlock,
   UtensilsCrossed,
+  List as ListIcon,
+  Map as MapIcon,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Fragment, Suspense, useMemo, useState, type DragEvent } from "react";
@@ -38,7 +40,7 @@ import { Card, CardBody, PageHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/data";
 import { ConfirmDialog, Modal } from "@/components/ui/dialog";
 import { EmptyState, ErrorState, LoadingState, Notice } from "@/components/ui/feedback";
-import { Field, Input, Select } from "@/components/ui/form";
+import { Field, Input, SegmentedControl, Select } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
 import { formatDate, minutesToLabel } from "@/lib/format";
@@ -308,6 +310,7 @@ function ItineraryInner() {
   const locations = useApi<SavedLocation[]>(`/trips/${trip.id}/locations`);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [mapLocation, setMapLocation] = useState<number | null>(null);
+  const [view, setView] = useState<"list" | "map">("list");
   const [comparing, setComparing] = useState<{ from: ItineraryStop; to: ItineraryStop } | null>(null);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<ItineraryStop | null>(null);
@@ -331,6 +334,7 @@ function ItineraryInner() {
     }
     return map;
   }, [day]);
+  const selectedStop = mapLocation != null ? day?.stops.find((s) => s.location?.id === mapLocation) : undefined;
 
   async function run(fn: () => Promise<Itinerary | unknown>, ok?: string) {
     setBusy(true);
@@ -427,8 +431,22 @@ function ItineraryInner() {
         />
       )}
 
+      {/* Phones and tablets: one obvious switch between the plan and a large map. */}
+      <div id="day-view-switch" className="mb-4 scroll-mt-16 xl:hidden">
+        <SegmentedControl
+          aria-label="Show the day as"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "list", label: <span className="inline-flex items-center gap-1.5"><ListIcon className="h-4 w-4" /> Plan</span> },
+            { value: "map", label: <span className="inline-flex items-center gap-1.5"><MapIcon className="h-4 w-4" /> Map</span> },
+          ]}
+          className="w-full [&>button]:flex-1"
+        />
+      </div>
+
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <Card>
+        <Card className={clsx(view === "map" && "hidden xl:block")}>
           <CardBody className="p-3.5 sm:p-5">
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -522,7 +540,13 @@ function ItineraryInner() {
                     onEdit={() => setEditing(s)}
                     onDelete={() => setDeleting(s)}
                     highlighted={mapLocation != null && s.location?.id === mapLocation}
-                    onShowOnMap={() => setMapLocation(s.location?.id ?? null)}
+                    onShowOnMap={() => {
+                      setMapLocation(s.location?.id ?? null);
+                      if (window.matchMedia("(max-width: 1279px)").matches) {
+                        setView("map");
+                        requestAnimationFrame(() => document.getElementById("day-view-switch")?.scrollIntoView({ block: "start" }));
+                      }
+                    }}
                     onCompare={i > 0 && s.location?.latitude != null && day.stops[i - 1].location?.latitude != null ? () => setComparing({ from: day.stops[i - 1], to: s }) : undefined}
                     onMoveDay={() => {
                       setMoveTarget(String(days.find((d) => d.id !== day.id)?.id ?? ""));
@@ -558,17 +582,42 @@ function ItineraryInner() {
         </Card>
 
         <div className="flex flex-col gap-6">
-          <DayMap
-            tripId={trip.id}
-            day={day}
-            selectedLocationId={mapLocation}
-            onSelect={(id) => {
-              setMapLocation(id);
-              const stop = id != null ? day.stops.find((s) => s.location?.id === id) : undefined;
-              if (stop) document.getElementById(`stop-${stop.id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-            }}
-          />
-          {!planning && (
+          <div className={clsx(view === "list" && "hidden xl:block")}>
+            <DayMap
+              tripId={trip.id}
+              day={day}
+              tall={view === "map"}
+              selectedLocationId={mapLocation}
+              onSelect={(id) => {
+                setMapLocation(id);
+                const stop = id != null ? day.stops.find((s) => s.location?.id === id) : undefined;
+                if (stop) document.getElementById(`stop-${stop.id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+              }}
+            />
+            {view === "map" && selectedStop && (
+              <div className="mt-3 flex items-center gap-3 rounded-[var(--radius-card)] border border-navy-200 bg-white p-3.5 shadow-[var(--shadow-card)] xl:hidden">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-navy-900 text-sm font-semibold text-white">{day.stops.indexOf(selectedStop) + 1}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold text-navy-900">{selectedStop.title}</span>
+                  <span className="block truncate text-xs text-muted">
+                    {selectedStop.start_time ? formatTime12(hhmm(selectedStop.start_time)!) : "No time yet"}
+                    {selectedStop.location?.address ? ` · ${selectedStop.location.address}` : ""}
+                  </span>
+                </span>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setView("list");
+                    requestAnimationFrame(() => document.getElementById(`stop-${selectedStop.id}`)?.scrollIntoView({ block: "center" }));
+                  }}
+                >
+                  See in plan
+                </Button>
+              </div>
+            )}
+          </div>
+          {!planning && view === "list" && (
             <Card className="border-navy-200 bg-gradient-to-br from-navy-50 to-white">
               <CardBody>
                 <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-navy-900">
@@ -581,7 +630,7 @@ function ItineraryInner() {
               </CardBody>
             </Card>
           )}
-          <Card>
+          <Card className={clsx(view === "map" && "hidden xl:block")}>
             <CardBody>
               <h3 className="mb-3 font-semibold text-navy-900">Day at a glance</h3>
               <dl className="grid grid-cols-2 gap-3 text-sm">
