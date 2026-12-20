@@ -54,6 +54,7 @@ _Last updated: 21 December 2026_
 | #45 | `polish/itinerary-travel-notes` | Itinerary: the "travel time isn't set, timing assumes 0 minutes" note was repeated on every card (the connector already says it); now one quiet line per day. Day 2 on a phone is ~450px shorter | Merged |
 | #46 | `fix/insights-sgd-first` | Insights mixed NT$ and S$ in SGD mode (hints, goals, categories, charts, insight sentences). The Analytics conversion became a shared `useAnalyticsDisplay` hook used by both pages; the goal editor keeps raw trip-currency targets so saving never stores an SGD number as TWD | Merged |
 | #47 | `polish/not-found-and-error` | Branded 404 ("This page isn't on the map", Home / My trips) instead of Next's bare default; in-app error boundary keeps the navigation and offers Try again / Go home (verified with a temporary crashing page) | Merged |
+| #48 | `fix/google-button-phone-width` | Login/register scrolled sideways on phones: Google's button was drawn at a fixed 360px inside a 342px column. It now fits the column (200–360px); no overflow at 320/390, desktop unchanged | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
