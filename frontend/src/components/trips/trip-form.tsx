@@ -140,12 +140,15 @@ export function TripFormModal({ open, onClose, onSaved, trip }: { open: boolean;
         >
           <Input id="trip-destination" value={form.destination} onChange={set("destination")} placeholder="Taipei, Taiwan" invalid={!!errors.destination} autoComplete="off" />
         </Field>
-        <Field label="Start date" htmlFor="trip-start" error={errors.start_date} required>
-          <Input id="trip-start" type="date" value={form.start_date} onChange={set("start_date")} invalid={!!errors.start_date} />
-        </Field>
-        <Field label="End date" htmlFor="trip-end" error={errors.end_date} required hint={days ? `${days} ${days === 1 ? "day" : "days"}` : undefined}>
-          <Input id="trip-end" type="date" min={form.start_date || undefined} value={form.end_date} onChange={set("end_date")} invalid={!!errors.end_date} />
-        </Field>
+        {/* Start and end side by side, phones included. */}
+        <div className="grid grid-cols-2 gap-3 sm:col-span-2 sm:gap-4">
+          <Field label="Start date" htmlFor="trip-start" error={errors.start_date} required>
+            <Input id="trip-start" type="date" value={form.start_date} onChange={set("start_date")} invalid={!!errors.start_date} />
+          </Field>
+          <Field label="End date" htmlFor="trip-end" error={errors.end_date} required hint={days ? `${days} ${days === 1 ? "day" : "days"}` : undefined}>
+            <Input id="trip-end" type="date" min={form.start_date || undefined} value={form.end_date} onChange={set("end_date")} invalid={!!errors.end_date} />
+          </Field>
+        </div>
         <Field label={`Group budget in ${form.base_currency} (optional)`} htmlFor="trip-budget" error={errors.budget} hint="For the whole group. You can set or change it later." className="sm:col-span-2">
           <Input id="trip-budget" inputMode="decimal" value={form.budget} onChange={(e) => setForm((f) => ({ ...f, budget: e.target.value.replace(/[^0-9.]/g, "") }))} placeholder="e.g. 3000" className="tabular sm:max-w-xs" invalid={!!errors.budget} />
         </Field>
@@ -154,7 +157,7 @@ export function TripFormModal({ open, onClose, onSaved, trip }: { open: boolean;
           defaultOpen={!!trip}
           label={
             <span>
-              More options <span className="font-normal text-muted">· currencies {form.base_currency} and {form.destination_currency}, cover photo, notes</span>
+              More options <span className="font-normal text-muted">· {form.base_currency === form.destination_currency ? `currency ${form.base_currency}` : `currencies ${form.base_currency} and ${form.destination_currency}`}, cover photo, notes</span>
             </span>
           }
         >
