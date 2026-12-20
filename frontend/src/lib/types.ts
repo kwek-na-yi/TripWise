@@ -85,6 +85,7 @@ export interface Trip {
   cover_image: string | null;
   /** Freely licensed destination photo (Wikimedia Commons), used when no cover is uploaded. */
   destination_photo?: { url?: string; credit?: string; license?: string; license_url?: string; source_url?: string; reference_url?: string };
+  destination_photo_checked?: boolean;
   status: TripStatus;
   duration_days: number;
   members: Membership[];
