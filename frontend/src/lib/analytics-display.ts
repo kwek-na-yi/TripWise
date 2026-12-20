@@ -11,7 +11,9 @@ export function scaled(a: TripAnalytics, k: number, from: string, to: string): T
   // Server-written sentences quote amounts as "1,968.00 TWD": convert those too, so one page shows one currency.
   const text = (t: string) => t.replace(new RegExp(`(-?[\\d,]+(?:\\.\\d+)?) ${from}\\b`, "g"), (_, n: string) => `≈${money(Number(n.replace(/,/g, "")) * k, to)}`);
   const x = (v: string | number | null) => (v === null ? null : (Math.round(Number(v) * k * 100) / 100).toFixed(2));
-  const out = { ...a } as TripAnalytics;
+  // The converted figures are in `to` now: anything that reads `currency` (the budget meter, the
+  // health flags) must not convert them a second time.
+  const out = { ...a, currency: to } as TripAnalytics;
   for (const key of TOP) (out as unknown as Record<string, unknown>)[key] = x(a[key] as string | null);
   out.categories = a.categories.map((c) => ({ ...c, actual: x(c.actual)!, expected: x(c.expected)! }));
   out.daily = a.daily.map((d) => ({ ...d, amount: x(d.amount)!, cumulative: x(d.cumulative)! }));

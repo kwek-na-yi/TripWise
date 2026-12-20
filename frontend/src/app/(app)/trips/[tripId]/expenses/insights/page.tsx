@@ -135,7 +135,7 @@ export default function InsightsPage() {
                 )}
                 <div className="mt-5 border-t border-line pt-4">
                   <div className="mb-2 text-sm font-semibold text-navy-900">Financial health</div>
-                  <HealthFlags flags={a.health.flags} currency={a.currency} />
+                  <HealthFlags flags={a.health.flags} currency={a.currency} approx={!!k} />
                 </div>
                 <p className="mt-4 text-xs text-muted">How the forecast works: {a.forecast_method}</p>
               </CardBody>

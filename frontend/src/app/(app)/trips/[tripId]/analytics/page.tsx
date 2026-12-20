@@ -89,7 +89,7 @@ export default function AnalyticsPage() {
             <Card>
               <CardHeader title="Budget utilisation" />
               <CardBody>
-                <BudgetMeter a={a} />
+                <BudgetMeter a={a} approx={!!k} />
                 <dl className="mt-6 grid grid-cols-2 gap-4 text-sm">
                   <div>
                     <dt className="text-muted">Pending vendor payments</dt>
