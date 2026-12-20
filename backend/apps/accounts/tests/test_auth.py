@@ -78,6 +78,8 @@ class LoginTests(APITestCase):
         res = self.client.post("/api/auth/token/refresh/")
         self.assertEqual(res.status_code, 200)
         self.assertIn("access", res.data)
+        # The user comes back with the token, so the app needs no extra /auth/me call on load.
+        self.assertEqual(res.data["user"]["email"], "bob@example.com")
         old_cookie = self.client.cookies["tw_refresh"].value
         res2 = self.client.post("/api/auth/token/refresh/")
         self.assertEqual(res2.status_code, 200)

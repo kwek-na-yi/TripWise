@@ -17,7 +17,7 @@ from rest_framework.throttling import ScopedRateThrottle, SimpleRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
-from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
 from apps.core.exceptions import error_response
 
@@ -155,7 +155,13 @@ class RefreshView(APIView):
             _clear_refresh_cookie(response)
             return response
         data = serializer.validated_data
-        response = Response({"access": data["access"]})
+        body = {"access": data["access"]}
+        # The app restores a session on every page load; returning the user here saves it a second
+        # round trip to /auth/me before anything can be shown.
+        user = User.objects.select_related("profile").filter(pk=AccessToken(data["access"])["user_id"], is_active=True).first()
+        if user is not None:
+            body["user"] = MeSerializer(user, context={"request": request}).data
+        response = Response(body)
         if "refresh" in data:
             _set_refresh_cookie(response, data["refresh"])
         return response

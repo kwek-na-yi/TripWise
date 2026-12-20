@@ -62,6 +62,8 @@ function buildUrl(path: string, query?: Record<string, string | number | boolean
 
 export interface RefreshResult {
   token: string | null;
+  /** The signed-in user, sent with the token so a page load needs no separate /auth/me call. */
+  user?: unknown;
   /** The server couldn't be reached (offline, or the backend is down): the session may still be fine. */
   unreachable: boolean;
 }
@@ -79,7 +81,7 @@ export async function refreshSession(): Promise<RefreshResult> {
         if (!res.ok) return { token: null, unreachable: false };
         const data = await res.json();
         accessToken = data.access ?? null;
-        return { token: accessToken, unreachable: false };
+        return { token: accessToken, user: data.user, unreachable: false };
       })
       .catch((): RefreshResult => ({ token: null, unreachable: true }))
       .finally(() => {
