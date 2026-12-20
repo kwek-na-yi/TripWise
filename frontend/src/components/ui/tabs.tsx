@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { clsx } from "clsx";
+import { revealInStrip } from "@/lib/reveal";
 
 export function LinkTabs({ tabs }: { tabs: { href: string; label: string; exact?: boolean }[] }) {
   const pathname = usePathname();
@@ -13,6 +14,7 @@ export function LinkTabs({ tabs }: { tabs: { href: string; label: string; exact?
         return (
           <Link
             key={t.href}
+            ref={active ? revealInStrip : undefined}
             href={t.href}
             aria-current={active ? "page" : undefined}
             className={clsx(

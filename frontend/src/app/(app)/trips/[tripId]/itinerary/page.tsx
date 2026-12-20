@@ -53,6 +53,7 @@ import { formatTime12 } from "@/lib/time-input";
 import { useTrip } from "@/lib/trip-context";
 import { TimeField } from "@/components/ui/time-input";
 import type { DaySpending, Itinerary, ItineraryDay, ItineraryIssue, ItineraryStop, SavedLocation, StopKind, TripWeather } from "@/lib/types";
+import { revealInStrip } from "@/lib/reveal";
 
 const KIND_ICON: Record<StopKind, typeof MapPin> = { ACTIVITY: MapPin, MEAL: UtensilsCrossed, TRANSPORT: Train, REST: Coffee, STAY: BedDouble };
 
@@ -412,18 +413,6 @@ function WeatherChip({ w, active }: { w?: TripWeather["days"][number]; active: b
       <span className="sr-only">{w.summary}</span>
     </span>
   );
-}
-
-/**
- * Scrolls the day strip (not the page) so the selected day's tab is visible: opening
- * "?day=" for Day 6 on a phone otherwise leaves Days 1–4 showing and no visible selection.
- */
-function revealInStrip(el: HTMLElement | null) {
-  const strip = el?.parentElement;
-  if (!el || !strip) return;
-  const pad = 16;
-  if (el.offsetLeft - pad < strip.scrollLeft) strip.scrollTo({ left: el.offsetLeft - pad });
-  else if (el.offsetLeft + el.offsetWidth + pad > strip.scrollLeft + strip.clientWidth) strip.scrollTo({ left: el.offsetLeft + el.offsetWidth + pad - strip.clientWidth });
 }
 
 export default function ItineraryPage() {

@@ -3,6 +3,7 @@
 import { clsx } from "clsx";
 import { ChevronDown } from "lucide-react";
 import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { revealInStrip } from "@/lib/reveal";
 
 const control =
   "w-full min-h-10 rounded-[var(--radius-control)] border border-line-strong bg-white px-3 py-2 text-sm text-ink placeholder:text-slate-400 shadow-[0_1px_1px_rgb(16_29_53/0.03)] transition-colors hover:border-navy-300 focus:border-navy-500 focus:outline-none focus:ring-4 focus:ring-navy-100 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-muted";
@@ -84,6 +85,7 @@ export function SegmentedControl<T extends string>({ value, onChange, options, c
       {options.map((o) => (
         <button
           key={o.value}
+          ref={value === o.value ? revealInStrip : undefined}
           type="button"
           role="radio"
           aria-checked={value === o.value}

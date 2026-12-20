@@ -16,6 +16,7 @@ import { useApi } from "@/lib/hooks";
 import { useDisplayMode } from "@/lib/rates";
 import type { Conversion, Expense, ExpenseCategory, ExpenseStatus, ParsedExpense, PaymentMethod, SavedLocation, SplitMethod, Trip } from "@/lib/types";
 import { Money } from "@/components/money";
+import { revealInStrip } from "@/lib/reveal";
 
 interface Participant {
   included: boolean;
@@ -379,7 +380,7 @@ export function ExpenseFormModal({ trip, expense, open, onClose, onSaved }: { tr
         <Field label="Category">
           <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 scrollbar-none sm:flex-wrap sm:overflow-visible" role="radiogroup" aria-label="Category">
             {CATEGORIES.map((c) => (
-              <button key={c.value} type="button" role="radio" aria-checked={form.category === c.value} onClick={() => set("category", c.value)} className={clsx(chip(form.category === c.value), "shrink-0 whitespace-nowrap")}>
+              <button key={c.value} ref={form.category === c.value ? revealInStrip : undefined} type="button" role="radio" aria-checked={form.category === c.value} onClick={() => set("category", c.value)} className={clsx(chip(form.category === c.value), "shrink-0 whitespace-nowrap")}>
                 <c.icon className="h-3.5 w-3.5" /> {c.label}
               </button>
             ))}

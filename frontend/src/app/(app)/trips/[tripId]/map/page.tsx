@@ -41,6 +41,7 @@ import { useApi } from "@/lib/hooks";
 import { formatTime12 } from "@/lib/time-input";
 import { useTrip } from "@/lib/trip-context";
 import type { DayRoute, Itinerary, ItineraryDay, LocationCategory, MapStatus, PlaceSearchResult, SavedLocation } from "@/lib/types";
+import { revealInStrip } from "@/lib/reveal";
 
 const TripMap = dynamic(() => import("@/components/map/trip-map").then((m) => m.TripMap), { ssr: false, loading: () => <Skeleton className="h-full w-full rounded-none" /> });
 
@@ -816,6 +817,7 @@ function MapView() {
           {[{ id: null as number | null, label: "All places" }, ...days.map((d) => ({ id: d.id as number | null, label: `Day ${d.index}` }))].map((t) => (
             <button
               key={t.id ?? "all"}
+              ref={dayId === t.id ? revealInStrip : undefined}
               type="button"
               role="tab"
               aria-selected={dayId === t.id}
