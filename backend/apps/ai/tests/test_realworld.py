@@ -181,3 +181,22 @@ class BoardPlanningTests(APITestCase):
         self.assertEqual(res.status_code, 400)
         post.assert_not_called()
         self.assertFalse(AIDayPlan.objects.exists())
+
+    def test_travel_is_measured_past_stops_without_a_location(self, *_):
+        draft = self.draft(market_time="18:00")
+        draft["items"].insert(1, {"start_time": "12:00", "duration_minutes": 60, "title": "Lunch nearby", "kind": "MEAL", "reason": "Lunch"})
+        res, _ = self.post([draft])
+        items = {i["title"]: i for i in res.data["items"]}
+        self.assertIsNone(items["Lunch nearby"]["leg"])  # no place: no travel row of its own
+        leg = items["Shilin Night Market"]["leg"]
+        self.assertEqual((leg["from"], leg["status"]), ("Palace Museum", "ok"))
+        self.assertEqual(leg["gap_minutes"], 18 * 60 - (10 * 60 + 30) - 60)  # the lunch hour isn't travel time
+
+    def test_the_place_behind_tight_connections_can_be_left_out(self, *_):
+        draft = self.draft(market_time="18:00", include_zoo=True)
+        draft["items"][2]["start_time"] = "10:40"  # 10 min after the museum, far across town
+        draft["items"][1]["start_time"] = "12:20"  # market right after the zoo: closed and too tight
+        res, post = self.post([draft, draft])
+        self.assertEqual(post.call_count, 2)  # repair attempted
+        actions = [sg["action"] for sg in res.data["analysis"]["feasibility"]["suggestions"]]
+        self.assertIn(f"drop:{self.zoo.id}", actions)

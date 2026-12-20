@@ -339,6 +339,62 @@ test.describe.serial("TripWise core journeys", () => {
     await a.unrouteAll();
   });
 
+  test("11d. plan a day from picked board places; an unfit plan says why and offers fixes", async () => {
+    // AI answered here (never Gemini). The plan carries the server's travel and feasibility checks.
+    const sent: Record<string, unknown>[] = [];
+    const leg = {
+      from: "Bukchon Hanok Village", gap_minutes: 10, best: "transit", status: "ok", straight_km: 4.2, directions_url: "https://www.google.com/maps/dir/?api=1",
+      options: [{ mode: "transit", minutes: 35, distance_km: 5.1, approximate: true, steps: [{ kind: "walk", text: "", minutes: 5, distance_m: 300 }, { kind: "ride", text: "Take the Line 3 toward Ogeum (4 stops)", minutes: 12, distance_m: 4000 }] }],
+    };
+    const plan = (fits: boolean) => ({
+      id: 990002, day: 0, date: isoDate(20), request: "Plan the day around the places we picked.", preferences: { start_time: "10:00", end_time: "21:30", pace: "balanced", budget: "moderate", include_meals: true },
+      status: "DRAFT", title: "Hanok and dumplings", summary: "", rationale: "", version: 1, batch: "", model: "test", can_undo: false, created_at: "", updated_at: "",
+      items: [
+        { ref: "b1", source: "ai", start_time: "10:00", end_time: "11:30", duration_minutes: 90, title: "Bukchon Hanok Village", kind: "ACTIVITY", place_name: "Bukchon Hanok Village", place_id: 1, existing_stop_id: null, reason: "", notes: "", warnings: [], computed: [], distance_km: null, accepted: true, leg: null, hours: { status: "unverified", message: "Opening hours could not be verified. Please check with the venue before visiting.", today: "", source: "", checked_at: null } },
+        { ref: "b2", source: "ai", start_time: "11:40", end_time: "12:40", duration_minutes: 60, title: "Myeongdong Kyoja", kind: "MEAL", place_name: "Myeongdong Kyoja", place_id: 2, existing_stop_id: null, reason: "", notes: "", warnings: [], computed: fits ? [] : ["Only 10 min to get here from “Bukchon Hanok Village”, but it takes about 35 min by public transport."], distance_km: null, accepted: true, leg: fits ? { ...leg, gap_minutes: 60 } : leg, hours: { status: "open", message: "", today: "10:30 AM–9:00 PM", source: "OpenStreetMap via Geoapify", checked_at: "2026-12-21T02:00:00+00:00" } },
+      ],
+      analysis: {
+        mode: "only", selected_place_ids: [],
+        feasibility: fits ? { fits: true, reasons: [], suggestions: [] } : { fits: false, reasons: [{ code: "travel", text: "Myeongdong Kyoja: Only 10 min to get here from “Bukchon Hanok Village”, but it takes about 35 min by public transport." }], suggestions: [{ action: "pace:relaxed", text: "Try a relaxed pace with fewer stops" }] },
+      },
+    });
+    await a.route(/\/ai\/(trip-plans|plans|recommend)/, (route) => route.abort());
+    await a.route(/\/ai\/plans(\?.*)?$/, (route) => {
+      if (route.request().method() === "GET") return route.fulfill({ status: 200, json: [] });
+      sent.push(route.request().postDataJSON());
+      return route.fulfill({ status: 201, json: plan(sent.length > 1) });
+    });
+    await a.route(/\/ai\/plans\/990002$/, (route) => route.fulfill({ status: 204, body: "" }));
+
+    await a.goto(`/trips/${tripId}/itinerary`);
+    await a.getByRole("button", { name: "Plan with AI" }).click();
+    const picker = a.getByRole("list", { name: "Saved places" });
+    await picker.getByRole("checkbox", { name: /Bukchon Hanok Village/ }).click();
+    await picker.getByRole("checkbox", { name: /Myeongdong Kyoja/ }).click();
+    await expect(a.getByRole("list", { name: "Picked places" }).getByRole("listitem")).toHaveCount(2);
+    await a.getByRole("radio", { name: "Just these places" }).click();
+    await a.getByRole("button", { name: "Plan the day with 2 places" }).click();
+
+    expect(sent[0].mode).toBe("only");
+    expect((sent[0].place_ids as number[]).length).toBe(2);
+    const panel = a.getByTestId("plan-feasibility");
+    await expect(panel.getByText("Your selected activities may not fit into this day")).toBeVisible();
+    await expect(panel.getByText(/Only 10 min to get here/)).toBeVisible();
+    const travel = a.getByTestId("plan-leg");
+    await expect(travel.getByText("35 min by public transport")).toBeVisible();
+    await travel.getByRole("button", { name: "Steps" }).click();
+    await expect(travel.getByText("Take the Line 3 toward Ogeum (4 stops)")).toBeVisible();
+    await expect(a.getByText("Open 10:30 AM–9:00 PM that day")).toBeVisible();
+    await expect(a.getByText("Opening hours could not be verified. Please check with the venue before visiting.")).toBeVisible();
+
+    // One click: plan again at a relaxed pace, keeping the same picks.
+    await panel.getByRole("button", { name: "Try a relaxed pace with fewer stops" }).click();
+    await expect(a.getByTestId("plan-fits")).toBeVisible();
+    expect(sent[1].pace).toBe("relaxed");
+    expect(sent[1].place_ids).toEqual(sent[0].place_ids);
+    await a.unrouteAll();
+  });
+
   test("12. view analytics", async () => {
     await a.goto(`/trips/${tripId}/analytics`);
     await expect(a.getByRole("heading", { name: "Analytics", exact: true })).toBeVisible();

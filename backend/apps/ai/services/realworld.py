@@ -165,66 +165,63 @@ def _route(args):
 
 
 def compute_legs(items: list[dict], locations: dict, *, user=None) -> None:
-    """For each kept item, how to get there from the previous one (provider routes only)."""
-    chain = [i for i in items if i["source"] == "existing" or i.get("accepted", True)]
+    """For each kept item with a location, how to get there from the previous located item (provider routes only).
+
+    Items without a location (a generic "Lunch near Shilin") get no leg of their own; the journey is
+    measured past them, and the time they take is subtracted from the gap available for travel.
+    """
     for i in items:
         i["leg"] = None
     pairs = []
-    for prev, item in zip(chain, chain[1:]):
-        a, b = _coords(prev, locations), _coords(item, locations)
-        gap = None
-        ps, s = _to_min(prev.get("start_time")), _to_min(item.get("start_time"))
-        if ps is not None and s is not None:
-            gap = s - (ps + prev["duration_minutes"])
-        leg = {"from": prev["title"], "gap_minutes": gap, "options": [], "best": None, "status": "no_location", "straight_km": None, "directions_url": ""}
-        item["leg"] = leg
-        if not a or not b:
+    legs = []
+    last, last_end, busy_between = None, None, 0
+    for item in (i for i in items if i["source"] == "existing" or i.get("accepted", True)):
+        b = _coords(item, locations)
+        start = _to_min(item.get("start_time"))
+        end = start + item["duration_minutes"] if start is not None else None
+        if not b:
+            # A named sight we couldn't find on the map says so; a generic meal or break ("Lunch near Shilin") doesn't.
+            if item.get("place_name") and item["kind"] == "ACTIVITY" and last is not None:
+                item["leg"] = {"from": last["title"], "gap_minutes": None, "options": [], "best": None, "status": "no_location", "straight_km": None, "directions_url": ""}
+            busy_between += item["duration_minutes"]
             continue
-        if prev.get("place_id") and prev.get("place_id") == item.get("place_id"):
-            leg["status"] = "same_place"
-            continue
-        km = haversine_km(a, b)
-        leg["straight_km"] = round(km, 1)
-        leg["directions_url"] = directions_url(a, b, "walk" if km <= 1 else "transit")
-        if km < 0.05:
-            leg["status"] = "same_place"
-            continue
-        modes = (["walk"] if km <= WALK_MAX_KM else []) + (["transit"] if km >= TRANSIT_MIN_KM else [])
-        pairs.extend((leg, (a, b, m, user)) for m in modes)
-    if not geoapify.configured():
-        for i in items:
-            if i["leg"] and i["leg"]["status"] == "no_location" and i["leg"]["straight_km"] is not None:
-                i["leg"]["status"] = "unavailable"
-        return
-    results = _parallel(_route, [args for _, args in pairs])
+        if last is not None:
+            a = _coords(last, locations)
+            gap = start - last_end - busy_between if start is not None and last_end is not None else None
+            leg = {"from": last["title"], "gap_minutes": gap, "options": [], "best": None, "status": "ok", "straight_km": None, "directions_url": "", "_a": a, "_b": b}
+            item["leg"] = leg
+            km = haversine_km(a, b)
+            leg["straight_km"] = round(km, 1)
+            if (last.get("place_id") and last.get("place_id") == item.get("place_id")) or km < 0.05:
+                leg["status"] = "same_place"
+            else:
+                legs.append((item, leg))
+                modes = (["walk"] if km <= WALK_MAX_KM else []) + (["transit"] if km >= TRANSIT_MIN_KM else [])
+                pairs.extend((leg, (a, b, m, user)) for m in modes)
+        last, last_end, busy_between = item, end, 0
+    results = _parallel(_route, [args for _, args in pairs]) if geoapify.configured() else [None] * len(pairs)
     for (leg, _), r in zip(pairs, results):
         if r:
             leg["options"].append(r)
-    for item in items:
-        leg = item["leg"]
-        if not leg or leg["status"] == "same_place" or leg["straight_km"] is None:
-            continue
+    for item, leg in legs:
+        a, b = leg.pop("_a"), leg.pop("_b")
         opts = {o["mode"]: o for o in leg["options"]}
         if not opts:
             leg["status"] = "unavailable"
+            leg["directions_url"] = directions_url(a, b, "transit")
             continue
-        leg["status"] = "ok"
         walk, transit = opts.get("walk"), opts.get("transit")
-        best = walk if walk and (walk["minutes"] <= WALK_PREFERRED_MIN or not transit) else transit or walk
-        if transit and walk and transit["minutes"] >= walk["minutes"]:
-            best = walk
+        best = walk if walk and (walk["minutes"] <= WALK_PREFERRED_MIN or not transit or transit["minutes"] >= walk["minutes"]) else transit or walk
         leg["best"] = best["mode"]
-        leg["directions_url"] = directions_url(_coords_of_prev(items, item, locations), _coords(item, locations), best["mode"])
+        leg["directions_url"] = directions_url(a, b, best["mode"])
         if leg["gap_minutes"] is not None and best["minutes"] > max(leg["gap_minutes"], 0) and item["source"] != "existing":
             item["computed"].append(
                 f"Only {max(leg['gap_minutes'], 0)} min to get here from “{leg['from']}”, but it takes about {best['minutes']} min {MODE_LABEL[best['mode']]}."
             )
-
-
-def _coords_of_prev(items, item, locations):
-    chain = [i for i in items if i["source"] == "existing" or i.get("accepted", True)]
-    idx = chain.index(item)
-    return _coords(chain[idx - 1], locations)
+    for item in items:
+        if item["leg"]:
+            item["leg"].pop("_a", None)
+            item["leg"].pop("_b", None)
 
 
 # --- Feasibility --------------------------------------------------------------------------
@@ -279,6 +276,19 @@ def feasibility(items: list[dict], locations: dict, prefs: dict, analysis: dict)
             name = locations[r["place_id"]].name if r["place_id"] in locations else "this place"
             why = "it's closed that day" if r["code"] == "closed" else "it's far from the rest" if r["code"] == "far" else "it didn't fit"
             suggestions.append({"action": f"drop:{r['place_id']}", "text": f"Leave out {name} ({why}) and plan it on another day"})
+    # The selected place behind most of the tight connections (to it and from it) is the one to move.
+    blame: dict[int, int] = {}
+    by_title = {i["title"]: i for i in kept}
+    for i in kept:
+        if any(m.startswith("Only ") for m in i.get("computed", [])):
+            for pid in (i.get("place_id"), (by_title.get((i.get("leg") or {}).get("from")) or {}).get("place_id")):
+                if pid in selected:
+                    blame[pid] = blame.get(pid, 0) + 1
+    if blame:
+        worst = max(blame, key=lambda pid: (blame[pid], -selected.index(pid)))
+        if blame[worst] >= 2 or len(blame) == 1:
+            if not any(sg["action"] == f"drop:{worst}" for sg in suggestions):
+                suggestions.append({"action": f"drop:{worst}", "text": f"Leave out {locations[worst].name} (the longest trips are to and from it) and plan it on another day"})
     if codes & {"too_many"} and len(sel_locs) > 2:
         least = min(sel_locs, key=lambda loc: (getattr(loc, "keen", 0) or 0, -(loc.estimated_duration_minutes or 90)))
         if not any(s["action"] == f"drop:{least.id}" for s in suggestions):

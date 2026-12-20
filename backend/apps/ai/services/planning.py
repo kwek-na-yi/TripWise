@@ -19,6 +19,8 @@ from datetime import time
 from django.conf import settings
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from django.utils import timezone as dj_tz
+from django.utils.dateparse import parse_datetime
 
 from apps.core.exceptions import BusinessRuleError
 from apps.itinerary import services as itinerary
@@ -43,7 +45,7 @@ MODES = {
     "suggest": "Suggest places yourself, favouring the group's saved places.",
 }
 # Bump when SYSTEM/TRIP_SYSTEM change, so cached answers written under older rules are not reused.
-RULES_VERSION = "2026-12-21+board+travel"  # bump when the planning rules change, so cached drafts follow them
+RULES_VERSION = "2026-12-21+board+travel.2"  # bump when the planning rules change, so cached drafts follow them
 TIME_RE = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
 
 ITEM_SCHEMA = {
@@ -415,7 +417,7 @@ def create_plan(*, trip, day, user, request_text: str, prefs: dict, fresh: bool 
     )
     check(plan, user=user)
     problems = _needs_repair(plan.items)
-    if problems and not fresh:
+    if problems:
         plan = _repair(plan, problems, user=user, selected=selected) or plan
     plan.save()
     return plan
@@ -562,7 +564,9 @@ def apply(plan: AIDayPlan, *, user, refs: list[str] | None = None, report: dict 
         if hrs.get("status") == "unverified":
             note_bits.append("Opening hours could not be verified. Please check with the venue before visiting.")
         elif hrs.get("today"):
-            note_bits.append(f"Open {hrs['today']} that day ({hrs.get('source')}, checked {str(hrs.get('checked_at') or '')[:10]}).")
+            checked = parse_datetime(hrs.get("checked_at") or "")
+            when = f", checked {dj_tz.localtime(checked):%d %b %Y}" if checked and dj_tz.is_aware(checked) else ""
+            note_bits.append(f"Open {hrs['today']} that day ({hrs.get('source')}{when}).")
         if item["source"] == "ai":
             note_bits.append("Suggested by TripWise AI. Check prices before you go.")
         data = {

@@ -242,6 +242,10 @@ export interface SavedLocation extends Omit<LocationRef, "category"> {
   photo_source_url?: string;
   reference_url?: string;
   photo_checked_at?: string | null;
+  /** OpenStreetMap opening_hours, from the places provider (never AI-written); empty when unknown. */
+  opening_hours?: string;
+  website?: string;
+  details_checked_at?: string | null;
   visited: boolean;
   added_by: UserSummary | null;
   is_restaurant: boolean;
@@ -635,6 +639,51 @@ export interface PlanItem {
   computed: string[];
   distance_km: number | null;
   accepted: boolean;
+  /** How to get here from the previous kept item (provider routes only). */
+  leg?: PlanLeg | null;
+  /** Opening hours check for this visit (OpenStreetMap via Geoapify), or null for generic items. */
+  hours?: PlanHours | null;
+}
+
+export interface TravelOption {
+  mode: "walk" | "transit" | "drive";
+  minutes: number;
+  distance_km: number;
+  approximate: boolean;
+  steps: { kind: "walk" | "ride"; text: string; minutes: number; distance_m: number }[];
+}
+
+export interface PlanLeg {
+  from: string;
+  gap_minutes: number | null;
+  options: TravelOption[];
+  best: TravelOption["mode"] | null;
+  status: "ok" | "unavailable" | "no_location" | "same_place";
+  straight_km: number | null;
+  directions_url: string;
+}
+
+export interface PlanHours {
+  status: "open" | "closed" | "conflict" | "unverified";
+  message: string;
+  today: string;
+  source: string;
+  checked_at: string | null;
+}
+
+export interface PlanFeasibility {
+  fits: boolean;
+  reasons: { code: string; text: string; place_id?: number }[];
+  suggestions: { action: string; text: string }[];
+}
+
+export interface PlanAnalysis {
+  mode?: "only" | "mix" | "suggest";
+  selected_place_ids?: number[];
+  not_included?: { place_id: number; name: string; reason: string }[];
+  feasibility?: PlanFeasibility;
+  repaired?: string[];
+  provider_note?: string;
 }
 
 export interface AIDayPlan {
@@ -648,6 +697,7 @@ export interface AIDayPlan {
   summary: string;
   rationale: string;
   items: PlanItem[];
+  analysis?: PlanAnalysis;
   version: number;
   batch: string;
   model: string;
