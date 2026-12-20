@@ -75,3 +75,21 @@ export function usePhotoLookup(tripId: number, needed: boolean, onFound: () => v
       .catch(() => {});
   }, [tripId, needed, onFound]);
 }
+
+/**
+ * Same idea for trip covers: asks the server to look up destination photos for the user's trips
+ * never checked. Trips already checked cost nothing (the server skips them without outside calls).
+ */
+export function useCoverLookup(trips: { cover_image: string | null; destination_photo?: { url?: string } }[] | undefined, onFound: () => void) {
+  const rounds = useRef(0);
+  const needed = !!trips?.some((t) => !t.cover_image && !t.destination_photo?.url);
+  useEffect(() => {
+    if (!needed || rounds.current >= 2) return;
+    rounds.current += 1;
+    api<{ checked: number }>(`/trips/cover-photos`, { method: "POST" })
+      .then((r) => {
+        if (r.checked > 0) onFound();
+      })
+      .catch(() => {});
+  }, [needed, onFound]);
+}

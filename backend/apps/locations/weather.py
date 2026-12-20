@@ -45,8 +45,11 @@ def _where(trip) -> dict | None:
         lng = sum(float(b) for _, b in pts) / len(pts)
         return {"latitude": round(lat, 3), "longitude": round(lng, 3), "label": "Around your saved places", "basis": "saved_places"}
     name = trip.destination.split(",")[0].strip()
-    if not name:
-        return None
+    return geocode(name) if name else None
+
+
+def geocode(name: str) -> dict | None:
+    """Centre of a named place (Open-Meteo geocoding, keyless, cached 30 days)."""
     key = external.cache_key("om-geocode", name.lower())
     hit = external.cached(key)
     if hit is None:

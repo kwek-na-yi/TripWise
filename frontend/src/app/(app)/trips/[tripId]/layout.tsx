@@ -1,5 +1,6 @@
 "use client";
 
+import { useCoverLookup } from "@/components/place-photo";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { clsx } from "clsx";
@@ -105,6 +106,7 @@ export default function TripLayout({ children }: LayoutProps<"/trips/[tripId]">)
   const pathname = usePathname();
   const res = useApi<Trip>(`/trips/${tripId}`);
   useRegisterShellTrip(res.data ?? null);
+  useCoverLookup(res.data ? [res.data] : undefined, res.reload);
 
   if (res.loading && !res.data) return <TripSkeleton />;
   if (res.error) {

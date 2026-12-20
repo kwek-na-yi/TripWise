@@ -101,6 +101,13 @@ set `PROVIDER_USER_AGENT` (e.g. `TripWise/1.0 (https://your-domain; ops@your-dom
 
 Restaurants that are not notable enough for Wikipedia simply have no photo. Nothing is substituted.
 
+**Trip covers.** A trip without an uploaded cover gets a photo of its destination: the first part of
+`destination` ("Taipei" from "Taipei, Taiwan") is geocoded with Open-Meteo, its Wikipedia article is
+fetched by title, and the photo is accepted only if the article's coordinates are within 30 km of the
+geocoded point (so "Paris, Texas" never shows Paris, France; disambiguation pages have no coordinates).
+Pages call `POST /api/trips/cover-photos/` (three of the user's unchecked trips per call). Changing the
+destination clears the photo. Credits are shown on the cover.
+
 ## Food data
 
 Ratings, reviews, opening hours and prices are **never invented**. Members' entries are labelled as

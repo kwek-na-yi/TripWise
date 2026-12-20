@@ -77,6 +77,8 @@ export interface Trip {
   budget: Money;
   description: string;
   cover_image: string | null;
+  /** Freely licensed destination photo (Wikimedia Commons), used when no cover is uploaded. */
+  destination_photo?: { url?: string; credit?: string; license?: string; license_url?: string; source_url?: string; reference_url?: string };
   status: TripStatus;
   duration_days: number;
   members: Membership[];
@@ -139,6 +141,9 @@ export interface LocationRef {
   latitude: string | null;
   longitude: string | null;
   category: string;
+  photo_url?: string;
+  photo_credit?: string;
+  photo_license?: string;
 }
 
 export interface ExpenseSplit {

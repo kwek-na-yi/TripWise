@@ -94,6 +94,11 @@ def find_photo(name: str, lat: float, lng: float, *, user=None) -> dict | None:
     best = min(candidates, key=lambda g: g.get("dist", RADIUS_M))
     pages = _get(WIKI_API, {"action": "query", "prop": "pageimages|info|pageprops", "piprop": "name", "pilicense": "free", "inprop": "url", "ppprop": "wikibase_item", "pageids": best["pageid"]}, "pageimage", user)
     page = next(iter(pages.get("query", {}).get("pages", [])), {})
+    return _photo_for_page(page, user)
+
+
+def _photo_for_page(page: dict, user=None) -> dict | None:
+    """The page's representative photo (Wikidata P18, else lead image) if it is a free Commons photograph."""
     options = []
     item = page.get("pageprops", {}).get("wikibase_item")
     if item:
@@ -124,6 +129,53 @@ def find_photo(name: str, lat: float, lng: float, *, user=None) -> dict | None:
         "photo_source_url": ii.get("descriptionurl", "")[:600],
         "reference_url": page.get("fullurl", "")[:600],
     }
+
+
+def _km(lat1, lng1, lat2, lng2) -> float:
+    import math
+
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = p2 - p1, math.radians(lng2 - lng1)
+    return 6371 * 2 * math.asin(math.sqrt(math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2))
+
+
+CITY_RADIUS_KM = 30
+
+
+def find_destination_photo(name: str, lat: float, lng: float, *, user=None) -> dict | None:
+    """Photo of a city or region: its article by name, accepted only if the article's own
+    coordinates are within CITY_RADIUS_KM of the geocoded destination (so "Paris, Texas" never
+    gets a photo of Paris, France; disambiguation pages have no coordinates and are rejected)."""
+    pages = _get(
+        WIKI_API,
+        {"action": "query", "titles": name, "redirects": 1, "prop": "coordinates|pageimages|info|pageprops", "piprop": "name", "pilicense": "free", "inprop": "url", "ppprop": "wikibase_item"},
+        "city",
+        user,
+    )
+    page = next(iter(pages.get("query", {}).get("pages", [])), {})
+    coords = (page.get("coordinates") or [None])[0]
+    if page.get("missing") or not coords or _km(lat, lng, coords["lat"], coords["lon"]) > CITY_RADIUS_KM:
+        return None
+    return _photo_for_page(page, user)
+
+
+def refresh_trip_covers(trips, *, user=None, limit: int = 3) -> int:
+    """Look up destination photos for up to ``limit`` of these trips not checked yet."""
+    from . import weather
+
+    done = 0
+    for trip in trips.filter(destination_photo_checked_at__isnull=True).order_by("id")[:limit]:
+        name = trip.destination.split(",")[0].strip()
+        try:
+            where = weather.geocode(name) if name else None
+            photo = find_destination_photo(name, where["latitude"], where["longitude"], user=user) if where else None
+        except external.ProviderError:
+            break
+        trip.destination_photo = {k.removeprefix("photo_"): v for k, v in photo.items()} if photo else {}
+        trip.destination_photo_checked_at = timezone.now()
+        trip.save(update_fields=["destination_photo", "destination_photo_checked_at", "updated_at"])
+        done += 1
+    return done
 
 
 EMPTY = {"photo_url": "", "photo_credit": "", "photo_license": "", "photo_license_url": "", "photo_source_url": "", "reference_url": ""}

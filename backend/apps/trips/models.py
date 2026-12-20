@@ -34,6 +34,10 @@ class Trip(TimeStampedModel):
     budget = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     description = models.TextField(blank=True, max_length=2000)
     cover_image = models.ImageField(upload_to=cover_upload_path, null=True, blank=True)
+    # A freely licensed photo of the destination (Wikimedia Commons; see locations/photos.py), shown
+    # when no cover has been uploaded. {} when none was found; null checked_at means not looked up yet.
+    destination_photo = models.JSONField(default=dict, blank=True)
+    destination_photo_checked_at = models.DateTimeField(null=True, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="created_trips")
     members = models.ManyToManyField(settings.AUTH_USER_MODEL, through="TripMembership", related_name="trips")
 

@@ -183,9 +183,21 @@ function StopRow({
       )}
       <div className={clsx("relative flex gap-2.5 rounded-xl border bg-white p-3 transition-[box-shadow,border-color] sm:gap-3 sm:p-3.5 hover:border-navy-200 hover:shadow-[var(--shadow-card)]", critical ? "border-danger/40" : "border-line", highlighted && "ring-2 ring-navy-400 ring-offset-1", stop.visited && "opacity-70", drag?.draggable && "cursor-grab active:cursor-grabbing")}>
         <div className="flex w-14 shrink-0 flex-col items-center gap-1 sm:w-16">
-          <span className={clsx("flex h-9 w-9 items-center justify-center rounded-xl sm:h-10 sm:w-10", stop.visited ? "bg-success-soft text-success" : "bg-navy-100 text-navy-700")}>
-            {stop.visited ? <CheckCircle2 className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
-          </span>
+          {stop.location?.photo_url && !stop.visited ? (
+            // eslint-disable-next-line @next/next/no-img-element -- Wikimedia Commons thumbnail
+            <img
+              src={stop.location.photo_url}
+              alt=""
+              title={`Photo: ${stop.location.photo_credit || "Unknown author"}, ${stop.location.photo_license}, Wikimedia Commons`}
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              className="h-11 w-11 rounded-xl object-cover ring-1 ring-line sm:h-12 sm:w-12"
+            />
+          ) : (
+            <span className={clsx("flex h-9 w-9 items-center justify-center rounded-xl sm:h-10 sm:w-10", stop.visited ? "bg-success-soft text-success" : "bg-navy-100 text-navy-700")}>
+              {stop.visited ? <CheckCircle2 className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
+            </span>
+          )}
           <span className="whitespace-nowrap text-xs font-semibold tabular text-navy-900">{start ? formatTime12(start) : "—"}</span>
         </div>
         <div className="min-w-0 flex-1">

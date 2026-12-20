@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays, CalendarRange, Compass, MapPin, Receipt, Sparkles, UserPlus, Wallet } from "lucide-react";
 import { ActivityFeed } from "@/components/activity-feed";
 import { BudgetMeter, HealthBadge, HealthFlags } from "@/components/finance";
-import { TripCover } from "@/components/trips/trip-card";
+import { CoverCredit, TripCover } from "@/components/trips/trip-card";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Avatar, Badge, ProgressBar } from "@/components/ui/data";
@@ -38,7 +38,8 @@ export default function TripOverviewPage() {
         <div className="h-44 sm:h-56">
           <TripCover trip={trip} />
         </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-navy-950/80 via-navy-950/20 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/50 to-navy-950/10" />
+        <CoverCredit trip={trip} link />
         <div className="absolute inset-x-0 bottom-0 p-5 text-white sm:p-7">
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{trip.name}</h1>
           <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-navy-100/90">

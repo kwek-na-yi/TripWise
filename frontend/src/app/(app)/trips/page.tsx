@@ -1,5 +1,6 @@
 "use client";
 
+import { useCoverLookup } from "@/components/place-photo";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Compass, Plus, Ticket } from "lucide-react";
@@ -20,6 +21,7 @@ export default function MyTripsPage() {
   const [filter, setFilter] = useState<Filter>("ALL");
   const trips = useApi<Trip[]>("/trips", filter === "ALL" ? undefined : { status: filter });
   const finance = useApi<Overview>("/overview");
+  useCoverLookup(trips.data, trips.reload);
   const [creating, setCreating] = useState(false);
   const [joining, setJoining] = useState(false);
   const financeById = new Map((finance.data?.trips ?? []).map((r) => [r.trip.id, r.finance]));
