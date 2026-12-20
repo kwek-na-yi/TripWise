@@ -261,20 +261,23 @@ export default function ManageTripPage() {
                         {m.user.email} · joined {formatDate(m.joined_at)}
                       </div>
                     </div>
-                    {isAdmin ? (
-                      <Select value={m.role} onChange={(e) => changeRole(m, e.target.value as Role)} className="w-36" aria-label={`Role for ${m.user.name}`}>
-                        <option value="ADMIN">Admin</option>
-                        <option value="CO_ADMIN">Co-admin</option>
-                        <option value="MEMBER">Member</option>
-                      </Select>
-                    ) : (
-                      <Badge tone={m.role === "MEMBER" ? "neutral" : "navy"}>{ROLE_LABEL[m.role]}</Badge>
-                    )}
-                    {canRemove && (
-                      <Button variant="ghost" size="icon" onClick={() => setRemoving(m)} aria-label={`Remove ${m.user.name}`}>
-                        <UserMinus className="h-4 w-4" />
-                      </Button>
-                    )}
+                    {/* Phones: role and remove sit on their own row, lined up under the name. */}
+                    <div className="flex basis-full items-center gap-2 pl-[52px] sm:w-48 sm:basis-auto sm:pl-0">
+                      {isAdmin ? (
+                        <Select value={m.role} onChange={(e) => changeRole(m, e.target.value as Role)} className="w-36!" aria-label={`Role for ${m.user.name}`}>
+                          <option value="ADMIN">Admin</option>
+                          <option value="CO_ADMIN">Co-admin</option>
+                          <option value="MEMBER">Member</option>
+                        </Select>
+                      ) : (
+                        <Badge tone={m.role === "MEMBER" ? "neutral" : "navy"}>{ROLE_LABEL[m.role]}</Badge>
+                      )}
+                      {canRemove && (
+                        <Button variant="ghost" size="sm" onClick={() => setRemoving(m)} aria-label={`Remove ${m.user.name}`} icon={<UserMinus className="h-4 w-4" />}>
+                          <span className="sm:sr-only">Remove</span>
+                        </Button>
+                      )}
+                    </div>
                   </li>
                 );
               })}

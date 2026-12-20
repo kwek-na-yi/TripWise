@@ -203,7 +203,7 @@ function Transactions() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           {/* Stretched button: the whole row opens the expense; amounts stay separately focusable. */}
-                          <button type="button" onClick={() => setSelectedId(e.id)} className="truncate text-left font-semibold text-navy-900 outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-navy-400">
+                          <button type="button" onClick={() => setSelectedId(e.id)} className="line-clamp-2 text-left font-semibold leading-snug text-navy-900 outline-none sm:truncate after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-navy-400">
                             {e.description}
                           </button>
                           {e.has_receipt && <Paperclip className="h-3.5 w-3.5 shrink-0 text-muted" aria-label="Has receipt" />}
@@ -217,8 +217,8 @@ function Transactions() {
                           ) : (
                             <span>Payer not decided</span>
                           )}
-                          <span aria-hidden="true">·</span>
-                          <span className="shrink-0">{e.splits.length} sharing</span>
+                          <span aria-hidden="true" className="hidden sm:inline">·</span>
+                          <span className="hidden shrink-0 sm:inline">{e.splits.length} sharing</span>
                           {sort === "deadline" && e.payment_deadline && (
                             <>
                               <span aria-hidden="true">·</span>
@@ -232,8 +232,9 @@ function Transactions() {
                             </>
                           )}
                         </div>
-                        <div className="mt-1 sm:hidden">
+                        <div className="mt-1 flex items-center gap-2 text-xs text-muted sm:hidden">
                           <Badge tone={st.tone}>{st.label}</Badge>
+                          <span className="whitespace-nowrap">{e.splits.length} sharing</span>
                         </div>
                       </div>
                       <div className="hidden sm:block">
@@ -241,7 +242,7 @@ function Transactions() {
                       </div>
                       <div className="relative z-10 shrink-0 text-right">
                         <div className="font-semibold tabular text-navy-900"><Money amount={e.amount} currency={e.currency} rate={expenseRate(e, trip.base_currency)} /></div>
-                        <div className="text-xs tabular text-muted">{share ? <>Your share <Money amount={share.share_amount} currency={e.currency} rate={expenseRate(e, trip.base_currency)} /></> : "Not involved"}</div>
+                        <div className="text-xs tabular text-muted">{share ? <><span className="hidden sm:inline">Your share </span><span className="sm:hidden">Yours </span><Money amount={share.share_amount} currency={e.currency} rate={expenseRate(e, trip.base_currency)} /></> : "Not involved"}</div>
                       </div>
                     </div>
                   );
