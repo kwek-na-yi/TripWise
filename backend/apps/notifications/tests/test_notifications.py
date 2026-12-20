@@ -112,6 +112,44 @@ class DeadlineReminderTests(APITestCase):
         self.assertEqual(deadline_reminders(), 1)
         self.assertTrue(Notification.objects.filter(kind="PAYMENT_DUE_SOON", user=self.alice).exists())
 
+    def test_paying_removes_the_overdue_reminder(self):
+        eid = self.expense(self.today - timedelta(days=2), payer=self.alice)
+        self.assertEqual(deadline_reminders(), 1)
+        res = self.client.post(f"/api/trips/{self.trip.id}/expenses/{eid}/status/", {"status": "PAID"}, format="json")
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertFalse(Notification.objects.filter(kind__in=["PAYMENT_OVERDUE", "PAYMENT_DUE_SOON"]).exists())
+        self.assertEqual(deadline_reminders(), 0)  # and none comes back
+
+    def test_editing_to_paid_moving_deadline_or_deleting_clears_reminders(self):
+        eid = self.expense(self.today - timedelta(days=1), payer=self.alice)
+        deadline_reminders()
+        url = f"/api/trips/{self.trip.id}/expenses/{eid}/"
+        # A new deadline: the old "overdue" is no longer true; a fresh reminder follows when due.
+        self.client.patch(url, {"payment_deadline": (self.today + timedelta(days=1)).isoformat()}, format="json")
+        self.assertFalse(Notification.objects.filter(kind="PAYMENT_OVERDUE").exists())
+        deadline_reminders()
+        self.assertTrue(Notification.objects.filter(kind="PAYMENT_DUE_SOON").exists())
+        # Marked paid through the edit form.
+        self.client.patch(url, {"status": "PAID"}, format="json")
+        self.assertFalse(Notification.objects.filter(kind="PAYMENT_DUE_SOON").exists())
+        # Deleting also removes them.
+        other = self.expense(self.today - timedelta(days=1), payer=self.alice)
+        deadline_reminders()
+        self.assertTrue(Notification.objects.filter(dedupe_key__startswith=f"deadline:{other}:").exists())
+        self.assertEqual(self.client.delete(f"/api/trips/{self.trip.id}/expenses/{other}/").status_code, 204)
+        self.assertFalse(Notification.objects.filter(dedupe_key__startswith=f"deadline:{other}:").exists())
+
+    def test_old_stale_reminders_are_tidied_on_the_next_check(self):
+        from apps.expenses.models import Expense
+
+        eid = self.expense(self.today - timedelta(days=2), payer=self.alice)
+        deadline_reminders()
+        # Paid behind the services' back (as data from before this fix would be).
+        Expense.objects.filter(pk=eid).update(status="PAID")
+        self.assertTrue(Notification.objects.filter(kind="PAYMENT_OVERDUE").exists())
+        self.client.get("/api/notifications/unread-count/")
+        self.assertFalse(Notification.objects.filter(kind="PAYMENT_OVERDUE").exists())
+
     def test_far_paid_and_planned_skipped(self):
         self.expense(self.today + timedelta(days=10), payer=self.bob)
         self.expense(self.today - timedelta(days=1), payer=self.bob, status="PLANNED")
