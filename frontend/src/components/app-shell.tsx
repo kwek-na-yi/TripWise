@@ -28,6 +28,7 @@ import { formatDateRange } from "@/lib/format";
 import { useChatUnread, useUnreadCount } from "@/lib/notifications";
 import { TRIP_SECTIONS, activeSection } from "@/lib/trip-nav";
 import type { Trip } from "@/lib/types";
+import { useMenuKeyboard } from "@/components/ui/menu";
 
 /* ------------------------------------------------------------------ */
 /* Navigation model                                                     */
@@ -86,16 +87,15 @@ function UserMenu({ onNavigate }: { onNavigate?: () => void }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const closeMenu = useCallback(() => setOpen(false), []);
+  useMenuKeyboard(menuRef, buttonRef, open, closeMenu);
 
   useEffect(() => {
     const onDoc = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", onDoc);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDoc);
-      document.removeEventListener("keydown", onKey);
-    };
+    return () => document.removeEventListener("mousedown", onDoc);
   }, []);
 
   if (!user) return null;
@@ -105,7 +105,7 @@ function UserMenu({ onNavigate }: { onNavigate?: () => void }) {
   };
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-white/[0.06]" aria-haspopup="menu" aria-expanded={open}>
+      <button ref={buttonRef} onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-white/[0.06]" aria-haspopup="menu" aria-expanded={open}>
         <Avatar id={user.id} name={user.name} src={user.profile.avatar} size={34} className="ring-navy-800" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold text-white">{user.name}</span>
@@ -114,7 +114,7 @@ function UserMenu({ onNavigate }: { onNavigate?: () => void }) {
         <ChevronsUpDown className="h-4 w-4 shrink-0 text-navy-300" />
       </button>
       {open && (
-        <div role="menu" className="absolute bottom-full left-0 right-0 z-40 mb-2 overflow-hidden rounded-xl border border-line bg-white py-1.5 shadow-[var(--shadow-pop)] animate-fade-in">
+        <div ref={menuRef} role="menu" aria-label="Account" className="absolute bottom-full left-0 right-0 z-40 mb-2 overflow-hidden rounded-xl border border-line bg-white py-1.5 shadow-[var(--shadow-pop)] animate-fade-in">
           <Link role="menuitem" href="/profile" onClick={close} className="flex items-center gap-2.5 px-4 py-2 text-sm text-ink hover:bg-navy-50">
             <User className="h-4 w-4 text-muted" /> Profile
           </Link>
