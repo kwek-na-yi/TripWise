@@ -38,10 +38,17 @@ class ProviderLimit(ProviderError):
     default_code = "provider_limit"
 
 
+def user_agent() -> str:
+    """Some providers (Wikimedia) throttle anonymous-looking clients; identify the app properly."""
+    from django.conf import settings
+
+    return getattr(settings, "PROVIDER_USER_AGENT", "") or "TripWise/1.0 (group travel planning web app)"
+
+
 def fetch_json(url: str, params: dict, timeout: int) -> dict:
     """GET a JSON document. Separate so tests can replace it."""
     full = f"{url}?{urllib.parse.urlencode(params)}"
-    req = urllib.request.Request(full, headers={"Accept": "application/json", "User-Agent": "TripWise/1.0"})
+    req = urllib.request.Request(full, headers={"Accept": "application/json", "User-Agent": user_agent()})
     with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - fixed https hosts
         return json.load(resp)
 

@@ -30,6 +30,7 @@ class RestaurantSerializer(serializers.ModelSerializer):
     preferred_visit_time = serializers.TimeField(source="location.preferred_visit_time", required=False, allow_null=True)
     data_source = serializers.CharField(source="location.data_source", read_only=True)
     added_by = UserSummarySerializer(source="location.added_by", read_only=True)
+    photo = serializers.SerializerMethodField()
     votes = serializers.SerializerMethodField()
     wishlist = serializers.SerializerMethodField()
     planned_stops = serializers.SerializerMethodField()
@@ -39,12 +40,22 @@ class RestaurantSerializer(serializers.ModelSerializer):
         model = Restaurant
         fields = [
             "id", "location_id", *LOCATION_FIELDS, *RESTAURANT_FIELDS, "verified_rating", "verified_source", "data_source",
-            "added_by", "votes", "wishlist", "planned_stops", "can_edit", "created_at", "updated_at",
+            "added_by", "photo", "votes", "wishlist", "planned_stops", "can_edit", "created_at", "updated_at",
         ]
         read_only_fields = ["id", "verified_rating", "verified_source", "created_at", "updated_at"]
 
     def _user(self):
         return self.context["request"].user
+
+    def get_photo(self, obj):
+        """The place's freely licensed photo and its credit, or null (see locations/photos.py)."""
+        loc = obj.location
+        if not loc.photo_url:
+            return None
+        return {
+            "url": loc.photo_url, "credit": loc.photo_credit, "license": loc.photo_license,
+            "license_url": loc.photo_license_url, "source_url": loc.photo_source_url, "reference_url": loc.reference_url,
+        }
 
     def get_votes(self, obj):
         votes = list(obj.votes.all())

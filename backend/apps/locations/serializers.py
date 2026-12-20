@@ -19,8 +19,12 @@ class SavedLocationSerializer(serializers.ModelSerializer):
             "estimated_duration_minutes", "preferred_visit_time", "external_place_id", "data_source", "visited",
             "coordinate_source", "approximate", "provider", "days",
             "added_by", "is_restaurant", "restaurant_id", "created_at", "updated_at",
+            "photo_url", "photo_credit", "photo_license", "photo_license_url", "photo_source_url", "reference_url", "photo_checked_at",
         ]
-        read_only_fields = ["id", "data_source", "provider", "added_by", "created_at", "updated_at"]
+        read_only_fields = [
+            "id", "data_source", "provider", "added_by", "created_at", "updated_at",
+            "photo_url", "photo_credit", "photo_license", "photo_license_url", "photo_source_url", "reference_url", "photo_checked_at",
+        ]
 
     def get_days(self, obj):
         """Itinerary days this place is planned on (from the shared stop data)."""
