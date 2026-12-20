@@ -20,6 +20,7 @@ import { useTrip } from "@/lib/trip-context";
 import type { GoalProgress, TripAnalytics } from "@/lib/types";
 import { Money } from "@/components/money";
 import { useAnalyticsDisplay } from "@/lib/analytics-display";
+import { cleanAmount } from "@/lib/amount-input";
 
 function GoalModal({ tripId, goal, taken, currency, onClose, onSaved }: { tripId: number; goal: GoalProgress | null; taken: string[]; currency: string; onClose: () => void; onSaved: () => void }) {
   const toast = useToast();
@@ -81,7 +82,7 @@ function GoalModal({ tripId, goal, taken, currency, onClose, onSaved }: { tripId
           </Field>
         )}
         <Field label={`Target (${currency})`} htmlFor="goal-amount">
-          <Input id="goal-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} placeholder="0.00" />
+          <Input id="goal-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(cleanAmount(e.target.value))} placeholder="0.00" />
         </Field>
       </form>
     </Modal>

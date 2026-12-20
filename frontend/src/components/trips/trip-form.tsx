@@ -12,6 +12,7 @@ import { Notice } from "@/components/ui/feedback";
 import { formatDate } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import type { Itinerary, Trip } from "@/lib/types";
+import { cleanAmount } from "@/lib/amount-input";
 
 interface FormState {
   name: string;
@@ -167,7 +168,7 @@ export function TripFormModal({ open, onClose, onSaved, trip }: { open: boolean;
           </Notice>
         )}
         <Field label={`Group budget in ${form.base_currency} (optional)`} htmlFor="trip-budget" error={errors.budget} hint="For the whole group. You can set or change it later." className="sm:col-span-2">
-          <Input id="trip-budget" inputMode="decimal" value={form.budget} onChange={(e) => setForm((f) => ({ ...f, budget: e.target.value.replace(/[^0-9.]/g, "") }))} placeholder="e.g. 3000" className="tabular sm:max-w-xs" invalid={!!errors.budget} />
+          <Input id="trip-budget" inputMode="decimal" value={form.budget} onChange={(e) => setForm((f) => ({ ...f, budget: cleanAmount(e.target.value) }))} placeholder="e.g. 3000" className="tabular sm:max-w-xs" invalid={!!errors.budget} />
         </Field>
         <Disclosure
           className="sm:col-span-2"

@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { COMMON_CURRENCIES } from "@/lib/currencies";
 import { currencySymbol, formatDateTime, money } from "@/lib/format";
 import type { Conversion } from "@/lib/types";
+import { cleanAmount } from "@/lib/amount-input";
 
 export function sourceLabel(c: Pick<Conversion, "source" | "is_sample">) {
   if (c.source === "MANUAL") return { label: "Your manual rate", tone: "navy" as const };
@@ -96,7 +97,7 @@ export function CurrencyConverter({ compact = false, defaultTo = "TWD", onConver
         <label htmlFor={`amount-${compact}`} className="text-xs font-medium text-muted">
           Amount ({currencySymbol(from).trim()})
         </label>
-        <Input id={`amount-${compact}`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} className="tabular text-base" invalid={!!error} />
+        <Input id={`amount-${compact}`} inputMode="decimal" value={amount} onChange={(e) => setAmount(cleanAmount(e.target.value))} className="tabular text-base" invalid={!!error} />
       </div>
       <div className={clsx("rounded-2xl bg-navy-900 text-white", compact ? "p-4" : "p-6")} aria-live="polite">
         <div className="text-xs text-navy-200">{money(amount || 0, from)} equals</div>
