@@ -200,7 +200,8 @@ export function RestaurantCard({
       {r.photo ? (
         <PlacePhoto photo={r.photo} name={r.name} />
       ) : (
-        <PhotoPlaceholder color="#c2410c" icon={<Icon />} />
+        // Phones: no empty photo block (the card already shows the type icon); keeps the list scannable.
+        <PhotoPlaceholder color="#c2410c" icon={<Icon />} ratio="aspect-[16/9] max-sm:hidden" />
       )}
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start gap-3">
@@ -210,7 +211,7 @@ export function RestaurantCard({
           <div className="min-w-0 flex-1">
             <Link
               href={`/trips/${tripId}/food/${r.id}`}
-              className="block truncate font-semibold text-navy-900 hover:underline"
+              className="line-clamp-2 font-semibold leading-snug sm:block sm:truncate text-navy-900 hover:underline"
             >
               {r.name}
             </Link>

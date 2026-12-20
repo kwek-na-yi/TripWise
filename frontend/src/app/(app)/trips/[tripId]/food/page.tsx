@@ -147,13 +147,13 @@ export default function FoodPage() {
             { value: "visited", label: "Visited" },
           ]}
         />
-        <div className="flex flex-wrap gap-2">
-          <div className="relative w-full sm:w-60">
+        <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+          <div className="relative col-span-3 sm:w-60">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <Input aria-label="Search places" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, cuisine, dish…" className="pl-9" />
           </div>
-          <div className="w-40">
-            <Select aria-label="Type" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <div className="min-w-0 sm:w-40">
+            <Select className="max-sm:pl-2.5 max-sm:pr-7 max-sm:text-[13px]" aria-label="Type" value={category} onChange={(e) => setCategory(e.target.value)}>
               <option value="">All types</option>
               {FOOD_CATEGORIES.map((c) => (
                 <option key={c.value} value={c.value}>
@@ -162,8 +162,8 @@ export default function FoodPage() {
               ))}
             </Select>
           </div>
-          <div className="w-32">
-            <Select aria-label="Price" value={price} onChange={(e) => setPrice(e.target.value)}>
+          <div className="min-w-0 sm:w-32">
+            <Select className="max-sm:pl-2.5 max-sm:pr-7 max-sm:text-[13px]" aria-label="Price" value={price} onChange={(e) => setPrice(e.target.value)}>
               <option value="">Any price</option>
               {[1, 2, 3, 4].map((p) => (
                 <option key={p} value={p}>
@@ -172,8 +172,8 @@ export default function FoodPage() {
               ))}
             </Select>
           </div>
-          <div className="w-40">
-            <Select aria-label="Sort" value={ordering} onChange={(e) => setOrdering(e.target.value)}>
+          <div className="min-w-0 sm:w-40">
+            <Select className="max-sm:pl-2.5 max-sm:pr-7 max-sm:text-[13px]" aria-label="Sort" value={ordering} onChange={(e) => setOrdering(e.target.value)}>
               <option value="votes">Most votes</option>
               <option value="newest">Newest</option>
               <option value="name">Name</option>

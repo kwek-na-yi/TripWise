@@ -98,6 +98,7 @@ class OverviewView(APIView):
         trip_rows = []
         owe_home = owed_home = share_home = ZERO
         unconverted = []
+        converted = False  # any amount converted from another currency, so totals are estimates
         for t in trips:
             fin = services.trip_card_finance(t)
             b = fin.pop("_balances")
@@ -110,6 +111,8 @@ class OverviewView(APIView):
                     if t.base_currency_id not in unconverted:
                         unconverted.append(t.base_currency_id)
                     continue
+                if val and t.base_currency_id != home:
+                    converted = True
                 if acc == "owe":
                     owe_home += conv
                 elif acc == "owed":
@@ -145,6 +148,7 @@ class OverviewView(APIView):
             "personal": {
                 "currency": home, "owe": q(owe_home), "owed": q(owed_home), "net": q(owed_home - owe_home), "total_share": q(share_home),
                 "unconverted_currencies": unconverted,
+                "converted": converted,
                 "rate_note": "Converted to your home currency using the current rate (sample rates unless a provider or your own override is set).",
             },
             "trips": trip_rows,

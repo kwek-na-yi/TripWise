@@ -33,12 +33,13 @@ function NextTripHero({ row }: { row: OverviewTripRow }) {
   const budget = toNumber(finance.budget);
   return (
     <Link href={`/trips/${trip.id}`} className="group relative block overflow-hidden rounded-[var(--radius-card)] border border-line shadow-[var(--shadow-card)]">
-      <div className="h-56 sm:h-64">
+      {/* The photo fills the card; the card grows with its content, so long names never slide under the credit. */}
+      <div className="absolute inset-0">
         <TripCover trip={trip} className="transition-transform duration-700 group-hover:scale-[1.03]" />
       </div>
       <div className="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/55 to-navy-950/10" />
       <CoverCredit trip={trip} />
-      <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 p-5 text-white sm:p-7">
+      <div className="relative flex min-h-56 flex-wrap items-end justify-between gap-4 p-5 pt-14 text-white sm:min-h-64 sm:p-7 sm:pt-14">
         <div>
           <Badge tone={status.tone}>{trip.status === "ONGOING" ? "Happening now" : days === 1 ? "Tomorrow" : `In ${days} days`}</Badge>
           <h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">{trip.name}</h2>
@@ -162,6 +163,8 @@ export default function OverviewPage() {
   const [creating, setCreating] = useState(false);
   const [joining, setJoining] = useState(false);
   const o = res.data;
+  // Totals converted from other trip currencies are estimates: mark them like every other converted amount.
+  const approx = o?.personal.converted ? <span title="Converted at today's rate" aria-label="about">≈</span> : null;
   const firstName = user?.display_name?.split(" ")[0] || "";
 
   return (
@@ -278,19 +281,19 @@ export default function OverviewPage() {
                     <div className="rounded-xl bg-navy-50 p-3">
                       <div className="text-xs font-medium text-muted">You owe</div>
                       <div className={toNumber(o.personal.owe) > 0 ? "text-lg font-semibold tabular text-danger" : "text-lg font-semibold tabular text-navy-900"}>
-                        <Money amount={o.personal.owe} currency={o.personal.currency} />
+                        {toNumber(o.personal.owe) !== 0 && approx}<Money amount={o.personal.owe} currency={o.personal.currency} />
                       </div>
                     </div>
                     <div className="rounded-xl bg-navy-50 p-3">
                       <div className="text-xs font-medium text-muted">You&apos;re owed</div>
                       <div className={toNumber(o.personal.owed) > 0 ? "text-lg font-semibold tabular text-success" : "text-lg font-semibold tabular text-navy-900"}>
-                        <Money amount={o.personal.owed} currency={o.personal.currency} />
+                        {toNumber(o.personal.owed) !== 0 && approx}<Money amount={o.personal.owed} currency={o.personal.currency} />
                       </div>
                     </div>
                   </div>
                   <Disclosure label="More detail">
                     <div className="flex flex-col gap-3">
-                      <Stat label="Your total share" value={<Money amount={o.personal.total_share} currency={o.personal.currency} />} hint="What you've consumed on paid expenses" />
+                      <Stat label="Your total share" value={<>{toNumber(o.personal.total_share) !== 0 && approx}<Money amount={o.personal.total_share} currency={o.personal.currency} /></>} hint="What you've consumed on paid expenses" />
                       <p className="text-xs text-muted">
                         {o.personal.rate_note}
                         {o.personal.unconverted_currencies.length > 0 && ` Not included (no rate): ${o.personal.unconverted_currencies.join(", ")}.`}
