@@ -168,7 +168,7 @@ export default function OverviewPage() {
     <div>
       <PageHeader
         eyebrow={greeting()}
-        title={firstName ? `Welcome back, ${firstName}` : "Welcome back"}
+        title={`${o && o.trips.length === 0 ? "Welcome" : "Welcome back"}${firstName ? `, ${firstName}` : ""}`}
         subtitle={o?.next_trip ? (o.next_trip.trip.status === "ONGOING" ? `You're in ${o.next_trip.trip.destination.split(",")[0]}. Here's what's next.` : "Here's what's coming up.") : "Plan, travel and split costs together."}
         actions={
           <>

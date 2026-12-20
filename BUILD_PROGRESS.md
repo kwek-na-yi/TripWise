@@ -19,11 +19,12 @@ _Last updated: 20 December 2026_
 | #9 | `feature/accessibility-mobile` | axe-core sweep to zero WCAG 2.1 A/AA violations (muted/success/warning text contrast, progress bar names, label/name mismatches, chart label contrast, map attribution underline); phone stop cards use the full width; e2e journey 13 guards it | Merged |
 | #10 | `feature/navigation-simplification` | Plain-language money (four figures, one currency, flags phrased client-side), folded activity feeds, "Home" vs trip "Overview", no sideways scrolling on phones, trip sections in the phone bottom bar, Plan / Map switch on the itinerary | Merged |
 | #11 | `feature/place-photos` | Real, freely licensed photos of saved places (Wikipedia/Wikidata/Commons), matched by coordinates and name, with credit and licence; Wikipedia links; placeholders otherwise | Merged |
-| #12 | `feature/visual-trips` | Destination photo for trips without an uploaded cover (article by name, accepted only within 30 km of the geocoded destination), credited on Home, My Trips and the trip overview; place thumbnails on itinerary stops | In progress |
+| #12 | `feature/visual-trips` | Destination photo for trips without an uploaded cover (article by name, accepted only within 30 km of the geocoded destination), credited on Home, My Trips and the trip overview; place thumbnails on itinerary stops | Merged |
+| #13 | `feature/easier-trip-setup` | Create-trip form: name, destination, dates and optional budget up front; local currency detected from the destination (keyless geocoding + ISO country currency); other settings under More options. "Get your trip ready" checklist on new trips; "Welcome" for new accounts | In progress |
 
 | Check (latest branch) | Result |
 |---|---|
-| Backend `python manage.py test apps` | **246 passed** |
+| Backend `python manage.py test apps` | **250 passed** |
 | Frontend unit tests, typecheck, lint | 25 passed, clean |
 | Playwright `npx playwright test` | **18 / 18 passed** (AI endpoints are mocked in the browser; no Gemini usage) |
 | `npm run build` | Succeeds |

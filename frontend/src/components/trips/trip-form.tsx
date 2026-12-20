@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { ImagePlus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { CheckCircle2, ImagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
-import { Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
+import { Disclosure, Field, FormError, Input, Select, Textarea } from "@/components/ui/form";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { COMMON_CURRENCIES } from "@/lib/currencies";
@@ -30,7 +30,7 @@ export function TripFormModal({ open, onClose, onSaved, trip }: { open: boolean;
     start_date: trip?.start_date ?? "",
     end_date: trip?.end_date ?? "",
     base_currency: trip?.base_currency ?? user?.profile.home_currency ?? "SGD",
-    destination_currency: trip?.destination_currency ?? "TWD",
+    destination_currency: trip?.destination_currency ?? user?.profile.home_currency ?? "SGD",
     budget: trip ? String(Number(trip.budget)) : "",
     description: trip?.description ?? "",
   }));
@@ -38,6 +38,28 @@ export function TripFormModal({ open, onClose, onSaved, trip }: { open: boolean;
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Where is it, and what money do they use there? Looked up as the destination is typed
+  // (keyless geocoding, cached server-side). Never overrides a currency the member picked.
+  const [lookup, setLookup] = useState<{ q: string; label: string; currency: string | null } | null>(null);
+  const curTouched = useRef(!!trip);
+  const query = form.destination.trim();
+  const place = lookup && lookup.q === query ? lookup : null;
+  useEffect(() => {
+    if (query.length < 2 || (trip && query === trip.destination)) return;
+    const t = setTimeout(() => {
+      api<{ found: boolean; label?: string; currency?: string | null }>("/destinations/lookup", { query: { q: query } })
+        .then((r) => {
+          if (!r.found) return;
+          setLookup({ q: query, label: r.label!, currency: r.currency ?? null });
+          if (r.currency && !curTouched.current) setForm((f) => ({ ...f, destination_currency: r.currency! }));
+        })
+        .catch(() => {});
+    }, 600);
+    return () => clearTimeout(t);
+  }, [query, trip]);
+
+  const days = form.start_date && form.end_date && form.end_date >= form.start_date ? Math.round((Date.parse(form.end_date) - Date.parse(form.start_date)) / 86400000) + 1 : null;
 
   const set = (k: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -100,46 +122,80 @@ export function TripFormModal({ open, onClose, onSaved, trip }: { open: boolean;
         <Field label="Trip name" htmlFor="trip-name" error={errors.name} required>
           <Input id="trip-name" value={form.name} onChange={set("name")} placeholder="Taiwan with the gang" invalid={!!errors.name} />
         </Field>
-        <Field label="Destination" htmlFor="trip-destination" error={errors.destination} required>
-          <Input id="trip-destination" value={form.destination} onChange={set("destination")} placeholder="Taipei, Taiwan" invalid={!!errors.destination} />
+        <Field
+          label="Destination"
+          htmlFor="trip-destination"
+          error={errors.destination}
+          required
+          hint={
+            place ? (
+              <span className="inline-flex items-center gap-1 text-success">
+                <CheckCircle2 className="h-3.5 w-3.5" /> {place.label}
+                {place.currency && ` · local currency ${place.currency}`}
+              </span>
+            ) : (
+              "A city or region, e.g. Kyoto, Japan"
+            )
+          }
+        >
+          <Input id="trip-destination" value={form.destination} onChange={set("destination")} placeholder="Taipei, Taiwan" invalid={!!errors.destination} autoComplete="off" />
         </Field>
         <Field label="Start date" htmlFor="trip-start" error={errors.start_date} required>
           <Input id="trip-start" type="date" value={form.start_date} onChange={set("start_date")} invalid={!!errors.start_date} />
         </Field>
-        <Field label="End date" htmlFor="trip-end" error={errors.end_date} required>
+        <Field label="End date" htmlFor="trip-end" error={errors.end_date} required hint={days ? `${days} ${days === 1 ? "day" : "days"}` : undefined}>
           <Input id="trip-end" type="date" min={form.start_date || undefined} value={form.end_date} onChange={set("end_date")} invalid={!!errors.end_date} />
         </Field>
-        <Field label="Budget & settlement currency" htmlFor="trip-base" hint="Budgets, balances and settlements use this currency.">
-          <Select id="trip-base" value={form.base_currency} onChange={set("base_currency")}>
-            {COMMON_CURRENCIES.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.code} — {c.name}
-              </option>
-            ))}
-          </Select>
+        <Field label={`Group budget in ${form.base_currency} (optional)`} htmlFor="trip-budget" error={errors.budget} hint="For the whole group. You can set or change it later." className="sm:col-span-2">
+          <Input id="trip-budget" inputMode="decimal" value={form.budget} onChange={(e) => setForm((f) => ({ ...f, budget: e.target.value.replace(/[^0-9.]/g, "") }))} placeholder="e.g. 3000" className="tabular sm:max-w-xs" invalid={!!errors.budget} />
         </Field>
-        <Field label="Destination currency" htmlFor="trip-dest-cur" hint="Default currency for new expenses.">
-          <Select id="trip-dest-cur" value={form.destination_currency} onChange={set("destination_currency")}>
-            {COMMON_CURRENCIES.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.code} — {c.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label={`Group budget (${form.base_currency})`} htmlFor="trip-budget" error={errors.budget}>
-          <Input id="trip-budget" inputMode="decimal" value={form.budget} onChange={(e) => setForm((f) => ({ ...f, budget: e.target.value.replace(/[^0-9.]/g, "") }))} placeholder="0.00" className="tabular" invalid={!!errors.budget} />
-        </Field>
-        <Field label="Cover image" htmlFor="trip-cover" error={errors.cover_image} hint="JPG, PNG or WebP, up to 10 MB.">
-          <label htmlFor="trip-cover" className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-line-strong bg-navy-50 px-3.5 py-2.5 text-sm text-muted hover:border-navy-300">
-            <ImagePlus className="h-4 w-4" />
-            <span className="truncate">{cover ? cover.name : trip?.cover_image ? "Replace current image" : "Choose an image"}</span>
-          </label>
-          <input id="trip-cover" type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => setCover(e.target.files?.[0] ?? null)} />
-        </Field>
-        <Field label="Description" htmlFor="trip-desc" className="sm:col-span-2">
-          <Textarea id="trip-desc" value={form.description} onChange={set("description")} placeholder="What's the plan?" maxLength={2000} />
-        </Field>
+        <Disclosure
+          className="sm:col-span-2"
+          defaultOpen={!!trip}
+          label={
+            <span>
+              More options <span className="font-normal text-muted">· currencies {form.base_currency} and {form.destination_currency}, cover photo, notes</span>
+            </span>
+          }
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Your group's currency" htmlFor="trip-base" hint="Budget, balances and settling up use this.">
+              <Select id="trip-base" value={form.base_currency} onChange={set("base_currency")}>
+                {COMMON_CURRENCIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.code} — {c.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Currency at the destination" htmlFor="trip-dest-cur" hint={place?.currency && form.destination_currency === place.currency ? `Set from ${place.label}. New expenses start in this currency.` : "New expenses start in this currency."}>
+              <Select
+                id="trip-dest-cur"
+                value={form.destination_currency}
+                onChange={(e) => {
+                  curTouched.current = true;
+                  set("destination_currency")(e);
+                }}
+              >
+                {COMMON_CURRENCIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.code} — {c.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Cover photo" htmlFor="trip-cover" error={errors.cover_image} hint="Optional. Without one, TripWise shows a credited photo of the destination when it can find one.">
+              <label htmlFor="trip-cover" className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-line-strong bg-navy-50 px-3.5 py-2.5 text-sm text-muted hover:border-navy-300">
+                <ImagePlus className="h-4 w-4" />
+                <span className="truncate">{cover ? cover.name : trip?.cover_image ? "Replace current image" : "Choose an image"}</span>
+              </label>
+              <input id="trip-cover" type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => setCover(e.target.files?.[0] ?? null)} />
+            </Field>
+            <Field label="Notes" htmlFor="trip-desc">
+              <Textarea id="trip-desc" value={form.description} onChange={set("description")} placeholder="What's the plan?" maxLength={2000} rows={3} />
+            </Field>
+          </div>
+        </Disclosure>
       </form>
     </Modal>
   );

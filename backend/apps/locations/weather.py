@@ -50,12 +50,23 @@ def _where(trip) -> dict | None:
 
 def geocode(name: str) -> dict | None:
     """Centre of a named place (Open-Meteo geocoding, keyless, cached 30 days)."""
-    key = external.cache_key("om-geocode", name.lower())
+    key = external.cache_key("om-geocode-v2", name.lower())
     hit = external.cached(key)
     if hit is None:
         data = external.call("open-meteo", "geocode", GEOCODE, {"name": name, "count": 1, "language": "en", "format": "json"}, timeout=8)
         res = (data.get("results") or [None])[0]
-        hit = {"latitude": round(res["latitude"], 3), "longitude": round(res["longitude"], 3), "label": f"{res.get('name', name)}, {res.get('country', '')}".strip(", "), "basis": "destination"} if res else {}
+        hit = (
+            {
+                "latitude": round(res["latitude"], 3),
+                "longitude": round(res["longitude"], 3),
+                "label": f"{res.get('name', name)}, {res.get('country', '')}".strip(", "),
+                "country": res.get("country", ""),
+                "country_code": (res.get("country_code") or "").upper(),
+                "basis": "destination",
+            }
+            if res
+            else {}
+        )
         external.store(key, "geocode", hit, timedelta(days=30))
     return hit or None
 
