@@ -102,6 +102,8 @@ export default function FoodPage() {
   });
   usePhotoLookup(trip.id, (res.data ?? []).some((r) => r.latitude != null && !r.photo), res.reload);
   const list = res.data ?? [];
+  // Nothing saved at all (not just filtered out): skip the search, filters and caveat.
+  const blank = !res.loading && !res.error && list.length === 0 && !category && !price && !debounced && view === "all";
 
   function replace(r: Restaurant) {
     res.setData((prev) => (prev ?? []).map((x) => (x.id === r.id ? r : x)));
@@ -132,6 +134,8 @@ export default function FoodPage() {
           </Button>
         }
       />
+      {!blank && (
+        <>
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <SegmentedControl<View>
           value={view}
@@ -182,6 +186,8 @@ export default function FoodPage() {
       <Notice tone="info" className="mb-5">
         Ratings, reviews, prices and opening hours aren&apos;t pulled from any service. What you see is what your group entered, so double-check before you go.
       </Notice>
+        </>
+      )}
 
       {res.loading ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

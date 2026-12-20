@@ -199,12 +199,14 @@ export default function BoardPage() {
           title="Nothing suggested yet"
           description="Suggest places you'd like to go, save AI ideas from Discover, or pin spots on the map. Everyone in the trip can then say what they're keen on."
           action={
-            <Button
-              onClick={() => setSuggesting(true)}
-              icon={<Plus className="h-4 w-4" />}
-            >
-              Suggest the first place
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={() => setSuggesting(true)} icon={<Plus className="h-4 w-4" />}>
+                Suggest the first place
+              </Button>
+              <ButtonLink variant="secondary" href={`/trips/${trip.id}/discover`} icon={<Sparkles className="h-4 w-4" />}>
+                Get ideas
+              </ButtonLink>
+            </div>
           }
         />
       ) : (

@@ -629,7 +629,7 @@ function ItineraryInner() {
               </div>
             )}
           </div>
-          {!planning && view === "list" && (
+          {!planning && view === "list" && day.stops.length > 0 && (
             <Card className="border-navy-200 bg-gradient-to-br from-navy-50 to-white">
               <CardBody>
                 <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-navy-900">
@@ -642,7 +642,7 @@ function ItineraryInner() {
               </CardBody>
             </Card>
           )}
-          <Card className={clsx(view === "map" && "hidden xl:block")}>
+          <Card className={clsx(view === "map" && "hidden xl:block", day.stops.length === 0 && "hidden")}>
             <CardBody>
               <h3 className="mb-3 font-semibold text-navy-900">Day at a glance</h3>
               <dl className="grid grid-cols-2 gap-3 text-sm">

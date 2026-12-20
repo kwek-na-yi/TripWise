@@ -3,7 +3,7 @@
 import { clsx } from "clsx";
 import { ArrowRight, Banknote, Check, CheckCircle2, HandCoins, History, Lightbulb, Smartphone, X } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
 import { Avatar, Badge, ProgressBar, Stat } from "@/components/ui/data";
 import { Modal } from "@/components/ui/dialog";
@@ -268,6 +268,20 @@ export default function SettlementsPage() {
         <LoadingState />
       ) : balances.error || !b ? (
         <ErrorState message={balances.error?.message} onRetry={balances.reload} />
+      ) : b.pairs.length === 0 && history.data?.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={<HandCoins className="h-6 w-6" />}
+            title="Nothing to settle yet"
+            description="When someone pays for the group and the expense is marked paid, TripWise works out who owes whom here, using the fewest transfers. Everyone can then record paying back."
+            action={
+              <ButtonLink href={`/trips/${trip.id}/expenses/transactions?new=1`} variant="secondary">
+                Add an expense
+              </ButtonLink>
+            }
+            className="py-14"
+          />
+        </Card>
       ) : (
         <div className="flex flex-col gap-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
