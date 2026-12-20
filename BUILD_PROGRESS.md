@@ -43,10 +43,11 @@ _Last updated: 21 December 2026_
 | #34 | `feature/daily-spending` | Daily spending per itinerary day: members' own per-person estimates on activities (never filled in by the app or AI) beside paid/pending expenses recorded that date, by category; stops without an estimate listed, not guessed; links to that day's transactions (`?date=` filter with a removable chip) | Merged |
 | #35 | `feature/expenses-group-balances` | Expenses overview: "Who paid, who owes" table (paid for group / share / balance after settlements per member, you marked); phone layout stacks paid and share under the name, no sideways scroll (axe-clean) | Merged |
 | #36 | `feature/map-next-stop` | Itinerary ↔ map: picking a stop shows the next stop with a place (straight-line distance, labelled), "Compare ways to get there" (real Geoapify options, on request only) and a directions link; the map column stays in view on desktop while the plan scrolls | Merged |
+| #37 | `chore/deploy-audit` | Deployment audit: frontend image now receives the map env vars it actually reads; backend Compose health check (in-container, `/api/health/`) and frontend waits for a healthy backend; `/api/health/` answers 503 when the DB is down; DEPLOYMENT.md gains status (not deployed), exchange rates, hosting options, volume safety. Backend image verified on a scratch DB | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
-| Backend `python manage.py test apps` | **295 passed** |
+| Backend `python manage.py test apps` | **297 passed** |
 | Frontend unit tests, typecheck, lint | 25 passed, clean |
 | Playwright `npx playwright test` | **21 / 21 passed** (AI endpoints are mocked in the browser; no Gemini usage) |
 | `npm run build` | Succeeds |
