@@ -31,8 +31,13 @@ export function HealthBadge({ health }: { health: TripAnalytics["health"] }) {
   );
 }
 
-function FlagText({ f, currency }: { f: HealthFlag; currency: string }) {
-  const amt = f.amount != null ? <Money amount={f.amount} currency={currency} /> : null;
+/** "≈" before an amount that was converted at today's rate before it got here. */
+function Approx({ on }: { on?: boolean }) {
+  return on ? <span className="mr-0.5 text-[0.85em] font-normal opacity-70" title="Converted at today's rate">≈</span> : null;
+}
+
+function FlagText({ f, currency, approx }: { f: HealthFlag; currency: string; approx?: boolean }) {
+  const amt = f.amount != null ? <><Approx on={approx} /><Money amount={f.amount} currency={currency} /></> : null;
   const n = f.count ?? 0;
   switch (f.code) {
     case "overdue":
@@ -50,7 +55,8 @@ function FlagText({ f, currency }: { f: HealthFlag; currency: string }) {
   }
 }
 
-export function HealthFlags({ flags, currency }: { flags: HealthFlag[]; currency: string }) {
+/** `approx`: the amounts were already converted to `currency` at today's rate (SGD-first view). */
+export function HealthFlags({ flags, currency, approx }: { flags: HealthFlag[]; currency: string; approx?: boolean }) {
   if (!flags.length) return <p className="flex items-center gap-2 text-sm text-success"><CheckCircle2 className="h-4 w-4" /> Nothing needs attention right now.</p>;
   return (
     <ul className="flex flex-col gap-2.5">
@@ -64,7 +70,7 @@ export function HealthFlags({ flags, currency }: { flags: HealthFlag[]; currency
               <span className="sr-only">{m.label}: </span>
             </span>
             <span className="text-ink">
-              <FlagText f={f} currency={currency} />
+              <FlagText f={f} currency={currency} approx={approx} />
             </span>
           </li>
         );
@@ -74,7 +80,8 @@ export function HealthFlags({ flags, currency }: { flags: HealthFlag[]; currency
 }
 
 /** Budget meter: paid (solid) + still-to-pay (lighter) against the budget, forecast tick. */
-export function BudgetMeter({ a }: { a: TripAnalytics }) {
+/** `approx`: `a` was converted to the home currency at today's rate (useAnalyticsDisplay). */
+export function BudgetMeter({ a, approx }: { a: TripAnalytics; approx?: boolean }) {
   const budget = toNumber(a.budget);
   const actual = toNumber(a.actual);
   const expected = toNumber(a.expected);
@@ -87,18 +94,18 @@ export function BudgetMeter({ a }: { a: TripAnalytics }) {
       <div className="flex items-end justify-between gap-3">
         <div>
           <div className="text-[13px] font-medium text-muted">Left in the budget today</div>
-          <div className={clsx("text-3xl font-semibold tracking-tight", toNumber(a.remaining_budget) < 0 ? "text-danger" : "text-navy-900")}>{budget ? <Money amount={a.remaining_budget} currency={cur} /> : "—"}</div>
+          <div className={clsx("text-3xl font-semibold tracking-tight", toNumber(a.remaining_budget) < 0 ? "text-danger" : "text-navy-900")}>{budget ? <><Approx on={approx} /><Money amount={a.remaining_budget} currency={cur} /></> : "—"}</div>
           <div className="text-xs text-muted">
             {budget ? (
               <>
-                of a <Money amount={budget} currency={cur} /> budget ·{" "}
+                of a <Approx on={approx} /><Money amount={budget} currency={cur} /> budget ·{" "}
                 {toNumber(a.remaining_after_expected) < 0 ? (
                   <span className="font-medium text-danger">
-                    <Money amount={-toNumber(a.remaining_after_expected)} currency={cur} /> over once planned costs are paid
+                    <Approx on={approx} /><Money amount={-toNumber(a.remaining_after_expected)} currency={cur} /> over once planned costs are paid
                   </span>
                 ) : (
                   <>
-                    <Money amount={a.remaining_after_expected} currency={cur} /> left once planned costs are paid
+                    <Approx on={approx} /><Money amount={a.remaining_after_expected} currency={cur} /> left once planned costs are paid
                   </>
                 )}
               </>
@@ -117,9 +124,9 @@ export function BudgetMeter({ a }: { a: TripAnalytics }) {
         {forecast > expected && <div className="absolute -top-1.5 h-6 w-0 border-l-[1.5px] border-dashed border-muted" style={{ left: `${(forecast / scale) * 100}%` }} title={`Forecast ${money(forecast, cur)}`} />}
       </div>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-navy-700" />Paid <Money amount={actual} currency={cur} /></span>
-        <span className="inline-flex items-center gap-1.5"><span className={clsx("h-2.5 w-2.5 rounded-sm", over ? "bg-danger/60" : "bg-navy-300")} />Still to pay <Money amount={expected - actual} currency={cur} /></span>
-        {forecast > expected && <span className="inline-flex items-center gap-1.5"><span className="w-3 border-t-[1.5px] border-dashed border-muted" />Forecast <Money amount={forecast} currency={cur} /></span>}
+        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-navy-700" />Paid <Approx on={approx} /><Money amount={actual} currency={cur} /></span>
+        <span className="inline-flex items-center gap-1.5"><span className={clsx("h-2.5 w-2.5 rounded-sm", over ? "bg-danger/60" : "bg-navy-300")} />Still to pay <Approx on={approx} /><Money amount={expected - actual} currency={cur} /></span>
+        {forecast > expected && <span className="inline-flex items-center gap-1.5"><span className="w-3 border-t-[1.5px] border-dashed border-muted" />Forecast <Approx on={approx} /><Money amount={forecast} currency={cur} /></span>}
       </div>
     </div>
   );
