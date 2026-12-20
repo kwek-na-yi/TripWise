@@ -222,6 +222,14 @@ export interface SavedLocation extends Omit<LocationRef, "category"> {
   approximate: boolean;
   provider: string;
   days: { id: number; date: string; index: number; stop_id: number }[];
+  /** Freely licensed photo of this place (Wikimedia Commons); empty strings when none. */
+  photo_url?: string;
+  photo_credit?: string;
+  photo_license?: string;
+  photo_license_url?: string;
+  photo_source_url?: string;
+  reference_url?: string;
+  photo_checked_at?: string | null;
   visited: boolean;
   added_by: UserSummary | null;
   is_restaurant: boolean;
@@ -500,6 +508,7 @@ export type RestaurantStatus = "IDEA" | "SHORTLIST" | "BOOKED" | "SKIPPED";
 
 export interface Restaurant {
   id: number;
+  photo?: { url: string; credit: string; license: string; license_url: string; source_url: string; reference_url: string } | null;
   location_id: number;
   name: string;
   address: string;

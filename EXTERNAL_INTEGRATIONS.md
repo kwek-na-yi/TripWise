@@ -79,6 +79,28 @@ page views read the cache. Days with a 60%+ chance of rain are flagged, and the 
 alternatives. Attribution and update time are shown. Commercial use needs Open-Meteo's paid API: set
 `WEATHER_PROVIDER=none` or switch providers in `weather.py`.
 
+## Place photos (Wikipedia and Wikimedia Commons)
+
+Free and keyless. `apps/locations/photos.py` attaches a photo to a saved place only when:
+
+1. the place has exact coordinates (approximate area centres are skipped);
+2. an English Wikipedia article lies within 600 m (`list=geosearch`);
+3. the article's title matches the place's name (`names_match`; "Raohe Night Market" matches
+   "Raohe Street Night Market", "Shilin Night Market" does not match "Shilin District");
+4. the image is the article's Wikidata "image" (P18), or else its lead image, and is a photograph
+   (SVGs and logo/map/flag files are skipped);
+5. the file is on Wikimedia Commons (freely licensed). Local, possibly non-free files are rejected.
+
+The author, licence and links to the file page and article are stored with the place and shown
+on every photo, as the licences require. Lookups happen only for places never checked: the board and
+food pages ask the server (`POST /api/trips/{id}/locations/photos/`, six places per call), and
+results are cached for 30 days. Changing a place's name or position clears its photo so it is
+looked up again. Calls are logged in `ProviderCall` under `wikimedia` and capped by
+`WIKIMEDIA_DAILY_LIMIT` (default 600 per 24 h). Wikimedia asks clients to identify themselves:
+set `PROVIDER_USER_AGENT` (e.g. `TripWise/1.0 (https://your-domain; ops@your-domain)`) in production.
+
+Restaurants that are not notable enough for Wikipedia simply have no photo. Nothing is substituted.
+
 ## Food data
 
 Ratings, reviews, opening hours and prices are **never invented**. Members' entries are labelled as
