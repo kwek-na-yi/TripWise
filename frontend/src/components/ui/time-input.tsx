@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { minutesToLabel } from "@/lib/format";
 import { formatTime12, parseDuration, parseTime, toHHMM } from "@/lib/time-input";
 import { Input } from "./form";
+import { rovingKeyDown } from "@/lib/roving";
 
 const HOURS = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 const MINUTES = [0, 15, 30, 45];
@@ -125,7 +126,7 @@ export function TimeField({
       )}
       {open && (
         <div role="group" aria-label="Time picker" className="absolute left-0 z-30 mt-1.5 w-[17rem] rounded-xl border border-line bg-white p-3 shadow-[var(--shadow-pop)]">
-          <div className="mb-2 flex rounded-lg bg-navy-50 p-1" role="radiogroup" aria-label="Morning or afternoon">
+          <div className="mb-2 flex rounded-lg bg-navy-50 p-1" role="radiogroup" aria-label="Morning or afternoon" onKeyDown={rovingKeyDown}>
             {(["AM", "PM"] as const).map((x) => {
               const on = (x === "PM") === pm;
               return (

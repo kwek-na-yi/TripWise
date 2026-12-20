@@ -4,6 +4,7 @@ import { clsx } from "clsx";
 import { ChevronDown } from "lucide-react";
 import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { revealInStrip } from "@/lib/reveal";
+import { rovingKeyDown, rovingTabIndex } from "@/lib/roving";
 
 const control =
   "w-full min-h-10 rounded-[var(--radius-control)] border border-line-strong bg-white px-3 py-2 text-sm text-ink placeholder:text-slate-400 shadow-[0_1px_1px_rgb(16_29_53/0.03)] transition-colors hover:border-navy-300 focus:border-navy-500 focus:outline-none focus:ring-4 focus:ring-navy-100 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-muted";
@@ -81,7 +82,7 @@ export function FormError({ message }: { message?: string | null }) {
 /** Single-choice picker (radio semantics; there are no tab panels). */
 export function SegmentedControl<T extends string>({ value, onChange, options, className, "aria-label": ariaLabel, size = "md" }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; className?: string; "aria-label"?: string; size?: "sm" | "md" }) {
   return (
-    <div className={clsx("inline-flex max-w-full overflow-x-auto rounded-[var(--radius-control)] bg-navy-100/80 p-1 scrollbar-none", className)} role="radiogroup" aria-label={ariaLabel}>
+    <div className={clsx("inline-flex max-w-full overflow-x-auto rounded-[var(--radius-control)] bg-navy-100/80 p-1 scrollbar-none", className)} role="radiogroup" aria-label={ariaLabel} onKeyDown={rovingKeyDown}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -89,6 +90,7 @@ export function SegmentedControl<T extends string>({ value, onChange, options, c
           type="button"
           role="radio"
           aria-checked={value === o.value}
+          tabIndex={rovingTabIndex(value === o.value || (!options.some((x) => x.value === value) && o === options[0]))}
           onClick={() => onChange(o.value)}
           className={clsx(
             "shrink-0 rounded-md font-semibold transition-colors",

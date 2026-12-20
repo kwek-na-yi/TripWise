@@ -42,6 +42,7 @@ import { formatTime12 } from "@/lib/time-input";
 import { useTrip } from "@/lib/trip-context";
 import type { DayRoute, Itinerary, ItineraryDay, LocationCategory, MapStatus, PlaceSearchResult, SavedLocation } from "@/lib/types";
 import { revealInStrip } from "@/lib/reveal";
+import { rovingKeyDown, rovingTabIndex } from "@/lib/roving";
 
 const TripMap = dynamic(() => import("@/components/map/trip-map").then((m) => m.TripMap), { ssr: false, loading: () => <Skeleton className="h-full w-full rounded-none" /> });
 
@@ -813,7 +814,7 @@ function MapView() {
 
       {/* Filters */}
       <div className="mb-4 flex flex-col gap-3">
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none sm:mx-0 sm:flex-wrap sm:px-0" role="tablist" aria-label="Show places for">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-none sm:mx-0 sm:flex-wrap sm:px-0" role="tablist" aria-label="Show places for" onKeyDown={rovingKeyDown}>
           {[{ id: null as number | null, label: "All places" }, ...days.map((d) => ({ id: d.id as number | null, label: `Day ${d.index}` }))].map((t) => (
             <button
               key={t.id ?? "all"}
@@ -821,6 +822,7 @@ function MapView() {
               type="button"
               role="tab"
               aria-selected={dayId === t.id}
+              tabIndex={rovingTabIndex(dayId === t.id)}
               onClick={() => {
                 setDayId(t.id);
                 setRoute(null);
@@ -858,14 +860,14 @@ function MapView() {
                 </button>
               );
             })}
-          <div className="ml-auto inline-flex rounded-full border border-line bg-white p-1 lg:hidden" role="radiogroup" aria-label="View">
+          <div className="ml-auto inline-flex rounded-full border border-line bg-white p-1 lg:hidden" role="radiogroup" aria-label="View" onKeyDown={rovingKeyDown}>
             {(
               [
                 { v: "map", label: "Map", icon: MapIcon },
                 { v: "list", label: "List", icon: List },
               ] as const
             ).map((o) => (
-              <button key={o.v} type="button" role="radio" aria-checked={view === o.v} onClick={() => setView(o.v)} className={clsx("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold", view === o.v ? "bg-navy-900 text-white" : "text-slate-600")}>
+              <button key={o.v} type="button" role="radio" aria-checked={view === o.v} tabIndex={rovingTabIndex(view === o.v)} onClick={() => setView(o.v)} className={clsx("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold", view === o.v ? "bg-navy-900 text-white" : "text-slate-600")}>
                 <o.icon className="h-4 w-4" /> {o.label}
               </button>
             ))}
