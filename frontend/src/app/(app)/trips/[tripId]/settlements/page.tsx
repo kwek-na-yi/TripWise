@@ -17,6 +17,7 @@ import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
 import type { Balances, PairBalance, PairStatus, Reimbursement, ReimbursementMethod, ReimbursementStatus, UserSummary } from "@/lib/types";
 import { Money } from "@/components/money";
+import { useDisplayMode, useReferenceRate } from "@/lib/rates";
 
 const PAIR_STATUS: Record<PairStatus, { label: string; tone: "danger" | "warning" | "navy" | "success" }> = {
   UNPAID: { label: "Unpaid", tone: "danger" },
@@ -57,6 +58,12 @@ function PayModal({ draft, currency, tripId, onClose, onDone }: { draft: PayDraf
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const max = toNumber(draft.max);
+  // Payments are recorded in the trip currency; the home-currency figure is a guide only (≈).
+  const { home } = useDisplayMode();
+  const ref = useReferenceRate(currency, currency !== home);
+  const k = currency !== home && ref ? Number(ref.rate) : null;
+  const typed = Number(amount);
+  const approx = (n: number) => (k ? ` (≈${money(n * k, home)})` : "");
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -102,7 +109,7 @@ function PayModal({ draft, currency, tripId, onClose, onDone }: { draft: PayDraf
           <ArrowRight className="h-4 w-4 text-muted" />
           <Avatar id={draft.recipient.id} name={draft.recipient.name} src={draft.recipient.avatar} size={36} />
         </div>
-        <Field label={`Amount (${currency})`} htmlFor="pay-amount" hint={`Outstanding: ${money(max, currency)}. Partial payments are fine.`}>
+        <Field label={`Amount (${currency})`} htmlFor="pay-amount" hint={`Outstanding: ${money(max, currency)}${approx(max)}. ${k && typed > 0 && Math.abs(typed - max) > 0.005 ? `This payment is about ${money(typed * k, home)}. ` : ""}Partial payments are fine.`}>
           <Input id="pay-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} className="tabular text-lg" />
         </Field>
         <div className="flex gap-2">

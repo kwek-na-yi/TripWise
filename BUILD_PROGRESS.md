@@ -57,6 +57,7 @@ _Last updated: 21 December 2026_
 | #48 | `fix/google-button-phone-width` | Login/register scrolled sideways on phones: Google's button was drawn at a fixed 360px inside a 342px column. It now fits the column (200–360px); no overflow at 320/390, desktop unchanged | Merged |
 | #49 | `fix/manage-roles-320` | A sideways-overflow sweep of all 20 signed-in pages at 320px found one: Members' role select + Remove ran 20px off-screen. The select now flexes (max 144px) and Remove is icon-only below 360px (it keeps its aria-label); all 20 pages fit | Merged |
 | #50 | `fix/trip-dates-320` | Dialog sweep at 320px (7 dialogs, none overflow): Create/Edit trip start and end dates now stack below 360px, where "dd/mm/yyyy" ran under the calendar icon. 360px and up unchanged | Merged |
+| #51 | `polish/payment-dialog-sgd` | Record/send payment dialog: the card said "≈S$399.15 remaining" but the dialog only "Outstanding: NT$10,153.43". It now adds the SGD guide (≈S$399.15) and, for partial amounts, "This payment is about S$199.58". Payments are still recorded in the trip currency | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
