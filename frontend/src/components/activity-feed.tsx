@@ -6,6 +6,7 @@ import { Avatar } from "@/components/ui/data";
 import { groupActivity } from "@/lib/activity";
 import { timeAgo } from "@/lib/format";
 import type { ActivityEntry } from "@/lib/types";
+import { MoneyText } from "@/components/money-text";
 
 type Entry = ActivityEntry & { trip?: { id: number; name: string } };
 
@@ -29,7 +30,7 @@ export function ActivityFeed({ entries, limit = 5, showTrip = false }: { entries
             <li key={a.id} className="flex gap-3">
               <Avatar id={a.actor?.id ?? 0} name={a.actor?.name ?? "System"} src={a.actor?.avatar} size={32} />
               <div className="min-w-0 text-sm leading-6">
-                <span className="font-semibold text-navy-900">{a.actor?.name ?? "Someone"}</span> <span className="text-ink">{a.summary}</span>
+                <span className="font-semibold text-navy-900">{a.actor?.name ?? "Someone"}</span> <span className="text-ink"><MoneyText text={a.summary} /></span>
                 {more > 0 && (
                   <>
                     {" "}
@@ -51,7 +52,7 @@ export function ActivityFeed({ entries, limit = 5, showTrip = false }: { entries
                     {expanded && (
                       <ul className="mt-1 flex flex-col gap-0.5 border-l-2 border-line pl-3 text-[13px] text-slate-600">
                         {g.slice(1).map((x) => (
-                          <li key={x.id}>{x.summary}</li>
+                          <li key={x.id}><MoneyText text={x.summary} /></li>
                         ))}
                       </ul>
                     )}

@@ -50,6 +50,7 @@ _Last updated: 21 December 2026_
 | #41 | `fix/home-upcoming` | Same honesty on Home: overview returns `itinerary_summary` (activities planned, first open date from today, walking dates since day rows are lazy); card says "Nothing planned for today" with a "Plan Day N" link to that day. Stale "sample rates" note on Home's money card corrected | Merged |
 | #42 | `polish/board-cards` | Board: phones drop the icon-only placeholder band on cards without a photo (the icon already sits beside the name); "Day N" badges open that day in the itinerary | Merged |
 | #43 | `fix/stale-deadline-reminders` | Bug: "Payment overdue" reminders stayed (unread) after the expense was paid. Paying, moving back to planned, rescheduling or deleting an expense now removes its out-of-date reminders, and the lazy reminder check tidies any left from before | Merged |
+| #44 | `feature/money-in-text` | SGD-first reaches server-written text: notifications and activity feeds show amounts like "1,200.00 TWD" through the usual Money display (SGD in SGD mode, original in the tooltip; local mode unchanged). Only known currency codes are matched (unit-tested) | Merged |
 
 | Check (latest branch) | Result |
 |---|---|

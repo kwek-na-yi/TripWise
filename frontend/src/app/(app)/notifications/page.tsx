@@ -14,6 +14,7 @@ import { timeAgo } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { announceUnreadCount } from "@/lib/notifications";
 import type { AppNotification, NotificationKind, NotificationPage, Overview } from "@/lib/types";
+import { MoneyText } from "@/components/money-text";
 
 const KIND_META: Record<NotificationKind, { icon: LucideIcon; tone: string }> = {
   EXPENSE_NEW: { icon: Receipt, tone: "bg-navy-50 text-navy-700" },
@@ -220,8 +221,8 @@ export default function NotificationsPage() {
                         <Icon className="h-4.5 w-4.5" />
                       </span>
                       <button type="button" onClick={() => open(n)} className="min-w-0 flex-1 text-left">
-                        <div className={clsx("text-sm", n.is_read ? "text-ink" : "font-semibold text-navy-900")}>{n.title}</div>
-                        {n.body && <p className="mt-0.5 line-clamp-2 text-sm text-muted">{n.body}</p>}
+                        <div className={clsx("text-sm", n.is_read ? "text-ink" : "font-semibold text-navy-900")}><MoneyText text={n.title} /></div>
+                        {n.body && <p className="mt-0.5 line-clamp-2 text-sm text-muted"><MoneyText text={n.body} /></p>}
                         <div className="mt-1 text-xs text-muted">
                           {n.kind_label}
                           {n.trip && ` · ${n.trip.name}`} · {timeAgo(n.created_at)}
