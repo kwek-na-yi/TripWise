@@ -318,7 +318,7 @@ function PlaceCard({
       className="flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)]"
       data-testid="board-card"
     >
-      {photo ? <PlacePhoto photo={photo} name={p.name} /> : <PhotoPlaceholder color={group.color} icon={<Icon />} ratio="h-14 sm:h-auto sm:aspect-[16/9]" />}
+      {photo ? <PlacePhoto photo={photo} name={p.name} /> : <PhotoPlaceholder color={group.color} icon={<Icon />} ratio="max-sm:hidden sm:aspect-[16/9]" />}
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-start gap-3">
           <span
@@ -336,7 +336,7 @@ function PlaceCard({
             </p>
           </div>
           {p.days.length > 0 ? (
-            <Link href={`/trips/${tripId}/itinerary`} className="shrink-0">
+            <Link href={`/trips/${tripId}/itinerary?day=${p.days[0].id}`} className="shrink-0" title={`Open Day ${p.days[0].index} in the itinerary`}>
               <Badge tone="success">
                 {p.days.map((d) => `Day ${d.index}`).join(", ")}
               </Badge>
