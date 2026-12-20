@@ -53,6 +53,7 @@ _Last updated: 21 December 2026_
 | #44 | `feature/money-in-text` | SGD-first reaches server-written text: notifications and activity feeds show amounts like "1,200.00 TWD" through the usual Money display (SGD in SGD mode, original in the tooltip; local mode unchanged). Only known currency codes are matched (unit-tested) | Merged |
 | #45 | `polish/itinerary-travel-notes` | Itinerary: the "travel time isn't set, timing assumes 0 minutes" note was repeated on every card (the connector already says it); now one quiet line per day. Day 2 on a phone is ~450px shorter | Merged |
 | #46 | `fix/insights-sgd-first` | Insights mixed NT$ and S$ in SGD mode (hints, goals, categories, charts, insight sentences). The Analytics conversion became a shared `useAnalyticsDisplay` hook used by both pages; the goal editor keeps raw trip-currency targets so saving never stores an SGD number as TWD | Merged |
+| #47 | `polish/not-found-and-error` | Branded 404 ("This page isn't on the map", Home / My trips) instead of Next's bare default; in-app error boundary keeps the navigation and offers Try again / Go home (verified with a temporary crashing page) | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
