@@ -414,6 +414,18 @@ function WeatherChip({ w, active }: { w?: TripWeather["days"][number]; active: b
   );
 }
 
+/**
+ * Scrolls the day strip (not the page) so the selected day's tab is visible: opening
+ * "?day=" for Day 6 on a phone otherwise leaves Days 1–4 showing and no visible selection.
+ */
+function revealInStrip(el: HTMLElement | null) {
+  const strip = el?.parentElement;
+  if (!el || !strip) return;
+  const pad = 16;
+  if (el.offsetLeft - pad < strip.scrollLeft) strip.scrollTo({ left: el.offsetLeft - pad });
+  else if (el.offsetLeft + el.offsetWidth + pad > strip.scrollLeft + strip.clientWidth) strip.scrollTo({ left: el.offsetLeft + el.offsetWidth + pad - strip.clientWidth });
+}
+
 export default function ItineraryPage() {
   return (
     <Suspense>
@@ -526,6 +538,7 @@ function ItineraryInner() {
           return (
             <button
               key={d.id}
+              ref={active ? revealInStrip : undefined}
               type="button"
               role="tab"
               aria-selected={active}
