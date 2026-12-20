@@ -1,5 +1,6 @@
 "use client";
 
+import { PlacePhoto, photoOf, usePhotoLookup } from "@/components/place-photo";
 import { clsx } from "clsx";
 import {
   AlertTriangle,
@@ -218,6 +219,7 @@ function MapView() {
   const [addDay, setAddDay] = useState("");
 
   const places = useMemo(() => res.data ?? [], [res.data]);
+  usePhotoLookup(trip.id, places.some((p) => p.latitude != null && !p.approximate && !p.photo_checked_at), res.reload);
   const days = useMemo(() => (itinerary.data?.days ?? []).filter((d) => d.in_trip), [itinerary.data]);
   const day = days.find((d) => d.id === dayId) ?? null;
   const selected = places.find((p) => p.id === selectedId) ?? null;
@@ -454,8 +456,10 @@ function MapView() {
     </Card>
   );
 
+  const selectedPhoto = selected ? photoOf(selected) : null;
   const selectedPanel = selected && (
-    <Card className="border-navy-200" data-testid="place-details">
+    <Card className="overflow-hidden border-navy-200" data-testid="place-details">
+      {selectedPhoto && <PlacePhoto photo={selectedPhoto} name={selected.name} />}
       <CardBody className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -534,6 +538,11 @@ function MapView() {
           {selected.latitude && (
             <a href={osmLink(selected.latitude, selected.longitude!)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 px-2 text-sm font-semibold text-navy-700 hover:underline">
               View on OpenStreetMap <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          )}
+          {selected.reference_url && (
+            <a href={selected.reference_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 px-2 text-sm font-semibold text-navy-700 hover:underline">
+              Wikipedia <ExternalLink className="h-3.5 w-3.5" />
             </a>
           )}
           {canEdit(selected) && !selected.is_restaurant && (
@@ -700,7 +709,14 @@ function MapView() {
                     }}
                     className={clsx("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors", p.id === selectedId ? "bg-navy-50" : "hover:bg-navy-50/60")}
                   >
-                    <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: MARKER_GROUPS[CATEGORY_GROUP[p.category]].color }} />
+                    {p.photo_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- Wikimedia Commons thumbnail
+                      <img src={p.photo_url} alt="" title={`Photo: ${p.photo_credit || "Unknown author"}, ${p.photo_license}, Wikimedia Commons`} loading="lazy" referrerPolicy="no-referrer" className="h-10 w-10 shrink-0 rounded-lg object-cover" style={{ boxShadow: `0 0 0 2px ${MARKER_GROUPS[CATEGORY_GROUP[p.category]].color}` }} />
+                    ) : (
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center">
+                        <span className="h-3 w-3 rounded-full" style={{ background: MARKER_GROUPS[CATEGORY_GROUP[p.category]].color }} />
+                      </span>
+                    )}
                     <span className="min-w-0 flex-1">
                       <span className={clsx("block truncate text-sm font-medium text-navy-900", p.visited && "text-muted line-through")}>{p.name}</span>
                       <span className="block truncate text-xs text-muted">
