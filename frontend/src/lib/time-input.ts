@@ -77,8 +77,15 @@ export function durationBetween(start: string, end: string): number {
 
 /** Parse "90", "90m", "1h", "1.5h", "1h 30m", "1:30", "2 hours", "45 min" into minutes. */
 export function parseDuration(input: string): number | null {
-  const s = input.trim().toLowerCase();
+  let s = input.trim().toLowerCase();
   if (!s) return null;
+  // "1d 2h 30m", "2 days": whole days first, then the usual forms for the rest.
+  const days = s.match(/^(\d+)\s*(?:d|day|days)\b\s*(.*)$/);
+  if (days) {
+    s = days[2].trim();
+    const rest = s ? parseDuration(s) : 0;
+    return rest == null ? null : Number(days[1]) * 1440 + rest;
+  }
   let m = s.match(/^(\d{1,2}):(\d{2})$/);
   if (m) return Number(m[2]) < 60 ? Number(m[1]) * 60 + Number(m[2]) : null;
   m = s.match(/^(\d+(?:\.\d+)?)\s*(m|min|mins|minute|minutes)?$/);

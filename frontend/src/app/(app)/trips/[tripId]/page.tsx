@@ -11,7 +11,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Avatar, Badge, ProgressBar } from "@/components/ui/data";
 import { Disclosure } from "@/components/ui/form";
 import { EmptyState, LoadingState, Skeleton } from "@/components/ui/feedback";
-import { formatDate, formatDateRange, toNumber } from "@/lib/format";
+import { formatDate, formatDateRange, toNumber, todayISO } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { formatTime12 } from "@/lib/time-input";
 import { useTrip } from "@/lib/trip-context";
@@ -25,7 +25,7 @@ export default function TripOverviewPage() {
   const analytics = useApi<TripAnalytics>(`/trips/${trip.id}/analytics`);
   const itinerary = useApi<Itinerary>(`/trips/${trip.id}/itinerary`);
   const places = useApi<SavedLocation[]>(`/trips/${trip.id}/locations`);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
   const days = itinerary.data?.days ?? [];
   const nextDay = days.find((d) => d.date >= today && d.stops.some((s) => !s.visited)) ?? null;
   const emptyDay = days.find((d) => d.in_trip && d.date >= today && d.stops.length === 0) ?? null;

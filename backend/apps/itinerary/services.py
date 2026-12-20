@@ -32,6 +32,7 @@ def _stop_in(s: ItineraryStop) -> engine.StopIn:
         id=s.id, title=s.title, start=engine.to_min(s.start_time, s.starts_next_day), duration=s.duration_minutes, travel=s.travel_minutes,
         locked=s.is_locked, lat=float(loc.latitude) if loc and loc.latitude is not None else None,
         lng=float(loc.longitude) if loc and loc.longitude is not None else None, location_id=loc.id if loc else None,
+        kind=s.kind,
     )
 
 

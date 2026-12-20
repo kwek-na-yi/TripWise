@@ -41,7 +41,7 @@ class ItineraryStop(TimeStampedModel):
         default=False,
         help_text="Starts after midnight, on the calendar day after this itinerary day (e.g. a 12:30 AM supper on Day 1's night).",
     )
-    duration_minutes = models.PositiveIntegerField(default=60, validators=[MaxValueValidator(24 * 60)])
+    duration_minutes = models.PositiveIntegerField(default=60, validators=[MaxValueValidator(3 * 24 * 60)])
     travel_minutes = models.PositiveIntegerField(
         null=True, blank=True, validators=[MaxValueValidator(24 * 60)],
         help_text="Travel time from the previous stop, as entered by a member. Never estimated by the app.",

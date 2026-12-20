@@ -19,8 +19,10 @@ PACKED_MINUTES = 10 * 60
 PACKED_STOPS = 7
 FREE_TIME_MIN = 90
 DAY_MIN = 24 * 60
-# A day's plan may run on past midnight (a night market until 2 AM), but not beyond the end of the next day.
+# A stop starts on its day or, after midnight, on the next calendar day (a 12:30 AM supper).
 DAY_END_MIN = 2 * DAY_MIN
+# It may then run on across several midnights (an overnight train, a two-night island stay).
+MAX_DURATION_MIN = 3 * DAY_MIN
 
 
 @dataclass
@@ -34,6 +36,20 @@ class StopIn:
     lat: float | None = None
     lng: float | None = None
     location_id: int | None = None
+    kind: str = ""
+
+
+# Check-ins and rest don't make a day busy; nor does the part of an activity after the next morning.
+RESTFUL_KINDS = {"STAY", "REST"}
+NEXT_MORNING_MIN = DAY_MIN + 6 * 60
+
+
+def busy_minutes(s: StopIn) -> int:
+    if s.kind in RESTFUL_KINDS:
+        return 0
+    if s.start is None:
+        return s.duration
+    return max(0, min(s.duration, NEXT_MORNING_MIN - s.start))
 
 
 @dataclass
@@ -84,7 +100,7 @@ def analyse_day(stops: list[StopIn]) -> dict:
 
     for idx, s in enumerate(stops):
         info = {"end": None, "straight_line_km": None, "travel_known": s.travel is not None or idx == 0}
-        scheduled_minutes += s.duration + ((s.travel or 0) if idx else 0)
+        scheduled_minutes += busy_minutes(s) + ((s.travel or 0) if idx else 0)
         if prev is not None:
             a, b = _coords(prev), _coords(s)
             if a and b:
@@ -95,9 +111,11 @@ def analyse_day(stops: list[StopIn]) -> dict:
         if s.start is not None:
             end = s.start + s.duration
             info["end"] = end
-            if end > DAY_END_MIN:
-                issues.append(Issue("critical", "too_late", f"“{s.title}” would end after the end of the next day. Move it to a later day.", [s.id]))
-            elif end > DAY_MIN and s.start < DAY_MIN:
+            if end - s.start > MAX_DURATION_MIN:
+                issues.append(Issue("critical", "too_long", f"“{s.title}” lasts more than 3 days. Split it into separate activities.", [s.id]))
+            elif (nights := (end - 1) // DAY_MIN - s.start // DAY_MIN) >= 2:
+                issues.append(Issue("info", "multi_day", f"“{s.title}” runs across {nights} midnights, ending at {fmt(end % DAY_MIN)}.", [s.id]))
+            elif nights == 1:
                 issues.append(Issue("info", "overnight", f"“{s.title}” runs overnight and ends at {fmt(end % DAY_MIN)} the next day.", [s.id]))
             if prev_end is not None:
                 arrive = prev_end + (s.travel or 0)
@@ -142,7 +160,7 @@ def analyse_day(stops: list[StopIn]) -> dict:
 
     packed = scheduled_minutes > PACKED_MINUTES or len(stops) >= PACKED_STOPS
     if packed:
-        issues.append(Issue("warning", "packed", f"Packed day: {len(stops)} stops and about {scheduled_minutes // 60} h {scheduled_minutes % 60} min of planned activity and entered travel.", [s.id for s in stops]))
+        issues.append(Issue("warning", "packed", f"Packed day: {len(stops)} {'stop' if len(stops) == 1 else 'stops'} and about {scheduled_minutes // 60} h {scheduled_minutes % 60} min of planned activity and entered travel.", [s.id for s in stops]))
 
     return {
         "stops": per_stop,
@@ -180,8 +198,8 @@ def auto_schedule(stops: list[StopIn], day_start: int) -> tuple[dict[int, int], 
             start = s.start
         else:
             start = earliest
-        if start + s.duration > DAY_END_MIN:
-            issues.append(Issue("critical", "too_late", f"“{s.title}” would end after the end of the next day. Move it to another day or shorten the plan.", [s.id]))
+        if start >= DAY_END_MIN:
+            issues.append(Issue("critical", "too_late", f"“{s.title}” would start after the end of the next day. Move it to another day or shorten the plan.", [s.id]))
         elif start + s.duration > DAY_MIN:
             issues.append(Issue("info", "overnight", f"“{s.title}” runs past midnight, ending at {fmt((start + s.duration) % DAY_MIN)} the next day.", [s.id]))
         result[s.id] = start

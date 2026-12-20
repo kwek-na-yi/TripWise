@@ -67,6 +67,9 @@ describe("parseDuration", () => {
     assert.equal(parseDuration("1h 30m"), 90);
     assert.equal(parseDuration("1h30"), 90);
     assert.equal(parseDuration("2 hours"), 120);
+    assert.equal(parseDuration("1d 17h 50m"), 1440 + 17 * 60 + 50);
+    assert.equal(parseDuration("2 days"), 2880);
+    assert.equal(parseDuration("1d"), 1440);
     assert.equal(parseDuration("1:30"), 90);
   });
 
