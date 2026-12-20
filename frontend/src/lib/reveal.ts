@@ -12,3 +12,8 @@ export function revealInStrip(el: HTMLElement | null) {
   if (r.left < s.left + pad) strip.scrollBy({ left: r.left - s.left - pad });
   else if (r.right > s.right - pad) strip.scrollBy({ left: r.right - s.right + pad });
 }
+
+/** "smooth" unless the person asked their device for reduced motion. */
+export function scrollBehavior(): ScrollBehavior {
+  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}

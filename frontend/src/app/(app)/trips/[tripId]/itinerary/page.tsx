@@ -53,7 +53,7 @@ import { formatTime12 } from "@/lib/time-input";
 import { useTrip } from "@/lib/trip-context";
 import { TimeField } from "@/components/ui/time-input";
 import type { DaySpending, Itinerary, ItineraryDay, ItineraryIssue, ItineraryStop, SavedLocation, StopKind, TripWeather } from "@/lib/types";
-import { revealInStrip } from "@/lib/reveal";
+import { revealInStrip, scrollBehavior } from "@/lib/reveal";
 import { useMenuKeyboard } from "@/components/ui/menu";
 import { rovingKeyDown, rovingTabIndex } from "@/lib/roving";
 
@@ -651,7 +651,7 @@ function ItineraryInner() {
                       const from = days.find((d) => d.id === c.day);
                       if (!from) return;
                       setSelectedId(from.id);
-                      requestAnimationFrame(() => document.getElementById(`stop-${c.stop_id}`)?.scrollIntoView({ block: "center", behavior: "smooth" }));
+                      requestAnimationFrame(() => document.getElementById(`stop-${c.stop_id}`)?.scrollIntoView({ block: "center", behavior: scrollBehavior() }));
                     }}
                     className="flex w-full items-center gap-3 rounded-xl border border-dashed border-navy-200 bg-navy-50/60 px-3.5 py-2.5 text-left text-sm hover:border-navy-300 hover:bg-navy-50"
                   >
@@ -762,7 +762,7 @@ function ItineraryInner() {
               onSelect={(id) => {
                 setMapLocation(id);
                 const stop = id != null ? day.stops.find((s) => s.location?.id === id) : undefined;
-                if (stop) document.getElementById(`stop-${stop.id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                if (stop) document.getElementById(`stop-${stop.id}`)?.scrollIntoView({ behavior: scrollBehavior(), block: "nearest" });
               }}
             />
             {view === "map" && selectedStop && (
