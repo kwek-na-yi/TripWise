@@ -44,12 +44,13 @@ _Last updated: 21 December 2026_
 | #35 | `feature/expenses-group-balances` | Expenses overview: "Who paid, who owes" table (paid for group / share / balance after settlements per member, you marked); phone layout stacks paid and share under the name, no sideways scroll (axe-clean) | Merged |
 | #36 | `feature/map-next-stop` | Itinerary ↔ map: picking a stop shows the next stop with a place (straight-line distance, labelled), "Compare ways to get there" (real Geoapify options, on request only) and a directions link; the map column stays in view on desktop while the plan scrolls | Merged |
 | #37 | `chore/deploy-audit` | Deployment audit: frontend image now receives the map env vars it actually reads; backend Compose health check (in-container, `/api/health/`) and frontend waits for a healthy backend; `/api/health/` answers 503 when the DB is down; DEPLOYMENT.md gains status (not deployed), exchange rates, hosting options, volume safety. Backend image verified on a scratch DB | Merged |
+| #38 | `feature/expense-form-redesign` | Expense form redesign: amount first (large, with trip/SGD equivalent live), one-tap "Paid by" faces, Paid / Still to pay / Planned, split with Everyone/Only me, optional details folded away, quick entry tucked behind a link; the Review screen is replaced by a live one-sentence summary above a single save button (validation still blocks bad splits). axe-clean in every split mode on desktop and phone; new e2e for editing | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
 | Backend `python manage.py test apps` | **297 passed** |
 | Frontend unit tests, typecheck, lint | 25 passed, clean |
-| Playwright `npx playwright test` | **21 / 21 passed** (AI endpoints are mocked in the browser; no Gemini usage) |
+| Playwright `npx playwright test` | **22 / 22 passed** (AI endpoints are mocked in the browser; no Gemini usage) |
 | `npm run build` | Succeeds |
 
 ### Backlog, in planned order
