@@ -51,6 +51,7 @@ _Last updated: 21 December 2026_
 | #42 | `polish/board-cards` | Board: phones drop the icon-only placeholder band on cards without a photo (the icon already sits beside the name); "Day N" badges open that day in the itinerary | Merged |
 | #43 | `fix/stale-deadline-reminders` | Bug: "Payment overdue" reminders stayed (unread) after the expense was paid. Paying, moving back to planned, rescheduling or deleting an expense now removes its out-of-date reminders, and the lazy reminder check tidies any left from before | Merged |
 | #44 | `feature/money-in-text` | SGD-first reaches server-written text: notifications and activity feeds show amounts like "1,200.00 TWD" through the usual Money display (SGD in SGD mode, original in the tooltip; local mode unchanged). Only known currency codes are matched (unit-tested) | Merged |
+| #45 | `polish/itinerary-travel-notes` | Itinerary: the "travel time isn't set, timing assumes 0 minutes" note was repeated on every card (the connector already says it); now one quiet line per day. Day 2 on a phone is ~450px shorter | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
