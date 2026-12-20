@@ -30,14 +30,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { token, unreachable } = await refreshSession();
+      const { token, user: sent, unreachable } = await refreshSession();
       if (cancelled) return;
       if (!token) {
         setStatus(unreachable ? "offline" : "anonymous");
         return;
       }
       try {
-        const me = await api<Me>("/auth/me");
+        const me = (sent as Me | undefined) ?? (await api<Me>("/auth/me"));
         if (!cancelled) {
           setUser(me);
           setStatus("authenticated");

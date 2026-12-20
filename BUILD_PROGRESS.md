@@ -33,6 +33,7 @@ _Last updated: 20 December 2026_
 | #24 | `fix/home-and-food-phone` | Home: converted cross-trip totals marked ≈ (server flags `personal.converted`); hero card grows with its content so the status badge never hides under the photo credit. Food on phones: no empty photo blocks, filters in one row, names wrap to two lines | Merged |
 | #25 | `fix/phone-forms` | Forms on phones: amount and currency side by side, start and end dates side by side; payment deadline hidden once an expense is paid; "currency SGD" instead of "currencies SGD and SGD" | Merged |
 | #26 | `fix/offline-session` | A server outage no longer signs people out: session refresh tells "signed out" from "unreachable"; the app shows a "Can't reach TripWise" screen that retries on its own; e2e journey 14 covers it | Merged |
+| #27 | `perf/one-trip-session-restore` | Page loads restore the session in one request: token refresh returns the user, so the app shell and skeletons appear one round trip sooner | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
