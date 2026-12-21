@@ -12,8 +12,8 @@ import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
 import { Avatar, Badge } from "@/components/ui/data";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { useToast } from "@/components/ui/toast";
-import { CATEGORY_MAP, STATUS_META } from "@/lib/expenses";
-import { formatDate, toNumber } from "@/lib/format";
+import { CATEGORY_MAP, STATUS_META, deadlineNote } from "@/lib/expenses";
+import { formatDate, todayISO, toNumber } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
 import { useAuth } from "@/lib/auth";
@@ -218,7 +218,11 @@ export default function ExpenseOverviewPage() {
                                   {e.description}
                                 </Link>
                                 <span className="text-xs text-muted">
-                                  {formatDate(e.expense_date)} · {STATUS_META[e.effective_status].label}
+                                  {e.effective_status === "OVERDUE" && e.payment_deadline ? (
+                                    <span className="text-danger">Due {formatDate(e.payment_deadline)} · {deadlineNote(e.payment_deadline, todayISO()).text}</span>
+                                  ) : (
+                                    <>{formatDate(e.expense_date)} · {STATUS_META[e.effective_status].label}</>
+                                  )}
                                 </span>
                               </span>
                               {e.payer && <Avatar id={e.payer.id} name={e.payer.name} src={e.payer.avatar} size={22} />}

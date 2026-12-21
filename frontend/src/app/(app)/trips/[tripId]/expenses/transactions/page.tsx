@@ -13,8 +13,8 @@ import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { Checkbox, Input, Select } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { useAuth } from "@/lib/auth";
-import { CATEGORIES, CATEGORY_MAP, STATUS_META } from "@/lib/expenses";
-import { formatDate } from "@/lib/format";
+import { CATEGORIES, CATEGORY_MAP, STATUS_META, deadlineNote } from "@/lib/expenses";
+import { formatDate, todayISO } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useTrip } from "@/lib/trip-context";
 import type { EffectiveStatus, Expense } from "@/lib/types";
@@ -237,10 +237,13 @@ function Transactions() {
                           )}
                           <span aria-hidden="true" className="hidden sm:inline">·</span>
                           <span className="hidden shrink-0 sm:inline">{e.splits.length} sharing</span>
-                          {sort === "deadline" && e.payment_deadline && (
+                          {e.payment_deadline && e.status !== "PAID" && (sort === "deadline" || deadlineNote(e.payment_deadline, todayISO()).overdue || deadlineNote(e.payment_deadline, todayISO()).soon) && (
                             <>
                               <span aria-hidden="true">·</span>
-                              <span className="shrink-0">Due {formatDate(e.payment_deadline)}</span>
+                              <span className={`shrink-0 ${deadlineNote(e.payment_deadline, todayISO()).overdue ? "font-medium text-danger" : ""}`}>
+                                Due {formatDate(e.payment_deadline)}
+                                <span className="max-sm:hidden"> ({deadlineNote(e.payment_deadline, todayISO()).text})</span>
+                              </span>
                             </>
                           )}
                           {!date && sort !== "deadline" && (

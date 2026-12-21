@@ -31,3 +31,14 @@ export const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
   { value: "E_WALLET", label: "E-wallet" },
   { value: "OTHER", label: "Other" },
 ];
+
+/** How a payment deadline stands today, in words: "due today", "due in 3 days", "2 days overdue". */
+export function deadlineNote(deadline: string, today: string): { text: string; overdue: boolean; soon: boolean } {
+  const day = (iso: string) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) / 86_400_000;
+  const left = Math.round(day(deadline) - day(today));
+  const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
+  if (left < 0) return { text: `${days(-left)} overdue`, overdue: true, soon: false };
+  if (left === 0) return { text: "due today", overdue: false, soon: true };
+  if (left === 1) return { text: "due tomorrow", overdue: false, soon: true };
+  return { text: `due in ${days(left)}`, overdue: false, soon: left <= 7 };
+}
