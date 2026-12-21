@@ -129,8 +129,9 @@ function NextUp({ o }: { o: Overview }) {
 }
 
 function QuickActions({ tripId, onCreate, onJoin }: { tripId?: number; onCreate: () => void; onJoin: () => void }) {
-  const tile = "group flex flex-col items-start gap-2 rounded-xl border border-line bg-white p-3.5 text-left transition-[border-color,box-shadow] hover:border-navy-200 hover:shadow-[var(--shadow-card)]";
-  const icon = "flex h-8 w-8 items-center justify-center rounded-lg bg-navy-100 text-navy-800";
+  // Same row shape as the trip overview's quick actions: icon beside the label, no empty space below.
+  const tile = "group flex items-center gap-3 rounded-xl border border-line bg-white p-3.5 text-left transition-[border-color,box-shadow] hover:border-navy-200 hover:shadow-[var(--shadow-card)]";
+  const icon = "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-navy-100 text-navy-800";
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {tripId && (

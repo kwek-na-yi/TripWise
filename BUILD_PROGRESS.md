@@ -91,6 +91,7 @@ _Last updated: 21 December 2026_
 | #83 | `fix/insights-approx-marks` | Insights in SGD mode showed converted figures as if exact ("Forecast final spend S$3,624.32", averages, goal "paid of" / "expected") beside ≈-marked ones. The shared `Approx` mark (now exported from finance.tsx) is applied to the three KPI cards and the goal figures; TWD view unchanged | Merged |
 | #84 | `polish/category-list-approx` | Category breakdown (Analytics, Insights): converted totals now carry ≈ like the Expenses list, and a category not fully paid shows "≈S$213.93 paid" / "nothing paid yet" under its total, which was only in a hover title before (invisible on phones). Table view marks ≈ too. Full Playwright 25/25 | Merged |
 | #85 | `polish/show-password` | Password fields had no way to check what was typed (painful on phones). New shared `PasswordInput` (ui/form.tsx) with an eye toggle (`aria-pressed`, keeps the value and autocomplete hints), used for all 8 password fields: sign-in, register, reset password, settings. Full Playwright 25/25 | Merged |
+| #86 | `polish/home-quick-actions` | Home quick actions were tall tiles (icon stacked over the label, empty space below) while the trip overview uses compact rows. Home now uses the same row shape, saving ~40px on desktop | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
