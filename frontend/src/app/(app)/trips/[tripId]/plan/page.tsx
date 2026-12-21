@@ -14,7 +14,7 @@ import { Checkbox, Field, SegmentedControl, Select, Textarea } from "@/component
 import { TimeField } from "@/components/ui/time-input";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
-import { formatDate } from "@/lib/format";
+import { formatDate, todayISO } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { formatTime12 } from "@/lib/time-input";
 import { useTrip } from "@/lib/trip-context";
@@ -55,8 +55,11 @@ export default function TripPlannerPage() {
   const [result, setResult] = useState<TripPlan | null>(null);
 
   const days = useMemo(() => itinerary.data?.days ?? [], [itinerary.data]);
-  // Default: the first days without many plans yet, up to the limit.
-  const selected = dayIds ?? days.filter((d) => d.stops.length < 4).slice(0, MAX_DAYS).map((d) => d.id);
+  // Default: the first days without many plans yet, up to the limit, from today on (days already
+  // over aren't worth drafting); a trip that has ended falls back to all its days.
+  const today = todayISO();
+  const upcoming = days.filter((d) => d.date >= today);
+  const selected = dayIds ?? (upcoming.length ? upcoming : days).filter((d) => d.stops.length < 4).slice(0, MAX_DAYS).map((d) => d.id);
   const plan = result ?? loaded.data ?? null;
   const connected = status.data?.connected ?? true;
 
