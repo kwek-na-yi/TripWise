@@ -85,6 +85,7 @@ _Last updated: 21 December 2026_
 | #77 | `polish/ask-label-phone` | Trip header on phones: "Ask TripWise" shrank to a bare sparkle icon beside the currency toggle, with nothing saying what it does. Phones now show "Ask AI" (there is room); larger screens keep "Ask TripWise" | Merged |
 | #78 | `fix/ask-button-name` | Regression from #77 caught by the axe journey: on phones the button showed "Ask AI" but kept `aria-label="Ask TripWise AI"` (WCAG 2.5.3 label-in-name). The label is gone, so the visible words are the name ("Ask AI" / "Ask TripWise") | Merged |
 | #79 | `polish/daily-chart-trip-days` | Analytics → Daily spending: the "Before trip" bar (flights, deposits ≈S$2.5K) flattened every trip day to a stub, and its wide label hid "Day 1". Outside-trip totals are now one line above the chart ("Paid before the trip S$2,514.15…"); bars are trip days only, so days compare and the allowance line is readable. The table view still lists every row. Full Playwright suite 25/25 | Merged |
+| #80 | `fix/plan-skips-past-days` | Plan with AI pre-selected days already over (on Day 5 of the demo trip it picked yesterday, Day 4, because it had few stops). The default now starts from today; a finished trip falls back to all its days. Full Playwright suite 25/25 | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
