@@ -1,8 +1,15 @@
 # Deploying TripWise
 
-> **Status:** the frontend is on Vercel (project `tripwise`, https://tripwise-delta-eight.vercel.app)
-> but has no backend yet, so sign-in fails there. The backend is ready to go on Render with the
-> Blueprint in [`render.yaml`](render.yaml): see "Render Blueprint" below.
+> **Status:** live, all on Vercel. Frontend: https://tripwise-delta-eight.vercel.app (project
+> `tripwise`). Backend: https://tripwise-api-five.vercel.app (project `tripwise-api`, root `backend`,
+> Python function via `backend/api/index.py`). Database: Neon Postgres `tripwise-db` from the Vercel
+> marketplace, connected to `tripwise-api` (it sets `DATABASE_URL`). On Vercel, live chat polls
+> (`NEXT_PUBLIC_WS_URL=off`) and uploads only last for the life of a function instance.
+> `render.yaml` remains an alternative that keeps WebSockets and the Docker image.
+>
+> Redeploy: `cd backend && vercel deploy --prod`, then `cd frontend && vercel deploy --prod`.
+> Migrations run from a workstation against `DATABASE_URL_UNPOOLED` (`vercel env pull`), never at
+> request time.
 
 TripWise runs as three pieces. Locally they are `npm run dev`, `manage.py runserver` and PostgreSQL;
 in production:
