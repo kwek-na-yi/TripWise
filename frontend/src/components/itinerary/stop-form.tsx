@@ -80,6 +80,11 @@ export function StopFormModal({
   const [busy, setBusy] = useState(false);
   const [startOk, setStartOk] = useState(true);
   const dayDate = days.find((d) => String(d.id) === form.day)?.date;
+  // Suggest starting when the chosen day's last timed stop ends (same day only; nothing invented).
+  const lastEnd = (days.find((d) => String(d.id) === form.day)?.stops ?? [])
+    .filter((s) => s.id !== stop?.id && s.start_time)
+    .reduce((m, s) => Math.max(m, minutesOf(s.start_time!.slice(0, 5)) + (s.starts_next_day ? 1440 : 0) + (s.duration_minutes || 0)), -1);
+  const suggestedStart = lastEnd >= 0 && lastEnd < 1440 ? `${String(Math.floor(lastEnd / 60)).padStart(2, "0")}:${String(lastEnd % 60).padStart(2, "0")}` : null;
   const end = form.start_time && startOk && form.duration_minutes ? endOf(form.start_time, form.duration_minutes) : null;
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -198,6 +203,18 @@ export function StopFormModal({
               setForm((f) => ({ ...f, start_time: v, starts_next_day: v && Number(v.slice(0, 2)) < 6 ? f.starts_next_day : false }));
             }}
           />
+          {!form.start_time && suggestedStart && (
+            <button
+              type="button"
+              className="mt-1.5 inline-flex rounded-full border border-navy-200 bg-navy-50 px-2.5 py-1 text-xs font-medium text-navy-800 transition-colors hover:bg-navy-100"
+              onClick={() => {
+                setStartOk(true);
+                setForm((f) => ({ ...f, start_time: suggestedStart, starts_next_day: false }));
+              }}
+            >
+              Right after the last stop · {formatTime12(suggestedStart)}
+            </button>
+          )}
         </Field>
         <Field label="Ends" htmlFor="stop-end" optional hint={form.start_time ? "An earlier time than the start means the next day." : "Set a start time first."}>
           <TimeField
