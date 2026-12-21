@@ -136,8 +136,10 @@ export default function FoodPage() {
       />
       {!blank && (
         <>
-      <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="mb-5 flex flex-col gap-3 2xl:flex-row 2xl:items-center 2xl:justify-between">
         <SegmentedControl<View>
+          aria-label="Which places to show"
+          className="self-start"
           value={view}
           onChange={setView}
           options={[
@@ -147,12 +149,12 @@ export default function FoodPage() {
             { value: "visited", label: "Visited" },
           ]}
         />
-        <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
-          <div className="relative col-span-3 sm:w-60">
+        <div className="grid grid-cols-3 gap-2 sm:flex 2xl:w-auto">
+          <div className="relative col-span-3 sm:min-w-0 sm:flex-1 2xl:w-64 2xl:flex-none">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <Input aria-label="Search places" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, cuisine, dish…" className="pl-9" />
           </div>
-          <div className="min-w-0 sm:w-40">
+          <div className="min-w-0 sm:w-40 sm:shrink-0">
             <Select className="max-sm:pl-2.5 max-sm:pr-7 max-sm:text-[13px]" aria-label="Type" value={category} onChange={(e) => setCategory(e.target.value)}>
               <option value="">All types</option>
               {FOOD_CATEGORIES.map((c) => (
@@ -162,7 +164,7 @@ export default function FoodPage() {
               ))}
             </Select>
           </div>
-          <div className="min-w-0 sm:w-32">
+          <div className="min-w-0 sm:w-32 sm:shrink-0">
             <Select className="max-sm:pl-2.5 max-sm:pr-7 max-sm:text-[13px]" aria-label="Price" value={price} onChange={(e) => setPrice(e.target.value)}>
               <option value="">Any price</option>
               {[1, 2, 3, 4].map((p) => (
@@ -172,7 +174,7 @@ export default function FoodPage() {
               ))}
             </Select>
           </div>
-          <div className="min-w-0 sm:w-40">
+          <div className="min-w-0 sm:w-36 sm:shrink-0">
             <Select className="max-sm:pl-2.5 max-sm:pr-7 max-sm:text-[13px]" aria-label="Sort" value={ordering} onChange={(e) => setOrdering(e.target.value)}>
               <option value="votes">Most votes</option>
               <option value="newest">Newest</option>
