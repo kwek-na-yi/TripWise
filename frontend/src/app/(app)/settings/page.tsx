@@ -6,7 +6,7 @@ import { LogOut, MailWarning, ShieldCheck } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/data";
-import { Field, FormError, Input, Select } from "@/components/ui/form";
+import { Field, FormError, PasswordInput, Select } from "@/components/ui/form";
 import { Notice } from "@/components/ui/feedback";
 import { useToast } from "@/components/ui/toast";
 import Link from "next/link";
@@ -129,13 +129,13 @@ export default function SettingsPage() {
               <FormError message={pwError} />
             </div>
             <Field label="Current password" htmlFor="current_password">
-              <Input id="current_password" type="password" autoComplete="current-password" value={pw.current_password} onChange={(e) => setPw((p) => ({ ...p, current_password: e.target.value }))} />
+              <PasswordInput id="current_password" autoComplete="current-password" value={pw.current_password} onChange={(e) => setPw((p) => ({ ...p, current_password: e.target.value }))} />
             </Field>
             <Field label="New password" htmlFor="new_password">
-              <Input id="new_password" type="password" autoComplete="new-password" value={pw.new_password} onChange={(e) => setPw((p) => ({ ...p, new_password: e.target.value }))} />
+              <PasswordInput id="new_password" autoComplete="new-password" value={pw.new_password} onChange={(e) => setPw((p) => ({ ...p, new_password: e.target.value }))} />
             </Field>
             <Field label="Confirm new password" htmlFor="confirm_password">
-              <Input id="confirm_password" type="password" autoComplete="new-password" value={pw.confirm} onChange={(e) => setPw((p) => ({ ...p, confirm: e.target.value }))} />
+              <PasswordInput id="confirm_password" autoComplete="new-password" value={pw.confirm} onChange={(e) => setPw((p) => ({ ...p, confirm: e.target.value }))} />
             </Field>
             <div className="flex justify-end sm:col-span-3">
               <Button type="submit" variant="secondary" loading={savingPw}>
