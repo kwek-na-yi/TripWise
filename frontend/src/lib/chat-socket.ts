@@ -84,7 +84,13 @@ export function useTripSocket(tripId: number, onEvent: (e: SocketEvent) => void)
       closed = true;
       if (timer) clearTimeout(timer);
       if (ping) clearInterval(ping);
-      ws?.close();
+      const sock = ws;
+      if (!sock) return;
+      sock.onmessage = sock.onclose = sock.onerror = null;
+      // Closing a socket that is still connecting logs a browser warning (and happens on every
+      // dev remount), so let it finish opening, then close it.
+      if (sock.readyState === WebSocket.CONNECTING) sock.onopen = () => sock.close();
+      else sock.close();
     };
   }, [tripId]);
 

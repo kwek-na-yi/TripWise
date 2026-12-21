@@ -75,6 +75,7 @@ _Last updated: 21 December 2026_
 | #67 | `fix/reduced-motion-scroll` | CSS animations already honoured reduced motion (and MapLibre camera moves do by default), but the itinerary's two smooth scrolls (jump to a stop from a clash or the map) ignored it; they now jump instantly when reduced motion is on | Merged |
 | #68 | `fix/amount-input-cleaning` | Money inputs dropped commas, so "12,50" from a decimal-comma phone keyboard became 1250 (100× too much); "1.2.3" and "10.555" got past the form. New tested `cleanAmount` (lib/amount-input.ts) used by all 10 numeric inputs: decimal comma → point as typed, pasted thousands commas removed, one point, decimals/whole digits capped to what the backend stores (money 2/12, rates 10/10, percentages 3/3). Backend amount validation probed and already sound | Merged |
 | #69 | `docs/test-counts-2` | Verification table: frontend unit tests 34 → 42 | Merged |
+| #70 | `fix/chat-socket-cleanup` | Leaving a trip page while its live-chat socket was still connecting closed it mid-handshake, logging "WebSocket is closed before the connection is established" (on every dev remount). Cleanup now detaches the handlers and, if still connecting, closes the socket as soon as it opens | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
