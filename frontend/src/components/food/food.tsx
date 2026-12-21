@@ -179,9 +179,12 @@ export function RestaurantCard({
   selected,
   onSelect,
   onChange,
+  placeholder = true,
 }: {
   r: Restaurant;
   tripId: number;
+  /** Keep an empty photo block on wider screens so rows line up with cards that have photos. */
+  placeholder?: boolean;
   selected: boolean;
   onSelect: (v: boolean) => void;
   onChange: (r: Restaurant) => void;
@@ -200,10 +203,10 @@ export function RestaurantCard({
     >
       {r.photo ? (
         <PlacePhoto photo={r.photo} name={r.name} />
-      ) : (
+      ) : placeholder ? (
         // Phones: no empty photo block (the card already shows the type icon); keeps the list scannable.
         <PhotoPlaceholder color="#c2410c" icon={<Icon />} ratio="aspect-[16/9] max-sm:hidden" />
-      )}
+      ) : null}
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-navy-50 text-navy-600">
