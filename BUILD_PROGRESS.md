@@ -77,6 +77,7 @@ _Last updated: 21 December 2026_
 | #69 | `docs/test-counts-2` | Verification table: frontend unit tests 34 → 42 | Merged |
 | #70 | `fix/chat-socket-cleanup` | Leaving a trip page while its live-chat socket was still connecting closed it mid-handshake, logging "WebSocket is closed before the connection is established" (on every dev remount). Cleanup now detaches the handlers and, if still connecting, closes the socket as soon as it opens | Merged |
 | #71 | `chore/vercel-gitignore` | Frontend deployed to Vercel (project `tripwise`, https://tripwise-delta-eight.vercel.app; backend not hosted yet). `.vercel` is ignored; the CLI's extra `.env*` line was dropped because it overrode the `!.env.example` exception | Merged |
+| #72 | `polish/balance-column` | Expenses → "Who paid, who owes": on desktop "owes ≈S$522.00" wrapped mid-phrase while "gets ≈S$867.82" fit, so rows had different shapes. Every balance now shows a small owes/gets label above an unbreakable amount, as phones already did. Page sweep (21 pages × desktop/phone, demo trip): no console errors, failed requests or overflow | Merged |
 
 | Check (latest branch) | Result |
 |---|---|

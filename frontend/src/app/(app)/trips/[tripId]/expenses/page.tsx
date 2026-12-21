@@ -66,8 +66,8 @@ function GroupBalances({ members, currency, tripId, meId }: { members: MemberCon
                     ) : (
                       <>
                         <span className="sr-only">{net > 0 ? "is owed " : "owes "}</span>
-                        <span aria-hidden className="max-sm:block max-sm:text-[11px] max-sm:font-normal">{net > 0 ? "gets " : "owes "}</span>
-                        <Money amount={String(Math.abs(net))} currency={currency} />
+                        <span aria-hidden className="block text-[11px] font-normal">{net > 0 ? "gets" : "owes"}</span>
+                        <span className="whitespace-nowrap"><Money amount={String(Math.abs(net))} currency={currency} /></span>
                       </>
                     )}
                   </td>
