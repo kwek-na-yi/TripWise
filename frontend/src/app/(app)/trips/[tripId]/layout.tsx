@@ -50,8 +50,11 @@ function TripHeader({ trip }: { trip: Trip }) {
         <CurrencyToggle local={trip.destination_currency} size="sm" />
         <ButtonLink href={`/trips/${trip.id}/assistant`} size="sm" variant="secondary" icon={<Sparkles className="h-4 w-4 text-navy-500" aria-hidden />}>
           {/* The visible words are the accessible name, so speech users can say what they see. */}
-          Ask <span className="sm:hidden">AI</span>
-          <span className="hidden sm:inline">TripWise</span>
+          {/* One child: the button's flex gap must not land between "Ask" and the rest. */}
+          <span>
+            Ask <span className="sm:hidden">AI</span>
+            <span className="hidden sm:inline">TripWise</span>
+          </span>
         </ButtonLink>
       </div>
     </div>
