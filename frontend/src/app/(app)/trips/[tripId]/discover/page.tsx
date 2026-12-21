@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { Compass, RefreshCw, Sparkles, UtensilsCrossed } from "lucide-react";
+import { Compass, MapPin, RefreshCw, Sparkles, UtensilsCrossed } from "lucide-react";
 import { AIBadge, AIErrorNotice, UsageNote, useAIStatus } from "@/components/ai/ai-bits";
 import { IdeaCard } from "@/components/ai/idea-card";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -196,10 +196,24 @@ export default function DiscoverPage() {
               ) : (
                 <ul className="flex flex-wrap gap-1.5">
                   {places.data.slice(0, 16).map((p) => (
-                    <li key={p.id} className="rounded-full bg-navy-50 px-3 py-1 text-xs font-medium text-navy-800">
-                      {p.name}
+                    <li key={p.id}>
+                      <Link
+                        href={`/trips/${trip.id}/map?focus=${p.id}`}
+                        aria-label={`${p.name}, show on the map`}
+                        className="inline-flex items-center gap-1 rounded-full bg-navy-50 px-3 py-1 text-xs font-medium text-navy-800 transition-colors hover:bg-navy-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-navy-600"
+                      >
+                        <MapPin className="h-3 w-3 text-navy-500" aria-hidden />
+                        {p.name}
+                      </Link>
                     </li>
                   ))}
+                  {places.data.length > 16 && (
+                    <li>
+                      <Link href={`/trips/${trip.id}/map`} className="inline-flex rounded-full px-3 py-1 text-xs font-semibold text-navy-700 hover:underline">
+                        +{places.data.length - 16} more on the map
+                      </Link>
+                    </li>
+                  )}
                 </ul>
               )}
             </CardBody>
