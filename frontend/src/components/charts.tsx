@@ -208,15 +208,30 @@ export function SpendComparisonChart({ actual, expected, forecast, budget, curre
 // ---------------------------------------------------------------------------
 
 export function DailySpendChart({ daily, allowance, currency }: { daily: DailyPoint[]; allowance: string | null; currency: string }) {
-  const data = daily.map((d) => ({ ...d, value: toNumber(d.amount), cum: toNumber(d.cumulative) }));
+  const all = daily.map((d) => ({ ...d, value: toNumber(d.amount), cum: toNumber(d.cumulative) }));
+  // Flights and deposits paid before (or after) the trip dwarf a single day's spending, so they are
+  // summarised above the chart instead of drawn as bars: the trip days stay comparable.
+  const data = all.filter((d) => d.date !== null);
+  const outside = all.filter((d) => d.date === null && d.value > 0);
   const a = allowance ? toNumber(allowance) : 0;
   return (
     <ChartFrame
       legend={
         <>
           <LegendKey color={VIZ.emphasis} label="Paid that day" />
-          {data.some((d) => d.date === null) && <LegendKey color={VIZ.soft} label="Paid outside trip dates (e.g. flights, deposits)" />}
           {a > 0 && <LegendKey color={VIZ.textSecondary} label={`Daily allowance ${money(a, currency)}`} dashed />}
+          {outside.length > 0 && (
+            <p className="basis-full text-xs text-muted" data-testid="daily-outside">
+              {outside.map((d, i) => (
+                <span key={d.label}>
+                  {i > 0 && " · "}
+                  Paid {d.label === "After trip" ? "after" : "before"} the trip{" "}
+                  <span className="font-semibold text-navy-800 tabular">{money(d.value, currency)}</span>
+                </span>
+              ))}
+              . Flights, deposits and bookings aren&apos;t drawn, so the trip days stay comparable.
+            </p>
+          )}
         </>
       }
       chart={
@@ -248,7 +263,7 @@ export function DailySpendChart({ daily, allowance, currency }: { daily: DailyPo
           </ResponsiveContainer>
         </div>
       }
-      table={<SimpleTable head={["Day", "Date", "Paid", "Running total"]} rows={data.map((d) => [d.label, d.date ?? "—", money(d.value, currency), money(d.cum, currency)])} />}
+      table={<SimpleTable head={["Day", "Date", "Paid", "Running total"]} rows={all.map((d) => [d.label, d.date ?? "—", money(d.value, currency), money(d.cum, currency)])} />}
     />
   );
 }
