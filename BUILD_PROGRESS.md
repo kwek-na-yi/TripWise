@@ -79,6 +79,7 @@ _Last updated: 21 December 2026_
 | #71 | `chore/vercel-gitignore` | Frontend deployed to Vercel (project `tripwise`, https://tripwise-delta-eight.vercel.app; backend not hosted yet). `.vercel` is ignored; the CLI's extra `.env*` line was dropped because it overrode the `!.env.example` exception | Merged |
 | #72 | `polish/balance-column` | Expenses → "Who paid, who owes": on desktop "owes ≈S$522.00" wrapped mid-phrase while "gets ≈S$867.82" fit, so rows had different shapes. Every balance now shows a small owes/gets label above an unbreakable amount, as phones already did. Page sweep (21 pages × desktop/phone, demo trip): no console errors, failed requests or overflow | Merged |
 | #73 | `polish/day-settings-button` | Itinerary day header: "Day settings" was a bare ghost button beside the outlined "Auto-schedule", so it read as a label. It is now an outlined button with a sliders icon, a matching pair on desktop and phone | Merged |
+| #74 | `polish/hero-budget-copy` | Home hero budget line read "Heading ≈S$479.36 over the … budget"; now "On course to go ≈S$479.36 over the … budget", which says it is a forecast | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
