@@ -49,6 +49,7 @@ function TripHeader({ trip }: { trip: Trip }) {
         </div>
         <CurrencyToggle local={trip.destination_currency} size="sm" />
         <ButtonLink href={`/trips/${trip.id}/assistant`} size="sm" variant="secondary" icon={<Sparkles className="h-4 w-4 text-navy-500" />} aria-label="Ask TripWise AI">
+          <span className="sm:hidden">Ask AI</span>
           <span className="hidden sm:inline">Ask TripWise</span>
         </ButtonLink>
       </div>
