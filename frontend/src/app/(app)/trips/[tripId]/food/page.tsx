@@ -227,7 +227,7 @@ export default function FoodPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((r) => (
-            <RestaurantCard key={r.id} r={r} tripId={trip.id} selected={compare.includes(r.id)} onSelect={(v) => toggleCompare(r.id, v)} onChange={replace} />
+            <RestaurantCard key={r.id} r={r} tripId={trip.id} placeholder={list.some((x) => x.photo)} selected={compare.includes(r.id)} onSelect={(v) => toggleCompare(r.id, v)} onChange={replace} />
           ))}
         </div>
       )}
