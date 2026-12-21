@@ -62,6 +62,12 @@ class EngineTests(SimpleTestCase):
         self.assertEqual(engine.fmt(26 * 60), "2:00 AM (next day)")
         self.assertEqual((engine.fmt(0), engine.fmt(12 * 60 + 5), engine.fmt(19 * 60 + 30)), ("12:00 AM", "12:05 PM", "7:30 PM"))
 
+    def test_durations_read_naturally(self):
+        self.assertEqual([engine.hours_minutes(m) for m in (0, 45, 60, 90, 600, 615)], ["0 min", "45 min", "1 h", "1 h 30 min", "10 h", "10 h 15 min"])
+        # Eight 75-minute stops (packed by count) make exactly 10 hours: "10 h", not "10 h 0 min".
+        msg = next(i["message"] for i in engine.analyse_day([S(i, None, 75) for i in range(1, 9)])["issues"] if i["code"] == "packed")
+        self.assertIn("about 10 h of planned", msg)
+
     def test_packed_and_clusters(self):
         stops = [S(i, None, 120, travel=15) for i in range(1, 7)]
         self.assertTrue(engine.analyse_day(stops)["packed"])

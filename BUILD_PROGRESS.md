@@ -93,10 +93,11 @@ _Last updated: 21 December 2026_
 | #85 | `polish/show-password` | Password fields had no way to check what was typed (painful on phones). New shared `PasswordInput` (ui/form.tsx) with an eye toggle (`aria-pressed`, keeps the value and autocomplete hints), used for all 8 password fields: sign-in, register, reset password, settings. Full Playwright 25/25 | Merged |
 | #86 | `polish/home-quick-actions` | Home quick actions were tall tiles (icon stacked over the label, empty space below) while the trip overview uses compact rows. Home now uses the same row shape, saving ~40px on desktop | Merged |
 | #87 | `fix/ask-label-spacing` | Follow-up to #78: the trip header read "Ask  TripWise" with a wide gap, because the label's pieces became separate flex children and the button's gap landed between them. The label is one span again | Merged |
+| #88 | `polish/packed-day-duration` | The itinerary's packed-day warning read "about 10 h 0 min of planned activity". New `engine.hours_minutes` writes "10 h", "45 min", "1 h 30 min"; 1 test; backend 306 | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
-| Backend `python manage.py test apps` | **305 passed** |
+| Backend `python manage.py test apps` | **306 passed** |
 | Frontend unit tests, typecheck, lint | 44 passed, clean |
 | Playwright `npx playwright test` | **25 / 25 passed** (AI endpoints are mocked in the browser; no Gemini usage). Includes axe on 17 pages × 2 widths and the SGD-first consistency spec |
 | `npm run build` | Succeeds |
