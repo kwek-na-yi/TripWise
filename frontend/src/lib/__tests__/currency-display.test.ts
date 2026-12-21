@@ -1,7 +1,7 @@
 // Run with: npm run test:unit  (Node's built-in test runner; TypeScript is type-stripped natively)
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { describeConversion, formatRate, primaryDisplay } from "../currency-display.ts";
+import { describeConversion, formatRate, primaryDisplay, scaleAmount } from "../currency-display.ts";
 import { money } from "../format.ts";
 
 const SAMPLE = { rate: "0.041745", source: "SAMPLE", as_of: "2026-01-01T00:00:00Z", is_sample: true };
@@ -125,5 +125,21 @@ describe("SGD-first display mode", () => {
   it("does not convert amounts already in SGD", () => {
     const c = describeConversion({ amount: "48", currency: "SGD", home: "SGD", referenceRate: SAMPLE });
     assert.equal(primaryDisplay("home", c), "original");
+  });
+});
+
+describe("scaleAmount", () => {
+  it("rounds a converted total once, so it shows the same cents as a directly converted amount", () => {
+    // 47,000 TWD at 0.039325 is 1848.2749999… in floating point: rounding to cents first gave
+    // 1,848.28 on Analytics while Expenses showed 1,848.27 for the same budget.
+    for (const rate of ["0.039325", "0.039415", "0.039312"]) {
+      const direct = describeConversion({ amount: "47000.00", currency: "TWD", home: "SGD", referenceRate: { rate, source: "PROVIDER", as_of: "2026-12-21T00:00:00Z", is_sample: false } });
+      assert.equal(money(scaleAmount("47000.00", Number(rate)), "SGD"), money(direct.converted, "SGD"), `rate ${rate}`);
+    }
+  });
+
+  it("keeps negatives and zero", () => {
+    assert.equal(money(scaleAmount("-1000", 0.04), "SGD"), "−S$40.00");
+    assert.equal(scaleAmount("0", 0.04), "0");
   });
 });

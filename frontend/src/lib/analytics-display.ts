@@ -1,16 +1,17 @@
 "use client";
 
+import { scaleAmount } from "@/lib/currency-display";
 import { money } from "@/lib/format";
 import { useDisplayMode, useReferenceRate } from "@/lib/rates";
 import type { TripAnalytics } from "@/lib/types";
 
 const TOP = ["budget", "actual", "pending", "overdue", "planned", "expected", "forecast", "daily_run_rate", "projected_additional", "remaining_budget", "remaining_after_expected", "forecast_overrun", "outstanding_reimbursements", "awaiting_confirmation", "average_daily", "recommended_daily_allowance"] as const;
 
-/** Every amount times k (rounded to cents); percentages and counts untouched. */
+/** Every amount times k (rounded only when shown); percentages and counts untouched. */
 export function scaled(a: TripAnalytics, k: number, from: string, to: string): TripAnalytics {
   // Server-written sentences quote amounts as "1,968.00 TWD": convert those too, so one page shows one currency.
   const text = (t: string) => t.replace(new RegExp(`(-?[\\d,]+(?:\\.\\d+)?) ${from}\\b`, "g"), (_, n: string) => `≈${money(Number(n.replace(/,/g, "")) * k, to)}`);
-  const x = (v: string | number | null) => (v === null ? null : (Math.round(Number(v) * k * 100) / 100).toFixed(2));
+  const x = (v: string | number | null) => (v === null ? null : scaleAmount(v, k));
   // The converted figures are in `to` now: anything that reads `currency` (the budget meter, the
   // health flags) must not convert them a second time.
   const out = { ...a, currency: to } as TripAnalytics;

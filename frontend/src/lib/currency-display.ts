@@ -103,6 +103,16 @@ export function describeConversion(args: {
   };
 }
 
+/**
+ * An amount converted at a reference rate, unrounded. Formatting rounds it once, exactly as a
+ * single converted amount does, so a total shows the same cents on every page. Rounding here
+ * first would round twice: 47,000 × 0.039325 = 1848.2749999… would read 1,848.28 here and
+ * 1,848.27 where the same amount is converted directly.
+ */
+export function scaleAmount(value: string | number, rate: number): string {
+  return String(toNum(value) * rate);
+}
+
 /** "1 TWD = 0.04174 SGD": 4 significant digits keeps small rates readable. */
 export function formatRate(rate: number, from: string, to: string) {
   const shown = rate >= 1000 ? Math.round(rate).toLocaleString("en") : Number(rate.toPrecision(4)).toLocaleString("en", { maximumSignificantDigits: 4 });

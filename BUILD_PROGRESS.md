@@ -87,11 +87,12 @@ _Last updated: 21 December 2026_
 | #79 | `polish/daily-chart-trip-days` | Analytics → Daily spending: the "Before trip" bar (flights, deposits ≈S$2.5K) flattened every trip day to a stub, and its wide label hid "Day 1". Outside-trip totals are now one line above the chart ("Paid before the trip S$2,514.15…"); bars are trip days only, so days compare and the allowance line is readable. The table view still lists every row. Full Playwright suite 25/25 | Merged |
 | #80 | `fix/plan-skips-past-days` | Plan with AI pre-selected days already over (on Day 5 of the demo trip it picked yesterday, Day 4, because it had few stops). The default now starts from today; a finished trip falls back to all its days. Full Playwright suite 25/25 | Merged |
 | #81 | `fix/rates-follow-provider-day` | Converter showed "Rate as of 20 Dec" on 21 Dec: rates were re-fetched only 12 h after the last fetch, so a fetch made just before open-er-api's daily update kept yesterday's rates for up to 12 h. Now also re-fetched once the stored rates are over 24.5 h old (still ≤ 1 attempt/hour); a fetch with nothing newer stores nothing. 3 new tests (2 fail on the old code); backend 305 | Merged |
+| #82 | `fix/analytics-cent-rounding` | With today's rate the SGD-first e2e caught Expenses showing ≈S$1,848.27 and Analytics ≈S$1,848.28 for the same budget: analytics rounded each converted figure to cents and then formatting rounded again (47,000 × 0.039325 = 1848.2749999…). Converted analytics now stay unrounded until shown (`scaleAmount`), so both pages round once. 2 unit tests (44); full Playwright 25/25 | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
 | Backend `python manage.py test apps` | **305 passed** |
-| Frontend unit tests, typecheck, lint | 42 passed, clean |
+| Frontend unit tests, typecheck, lint | 44 passed, clean |
 | Playwright `npx playwright test` | **25 / 25 passed** (AI endpoints are mocked in the browser; no Gemini usage). Includes axe on 17 pages × 2 widths and the SGD-first consistency spec |
 | `npm run build` | Succeeds |
 
