@@ -368,6 +368,23 @@ export default function SettlementsPage() {
                           <div className="text-xs tabular text-muted">
                             Paid <Money amount={m.paid_for_group} currency={cur} /> · Share <Money amount={m.personal_share} currency={cur} />
                           </div>
+                          {/* Diverging bar around a neutral centre line, scaled to the largest balance. The signed amount beside it carries the value. */}
+                          {(() => {
+                            const max = Math.max(...b.members.map((x) => Math.abs(toNumber(x.net))));
+                            const net = toNumber(m.net);
+                            const pct = max > 0 ? (Math.abs(net) / max) * 50 : 0;
+                            return (
+                              <div aria-hidden="true" className="relative mt-2 h-1.5 w-full" data-testid="balance-bar">
+                                <span className="absolute inset-y-[-2px] left-1/2 w-px bg-line-strong" />
+                                {pct > 0 && (
+                                  <span
+                                    className={clsx("absolute inset-y-0", net > 0 ? "left-1/2 ml-0.5 rounded-r bg-success" : "right-1/2 mr-0.5 rounded-l bg-danger")}
+                                    style={{ width: `calc(${pct}% - 2px)` }}
+                                  />
+                                )}
+                              </div>
+                            );
+                          })()}
                         </div>
                         <div className={clsx("shrink-0 font-semibold tabular", toNumber(m.net) > 0 ? "text-success" : toNumber(m.net) < 0 ? "text-danger" : "text-muted")}>
                           <Money amount={m.net} currency={cur} sign />
