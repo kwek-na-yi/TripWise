@@ -74,11 +74,12 @@ _Last updated: 21 December 2026_
 | #66 | `fix/arrow-keys-tabs-radios` | Tab strips (itinerary days, map days) and radio groups (segmented controls, SGD/local toggle, map view, AM/PM, expense category and payer) used tab/radio roles without their keys. Shared `rovingKeyDown`: ←/→ (↑/↓ in radio groups) move and select, Home/End jump; groups that always have a selection are one Tab stop (`rovingTabIndex`). ↑/↓ on day tabs still scroll the page | Merged |
 | #67 | `fix/reduced-motion-scroll` | CSS animations already honoured reduced motion (and MapLibre camera moves do by default), but the itinerary's two smooth scrolls (jump to a stop from a clash or the map) ignored it; they now jump instantly when reduced motion is on | Merged |
 | #68 | `fix/amount-input-cleaning` | Money inputs dropped commas, so "12,50" from a decimal-comma phone keyboard became 1250 (100× too much); "1.2.3" and "10.555" got past the form. New tested `cleanAmount` (lib/amount-input.ts) used by all 10 numeric inputs: decimal comma → point as typed, pasted thousands commas removed, one point, decimals/whole digits capped to what the backend stores (money 2/12, rates 10/10, percentages 3/3). Backend amount validation probed and already sound | Merged |
+| #69 | `docs/test-counts-2` | Verification table: frontend unit tests 34 → 42 | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
 | Backend `python manage.py test apps` | **302 passed** |
-| Frontend unit tests, typecheck, lint | 34 passed, clean |
+| Frontend unit tests, typecheck, lint | 42 passed, clean |
 | Playwright `npx playwright test` | **25 / 25 passed** (AI endpoints are mocked in the browser; no Gemini usage). Includes axe on 17 pages × 2 widths and the SGD-first consistency spec |
 | `npm run build` | Succeeds |
 
