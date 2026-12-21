@@ -8,8 +8,8 @@ import { ConfirmDialog, Modal } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { api, apiBlob, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { CATEGORY_MAP, PAYMENT_METHODS, STATUS_META } from "@/lib/expenses";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { CATEGORY_MAP, PAYMENT_METHODS, STATUS_META, deadlineNote } from "@/lib/expenses";
+import { formatDate, formatDateTime, todayISO } from "@/lib/format";
 import type { Expense, ExpenseStatus, Trip } from "@/lib/types";
 import { Money, expenseRate } from "@/components/money";
 
@@ -168,9 +168,10 @@ export function ExpenseDetailModal({ trip, expense, onClose, onEdit, onChanged, 
             </div>
             {expense.payment_deadline && expense.status !== "PAID" && (
               <div className="flex items-center gap-2 sm:col-span-3">
-                <CalendarClock className="h-4 w-4 text-warning" />
+                <CalendarClock className={`h-4 w-4 ${deadlineNote(expense.payment_deadline, todayISO()).overdue ? "text-danger" : "text-warning"}`} />
                 <span>
                   Pay vendor by <strong>{formatDate(expense.payment_deadline)}</strong>
+                  <span className={deadlineNote(expense.payment_deadline, todayISO()).overdue ? "font-medium text-danger" : "text-muted"}> · {deadlineNote(expense.payment_deadline, todayISO()).text}</span>
                 </span>
               </div>
             )}
