@@ -1,5 +1,6 @@
 "use client";
 
+import { clsx } from "clsx";
 import Link from "next/link";
 import { useState } from "react";
 import { Plus, Receipt } from "lucide-react";
@@ -259,7 +260,10 @@ export default function ExpenseOverviewPage() {
                               <Link href={`/trips/${trip.id}/expenses/transactions?expense=${e.id}`} className="block truncate font-medium hover:text-navy-700 outline-none after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-navy-400">
                                 {e.description}
                               </Link>
-                              <span className="text-xs text-muted">Due {formatDate(e.payment_deadline)}</span>
+                              <span className={clsx("text-xs", e.payment_deadline && deadlineNote(e.payment_deadline, todayISO()).overdue ? "text-danger" : "text-muted")}>
+                                Due {formatDate(e.payment_deadline)}
+                                {e.payment_deadline && <> · {deadlineNote(e.payment_deadline, todayISO()).text}</>}
+                              </span>
                             </span>
                             <span className="relative z-10 flex shrink-0 items-center gap-2">
                               <span className="font-semibold tabular"><Money amount={e.amount} currency={e.currency} rate={expenseRate(e, cur)} /></span>
