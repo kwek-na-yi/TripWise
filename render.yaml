@@ -1,0 +1,70 @@
+# Render Blueprint: the TripWise backend (Django + Channels on Daphne) and its PostgreSQL database.
+# The frontend is on Vercel and proxies /api and /media here (see DEPLOYMENT.md).
+# Create everything from the dashboard (New → Blueprint, pick this repo) or with
+# https://dashboard.render.com/blueprint/new?repo=https://github.com/kwek-na-yi/TripWise
+# Values marked `sync: false` are secrets: Render asks for them when the Blueprint is created.
+databases:
+  - name: tripwise-db
+    plan: free            # free databases expire after 30 days; upgrade to keep the data
+    databaseName: tripwise
+    user: tripwise
+
+services:
+  - type: web
+    name: tripwise-api
+    runtime: docker
+    plan: free            # sleeps after 15 min idle; the first request after that takes ~1 min
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health/
+    # Migrate, load currencies and the demo trip (idempotent), then serve HTTP + WebSockets.
+    dockerCommand: sh -c "python manage.py migrate --noinput && python manage.py seed_currencies && python manage.py seed_demo --force && daphne -b 0.0.0.0 -p $PORT config.asgi:application"
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tripwise-db
+          property: connectionString
+      # The Render hostname, plus localhost for the demo seed (it goes through the API in-process).
+      - key: DJANGO_ALLOWED_HOSTS
+        value: .onrender.com,localhost
+      - key: FRONTEND_URL
+        value: https://tripwise-delta-eight.vercel.app
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://tripwise-delta-eight.vercel.app
+      - key: CSRF_TRUSTED_ORIGINS
+        value: https://tripwise-delta-eight.vercel.app
+      - key: EXCHANGE_RATE_PROVIDER
+        value: open-er-api
+      - key: AI_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEOAPIFY_API_KEY
+        sync: false
+      - key: GOOGLE_OAUTH_CLIENT_ID
+        sync: false
+      - key: GOOGLE_OAUTH_CLIENT_SECRET
+        sync: false
+      - key: EMAIL_BACKEND
+        value: django.core.mail.backends.smtp.EmailBackend
+      - key: EMAIL_HOST
+        value: smtp.gmail.com
+      - key: EMAIL_PORT
+        value: "587"
+      - key: EMAIL_USE_TLS
+        value: "True"
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      # Every visitor reaches Django through Vercel's proxy, so per-IP limits are shared: keep them roomy.
+      - key: THROTTLE_ANON
+        value: 300/min
+      - key: THROTTLE_AUTH
+        value: 60/min

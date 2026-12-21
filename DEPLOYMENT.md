@@ -1,8 +1,8 @@
 # Deploying TripWise
 
-> **Status:** TripWise has not been deployed yet. Everything below is preparation: the images build
-> and pass their health checks locally (see the last section), but no public URL exists until
-> someone follows these steps with their own accounts.
+> **Status:** the frontend is on Vercel (project `tripwise`, https://tripwise-delta-eight.vercel.app)
+> but has no backend yet, so sign-in fails there. The backend is ready to go on Render with the
+> Blueprint in [`render.yaml`](render.yaml): see "Render Blueprint" below.
 
 TripWise runs as three pieces. Locally they are `npm run dev`, `manage.py runserver` and PostgreSQL;
 in production:
@@ -92,6 +92,29 @@ Examples people use: Render, Railway, Fly.io, Koyeb, or a small VPS with Docker.
 Settings for any of them: build from `backend/Dockerfile`, health check `/api/health/`, port from
 `$PORT`, and the environment above. Vercel itself isn't suitable for the backend (no long-lived
 WebSockets or persistent disk).
+
+### Render Blueprint
+
+[`render.yaml`](render.yaml) describes the backend (`tripwise-api`, Docker, free plan) and its
+database (`tripwise-db`, free PostgreSQL). Open
+<https://dashboard.render.com/blueprint/new?repo=https://github.com/kwek-na-yi/TripWise> while
+signed in to Render (or New → Blueprint), then fill in the secrets it asks for (`sync: false`):
+`GEMINI_API_KEY`, `GEOAPIFY_API_KEY`, `GOOGLE_OAUTH_CLIENT_ID` / `_SECRET`, `EMAIL_HOST_USER`,
+`EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`. Leave one empty and only that feature is off.
+
+On start the service migrates, loads currencies and the demo trip (`seed_demo --force`, which is
+idempotent), then serves HTTP and WebSockets with Daphne on `$PORT`. This exact command was checked
+in the backend image with `DJANGO_DEBUG=false` against an empty database: migrations, seed, health
+200, and sign-in sets `Secure` cookies.
+
+Free-plan limits to tell testers about: the service sleeps after 15 minutes idle (the next visit
+takes about a minute), the free database expires after 30 days, and there is no persistent disk,
+so uploaded photos and receipts disappear on restart. Render may also block outgoing SMTP on free
+instances, in which case verification and reset emails don't arrive (sign-in still works).
+
+Then point Vercel at it (section 3): `BACKEND_URL=https://tripwise-api.onrender.com` and
+`NEXT_PUBLIC_WS_URL=wss://tripwise-api.onrender.com` (use the URL Render shows if the name was
+taken), and redeploy the frontend.
 
 ### Uploaded files
 
