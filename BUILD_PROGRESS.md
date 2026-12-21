@@ -105,6 +105,7 @@ _Last updated: 21 December 2026_
 | #97 | `polish/trip-card-spent` | Trip card: "Spent≈S$3,043.51 / ≈S$3,146.00" wrapped mid-figure in narrow columns (Home). Now the spent amount stands alone (no-wrap) and a line under the bar reads "97% of the ≈S$3,146.00 budget", red when over. Register/login/create-trip/axe journeys pass | Merged |
 | #98 | `fix/stale-payment-notification` | "X says they paid you · Confirm once you've received it." kept asking after the payment was answered. The notice now carries `reimbursement-submitted-<id>`; confirm / reject / cancel rewrite its body ("You confirmed you received it.", "You said you haven't received it.", "Bob cancelled it…") and mark it read. New test (308 backend). Full Playwright 25/25 | Merged |
 | #100 | `polish/bookings-due-words` | Expenses › Bookings to pay: "Due 18 Dec 2026 · 3 days overdue" (red when overdue), same `deadlineNote()` wording as the other deadline views. Register/login/create-trip/axe journeys pass | Merged |
+| #101 | `polish/plan-day-chips` | Plan with AI › Days to plan: an even grid (2 / 3 / 6 columns) instead of a wrap that left Day 6 alone; past days are dashed and muted with a "Past" tag; date and "N planned" / "Nothing planned" each get their own line. Full Playwright 25/25 | Merged |
 
 | Check (latest branch) | Result |
 |---|---|

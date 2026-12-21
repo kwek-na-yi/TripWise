@@ -131,9 +131,10 @@ export default function TripPlannerPage() {
               {itinerary.loading && !itinerary.data ? (
                 <Skeleton className="h-12" />
               ) : (
-                <div className="flex flex-wrap gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
                   {days.map((d) => {
                     const on = selected.includes(d.id);
+                    const past = d.date < today;
                     return (
                       <button
                         key={d.id}
@@ -142,12 +143,16 @@ export default function TripPlannerPage() {
                         onClick={() => toggleDay(d.id)}
                         className={clsx(
                           "rounded-xl border px-3 py-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-400",
-                          on ? "border-navy-900 bg-navy-900 text-white" : "border-line-strong bg-white text-navy-800 hover:bg-navy-50",
+                          on ? "border-navy-900 bg-navy-900 text-white" : past ? "border-dashed border-line-strong bg-canvas text-navy-800/70 hover:bg-navy-50" : "border-line-strong bg-white text-navy-800 hover:bg-navy-50",
                         )}
                       >
-                        <span className="block font-semibold">Day {d.index}</span>
+                        <span className="flex items-center justify-between gap-2 font-semibold">
+                          Day {d.index}
+                          {past && <span className={clsx("text-[10px] font-medium uppercase tracking-wide", on ? "text-white/70" : "text-muted")}>Past</span>}
+                        </span>
                         <span className={on ? "text-white/80" : "text-muted"}>
-                          {formatDate(d.date, { weekday: "short", day: "numeric", month: "short" })} · {d.stops.length ? `${d.stops.length} planned` : "empty"}
+                          <span className="block">{formatDate(d.date, { weekday: "short", day: "numeric", month: "short" })}</span>
+                          <span className="block">{d.stops.length ? `${d.stops.length} planned` : "Nothing planned"}</span>
                         </span>
                       </button>
                     );
