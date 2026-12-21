@@ -130,3 +130,9 @@ export function primaryDisplay(mode: DisplayMode, c: Conversion): "original" | "
   if (mode !== "home") return "original";
   return (c.kind === "historical" || c.kind === "reference") && c.converted !== null ? "converted" : "original";
 }
+
+/** Round amounts worth looking up for a rate: S$1, 5, 10… for SGD→TWD; NT$10, 50, 100… for TWD→SGD. */
+export function referenceSteps(rate: number): number[] {
+  const scale = rate > 0 && rate < 1 ? 10 ** Math.floor(Math.log10(1 / rate)) : 1;
+  return [1, 5, 10, 20, 50, 100, 500].map((n) => n * scale);
+}

@@ -1,7 +1,7 @@
 // Run with: npm run test:unit  (Node's built-in test runner; TypeScript is type-stripped natively)
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { describeConversion, formatRate, primaryDisplay, scaleAmount } from "../currency-display.ts";
+import { describeConversion, formatRate, primaryDisplay, referenceSteps, scaleAmount } from "../currency-display.ts";
 import { money } from "../format.ts";
 
 const SAMPLE = { rate: "0.041745", source: "SAMPLE", as_of: "2026-01-01T00:00:00Z", is_sample: true };
@@ -141,5 +141,17 @@ describe("scaleAmount", () => {
   it("keeps negatives and zero", () => {
     assert.equal(money(scaleAmount("-1000", 0.04), "SGD"), "−S$40.00");
     assert.equal(scaleAmount("0", 0.04), "0");
+  });
+});
+
+describe("referenceSteps", () => {
+  it("starts at 1 when a unit is worth more than the other currency", () => {
+    assert.deepEqual(referenceSteps(25.43), [1, 5, 10, 20, 50, 100, 500]);
+    assert.deepEqual(referenceSteps(1), [1, 5, 10, 20, 50, 100, 500]);
+  });
+
+  it("scales up for small units, e.g. TWD or JPY into SGD", () => {
+    assert.deepEqual(referenceSteps(0.0393), [10, 50, 100, 200, 500, 1000, 5000]);
+    assert.deepEqual(referenceSteps(0.0087), [100, 500, 1000, 2000, 5000, 10000, 50000]);
   });
 });
