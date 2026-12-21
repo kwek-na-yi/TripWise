@@ -57,7 +57,7 @@ function NextTripHero({ row }: { row: OverviewTripRow }) {
             <div className="text-xs text-navy-100/90">
               {toNumber(finance.expected) > budget ? (
                 <>
-                  Heading <Money amount={toNumber(finance.expected) - budget} currency={finance.currency} compact className="font-semibold text-white" /> over the <Money amount={budget} currency={finance.currency} compact /> budget
+                  On course to go <Money amount={toNumber(finance.expected) - budget} currency={finance.currency} compact className="font-semibold text-white" /> over the <Money amount={budget} currency={finance.currency} compact /> budget
                 </>
               ) : (
                 <>
