@@ -93,6 +93,22 @@ class LoginTests(APITestCase):
         self.client.post("/api/auth/logout/")
         self.assertEqual(self.client.post("/api/auth/token/refresh/").status_code, 401)
 
+    def test_session_hint_cookie_follows_the_refresh_cookie(self):
+        res = self.client.post("/api/auth/login/", {"email": "bob@example.com", "password": STRONG})
+        hint, refresh = res.cookies["tw_signed_in"], res.cookies["tw_refresh"]
+        # Readable by the page and holding no secret; same lifetime as the session it hints at.
+        self.assertEqual((hint.value, hint["httponly"], hint["path"]), ("1", "", "/"))
+        self.assertEqual(hint["max-age"], refresh["max-age"])
+        self.assertTrue(refresh["httponly"])
+        # Rotation renews it; logout and a failed refresh clear it.
+        self.assertEqual(self.client.post("/api/auth/token/refresh/").cookies["tw_signed_in"].value, "1")
+        out = self.client.post("/api/auth/logout/")
+        self.assertEqual((out.cookies["tw_signed_in"].value, out.cookies["tw_signed_in"]["max-age"]), ("", 0))
+        self.client.cookies["tw_refresh"] = "not-a-token"
+        bad = self.client.post("/api/auth/token/refresh/")
+        self.assertEqual(bad.status_code, 401)
+        self.assertEqual(bad.cookies["tw_signed_in"]["max-age"], 0)
+
     def test_refresh_without_cookie(self):
         self.assertEqual(self.client.post("/api/auth/token/refresh/").status_code, 401)
 

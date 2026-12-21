@@ -180,6 +180,7 @@ SIMPLE_JWT = {
 # The refresh token is delivered as an httpOnly cookie scoped to the auth API.
 JWT_REFRESH_COOKIE = "tw_refresh"
 JWT_REFRESH_COOKIE_PATH = "/api/auth/"
+JWT_SESSION_HINT_COOKIE = "tw_signed_in"  # readable "a session exists" flag, never a token
 JWT_COOKIE_SECURE = env_bool("JWT_COOKIE_SECURE", not DEBUG)
 JWT_COOKIE_SAMESITE = os.environ.get("JWT_COOKIE_SAMESITE", "Lax")
 

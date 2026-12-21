@@ -95,10 +95,11 @@ _Last updated: 21 December 2026_
 | #87 | `fix/ask-label-spacing` | Follow-up to #78: the trip header read "Ask  TripWise" with a wide gap, because the label's pieces became separate flex children and the button's gap landed between them. The label is one span again | Merged |
 | #88 | `polish/packed-day-duration` | The itinerary's packed-day warning read "about 10 h 0 min of planned activity". New `engine.hours_minutes` writes "10 h", "45 min", "1 h 30 min"; 1 test; backend 306 | Merged |
 | #89 | `polish/no-ai-card-past-days` | Itinerary side column (xl): it was a sticky box capped at the window height with its own scroll area, so on a busy day the Spending card was cut off with no visible hint (headless/macOS hide scrollbars). New `useStickyTop` hook: a tall column scrolls with the page until its bottom shows, then sticks; a short one sticks 16px from the top as before. Also the "Plan Day N with AI" card no longer shows on days already over (the empty-day prompt still offers it). Full Playwright 25/25 | Merged |
+| #90 | `fix/no-401-when-signed-out` | Every signed-out page load (sign-in, register, landing) POSTed /api/auth/token/refresh and got a 401, a red error in the console and network panel. The server now sets a readable, secret-free `tw_signed_in` cookie beside the HttpOnly refresh cookie (same lifetime; renewed on rotation, cleared on logout or a failed refresh), and `refreshSession` only asks when it is present. Sessions from before this need one more sign-in. 1 test; backend 307; full Playwright 25/25 | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
-| Backend `python manage.py test apps` | **306 passed** |
+| Backend `python manage.py test apps` | **307 passed** |
 | Frontend unit tests, typecheck, lint | 44 passed, clean |
 | Playwright `npx playwright test` | **25 / 25 passed** (AI endpoints are mocked in the browser; no Gemini usage). Includes axe on 17 pages × 2 widths and the SGD-first consistency spec |
 | `npm run build` | Succeeds |
