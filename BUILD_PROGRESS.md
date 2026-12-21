@@ -83,6 +83,7 @@ _Last updated: 21 December 2026_
 | #75 | `polish/food-filter-bar` | Food Discovery filters wrapped at laptop width ("Most votes" alone on a second line under the search). Tabs now sit on their own row (side by side only from 2xl), the search stretches and the three selects keep their size, so the filter row never wraps at 820/1280/1600 px; phones unchanged. The tab group also gains its missing accessible name | Merged |
 | #76 | `polish/saved-place-chips` | Discover → "Your saved places" chips were plain labels. Each is now a pin-marked link that opens the map with that place selected (`?focus=`), and past 16 places a "+N more on the map" link says the list is cut short. Board photos verified to load once scrolled (lazy) | Merged |
 | #77 | `polish/ask-label-phone` | Trip header on phones: "Ask TripWise" shrank to a bare sparkle icon beside the currency toggle, with nothing saying what it does. Phones now show "Ask AI" (there is room); larger screens keep "Ask TripWise" | Merged |
+| #78 | `fix/ask-button-name` | Regression from #77 caught by the axe journey: on phones the button showed "Ask AI" but kept `aria-label="Ask TripWise AI"` (WCAG 2.5.3 label-in-name). The label is gone, so the visible words are the name ("Ask AI" / "Ask TripWise") | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
