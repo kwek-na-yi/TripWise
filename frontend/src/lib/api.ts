@@ -72,7 +72,16 @@ export interface RefreshResult {
  * Exchange the refresh cookie for a new access token. Tells "signed out" (the server said no)
  * apart from "unreachable", so a network blip never throws someone out of their session.
  */
+/** Name of the readable cookie the server sets beside the (HttpOnly) refresh cookie. */
+const SESSION_HINT = "tw_signed_in";
+
+function mayHaveSession() {
+  return typeof document === "undefined" || document.cookie.split("; ").some((c) => c.startsWith(`${SESSION_HINT}=`));
+}
+
 export async function refreshSession(): Promise<RefreshResult> {
+  // Signed out (no hint cookie): don't ask, the answer would be a 401 in the console on every page.
+  if (!mayHaveSession()) return { token: null, unreachable: false };
   if (!refreshPromise) {
     refreshPromise = fetch("/api/auth/token/refresh", { method: "POST", credentials: "include" })
       .then(async (res): Promise<RefreshResult> => {

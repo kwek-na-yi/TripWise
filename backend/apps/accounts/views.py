@@ -38,19 +38,32 @@ logger = logging.getLogger(__name__)
 
 
 def _set_refresh_cookie(response: Response, refresh: str) -> None:
+    max_age = int(settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"].total_seconds())
     response.set_cookie(
         settings.JWT_REFRESH_COOKIE,
         refresh,
-        max_age=int(settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"].total_seconds()),
+        max_age=max_age,
         httponly=True,
         secure=settings.JWT_COOKIE_SECURE,
         samesite=settings.JWT_COOKIE_SAMESITE,
         path=settings.JWT_REFRESH_COOKIE_PATH,
     )
+    # A readable hint with no secret in it: the page only asks for a new access token when it is
+    # present, so signed-out visits don't make a refresh request that is bound to fail with 401.
+    response.set_cookie(
+        settings.JWT_SESSION_HINT_COOKIE,
+        "1",
+        max_age=max_age,
+        httponly=False,
+        secure=settings.JWT_COOKIE_SECURE,
+        samesite=settings.JWT_COOKIE_SAMESITE,
+        path="/",
+    )
 
 
 def _clear_refresh_cookie(response: Response) -> None:
     response.delete_cookie(settings.JWT_REFRESH_COOKIE, path=settings.JWT_REFRESH_COOKIE_PATH, samesite=settings.JWT_COOKIE_SAMESITE)
+    response.delete_cookie(settings.JWT_SESSION_HINT_COOKIE, path="/", samesite=settings.JWT_COOKIE_SAMESITE)
 
 
 def issue_tokens(user, request, http_status=status.HTTP_200_OK) -> Response:
