@@ -32,7 +32,7 @@ export function HealthBadge({ health }: { health: TripAnalytics["health"] }) {
 }
 
 /** "≈" before an amount that was converted at today's rate before it got here. */
-function Approx({ on }: { on?: boolean }) {
+export function Approx({ on }: { on?: boolean }) {
   return on ? <span className="mr-0.5 text-[0.85em] font-normal opacity-70" title="Converted at today's rate">≈</span> : null;
 }
 

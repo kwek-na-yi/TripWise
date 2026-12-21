@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { Lightbulb, Pencil, Plus, Target, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { CategoryMeterList, MemberContributionChart } from "@/components/charts";
-import { HealthFlags } from "@/components/finance";
+import { Approx, HealthFlags } from "@/components/finance";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
 import { Badge, ProgressBar, Stat } from "@/components/ui/data";
@@ -109,9 +109,9 @@ export default function InsightsPage() {
       ) : (
         <div className="flex flex-col gap-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Forecast final spend" value={<Money amount={a.forecast} currency={cur} />} hint={toNumber(a.forecast_overrun) > 0 ? `${k ? "≈" : ""}${money(a.forecast_overrun, cur)} over budget` : toNumber(a.budget) > 0 ? "Within budget" : "No budget set"} tone={toNumber(a.forecast_overrun) > 0 ? "negative" : "default"} />
-            <Stat label="Average per day" value={a.average_daily != null ? <Money amount={a.average_daily} currency={cur} /> : "—"} hint={a.timeline.elapsed_days ? `Over ${plural(a.timeline.elapsed_days, "day")} so far` : a.timeline.days_until_start === 0 ? "Trip starts today" : `Trip starts in ${plural(a.timeline.days_until_start, "day")}`} />
-            <Stat label="Recommended per day" value={a.recommended_daily_allowance != null ? <Money amount={a.recommended_daily_allowance} currency={cur} /> : "—"} hint={a.recommended_daily_allowance == null ? "Needs a budget" : toNumber(a.recommended_daily_allowance) === 0 ? "Nothing left after expected spending" : `For the remaining ${plural(a.timeline.elapsed_days ? a.timeline.remaining_days : a.timeline.total_days, "day")}`} />
+            <Stat label="Forecast final spend" value={<><Approx on={!!k} /><Money amount={a.forecast} currency={cur} /></>} hint={toNumber(a.forecast_overrun) > 0 ? `${k ? "≈" : ""}${money(a.forecast_overrun, cur)} over budget` : toNumber(a.budget) > 0 ? "Within budget" : "No budget set"} tone={toNumber(a.forecast_overrun) > 0 ? "negative" : "default"} />
+            <Stat label="Average per day" value={a.average_daily != null ? <><Approx on={!!k} /><Money amount={a.average_daily} currency={cur} /></> : "—"} hint={a.timeline.elapsed_days ? `Over ${plural(a.timeline.elapsed_days, "day")} so far` : a.timeline.days_until_start === 0 ? "Trip starts today" : `Trip starts in ${plural(a.timeline.days_until_start, "day")}`} />
+            <Stat label="Recommended per day" value={a.recommended_daily_allowance != null ? <><Approx on={!!k} /><Money amount={a.recommended_daily_allowance} currency={cur} /></> : "—"} hint={a.recommended_daily_allowance == null ? "Needs a budget" : toNumber(a.recommended_daily_allowance) === 0 ? "Nothing left after expected spending" : `For the remaining ${plural(a.timeline.elapsed_days ? a.timeline.remaining_days : a.timeline.total_days, "day")}`} />
             <Stat label="Budget used" value={a.budget_utilisation ? `${a.budget_utilisation}%` : "—"} hint={a.expected_utilisation ? `${a.expected_utilisation}% once everything expected is paid` : undefined} />
           </div>
 
@@ -183,10 +183,10 @@ export default function InsightsPage() {
                           <ProgressBar value={current} max={target} className="mt-2" tone={current / target > 0.9 ? "warning" : "navy"} label="Spending against this goal" />
                           <div className="mt-1 flex justify-between text-xs text-muted tabular">
                             <span>
-                              <Money amount={current} currency={cur} /> paid of <Money amount={target} currency={cur} />
+                              <Approx on={!!k} /><Money amount={current} currency={cur} /> paid of <Approx on={!!k} /><Money amount={target} currency={cur} />
                             </span>
                             <span className={clsx(toNumber(g.remaining) < 0 && "text-danger")}>
-                              {k ? "≈" : ""}{toNumber(g.remaining) < 0 ? `${money(-toNumber(g.remaining), cur)} over` : `${money(g.remaining, cur)} left`} · expected <Money amount={g.expected} currency={cur} />
+                              {k ? "≈" : ""}{toNumber(g.remaining) < 0 ? `${money(-toNumber(g.remaining), cur)} over` : `${money(g.remaining, cur)} left`} · expected <Approx on={!!k} /><Money amount={g.expected} currency={cur} />
                             </span>
                           </div>
                         </li>
