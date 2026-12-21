@@ -1,6 +1,6 @@
 # Deploying TripWise
 
-> **Status:** live, all on Vercel. Frontend: https://tripwise-delta-eight.vercel.app (project
+> **Status:** live, all on Vercel. Frontend: https://tripwiseapp.vercel.app (also tripwise-delta-eight.vercel.app; project
 > `tripwise`). Backend: https://tripwise-api-five.vercel.app (project `tripwise-api`, root `backend`,
 > Python function via `backend/api/index.py`). Database: Neon Postgres `tripwise-db` from the Vercel
 > marketplace, connected to `tripwise-api` (it sets `DATABASE_URL`). On Vercel, live chat polls
