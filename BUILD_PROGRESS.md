@@ -88,6 +88,7 @@ _Last updated: 21 December 2026_
 | #80 | `fix/plan-skips-past-days` | Plan with AI pre-selected days already over (on Day 5 of the demo trip it picked yesterday, Day 4, because it had few stops). The default now starts from today; a finished trip falls back to all its days. Full Playwright suite 25/25 | Merged |
 | #81 | `fix/rates-follow-provider-day` | Converter showed "Rate as of 20 Dec" on 21 Dec: rates were re-fetched only 12 h after the last fetch, so a fetch made just before open-er-api's daily update kept yesterday's rates for up to 12 h. Now also re-fetched once the stored rates are over 24.5 h old (still ≤ 1 attempt/hour); a fetch with nothing newer stores nothing. 3 new tests (2 fail on the old code); backend 305 | Merged |
 | #82 | `fix/analytics-cent-rounding` | With today's rate the SGD-first e2e caught Expenses showing ≈S$1,848.27 and Analytics ≈S$1,848.28 for the same budget: analytics rounded each converted figure to cents and then formatting rounded again (47,000 × 0.039325 = 1848.2749999…). Converted analytics now stay unrounded until shown (`scaleAmount`), so both pages round once. 2 unit tests (44); full Playwright 25/25 | Merged |
+| #83 | `fix/insights-approx-marks` | Insights in SGD mode showed converted figures as if exact ("Forecast final spend S$3,624.32", averages, goal "paid of" / "expected") beside ≈-marked ones. The shared `Approx` mark (now exported from finance.tsx) is applied to the three KPI cards and the goal figures; TWD view unchanged | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
