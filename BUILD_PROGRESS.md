@@ -102,6 +102,7 @@ _Last updated: 21 December 2026_
 | #94 | `polish/converter-reference` | Currency converter: "TWD — New Taiwan Dollar" no longer truncates (Convert card widened to 1.6fr; From/To sit side by side only when the card is ≥32rem, via a container query). New quick-reference tables both ways (S$1…500 → NT$, NT$10…5,000 → S$) at the same rate; `referenceSteps()` scales the round amounts to the currency, 2 unit tests (48). Full Playwright 25/25 | Merged |
 | #95 | `polish/balance-bars` | Settle up › Member balances: a thin diverging bar under each person (green right = the group owes them, red left = they owe), scaled to the largest balance around a neutral centre line, so who is furthest out is visible at a glance. Bars are aria-hidden; the signed amount carries the value. Full Playwright 25/25 | Merged |
 | #96 | `polish/home-deadline-words` | Home › Payment deadlines badge uses the same wording as the expense pages ("3 days overdue", "Due tomorrow", "Due in 5 days") instead of "Overdue" / "5d left"; colours unchanged. Register/login/create-trip/axe journeys pass | Merged |
+| #97 | `polish/trip-card-spent` | Trip card: "Spent≈S$3,043.51 / ≈S$3,146.00" wrapped mid-figure in narrow columns (Home). Now the spent amount stands alone (no-wrap) and a line under the bar reads "97% of the ≈S$3,146.00 budget", red when over. Register/login/create-trip/axe journeys pass | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
