@@ -105,7 +105,8 @@ ASGI_APPLICATION = "config.asgi.application"
 DATABASES = {
     "default": dj_database_url.parse(
         os.environ.get("DATABASE_URL", "postgres://tripwise:tripwise@localhost:5432/tripwise"),
-        conn_max_age=60,
+        # Serverless functions (Vercel) freeze between requests, so held connections go stale there.
+        conn_max_age=int(os.environ.get("DATABASE_CONN_MAX_AGE", 0 if os.environ.get("VERCEL") else 60)),
     )
 }
 
@@ -126,7 +127,8 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
-MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))
+# Vercel's filesystem is read-only apart from /tmp (which doesn't outlive the instance).
+MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", "/tmp/media" if os.environ.get("VERCEL") else BASE_DIR / "media"))
 # Trip covers and avatars are not sensitive and are served by Django in every environment (fine for a
 # small deployment; put a CDN or object storage in front for scale). Receipts are never served here:
 # they go through an endpoint that checks trip membership.

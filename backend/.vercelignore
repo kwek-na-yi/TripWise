@@ -1,0 +1,9 @@
+# Never upload secrets, the local virtualenv or local files.
+.env
+.env.*
+.venv
+media
+staticfiles
+**/__pycache__
+*.pyc
+Dockerfile
