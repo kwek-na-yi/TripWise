@@ -103,6 +103,7 @@ _Last updated: 21 December 2026_
 | #95 | `polish/balance-bars` | Settle up › Member balances: a thin diverging bar under each person (green right = the group owes them, red left = they owe), scaled to the largest balance around a neutral centre line, so who is furthest out is visible at a glance. Bars are aria-hidden; the signed amount carries the value. Full Playwright 25/25 | Merged |
 | #96 | `polish/home-deadline-words` | Home › Payment deadlines badge uses the same wording as the expense pages ("3 days overdue", "Due tomorrow", "Due in 5 days") instead of "Overdue" / "5d left"; colours unchanged. Register/login/create-trip/axe journeys pass | Merged |
 | #97 | `polish/trip-card-spent` | Trip card: "Spent≈S$3,043.51 / ≈S$3,146.00" wrapped mid-figure in narrow columns (Home). Now the spent amount stands alone (no-wrap) and a line under the bar reads "97% of the ≈S$3,146.00 budget", red when over. Register/login/create-trip/axe journeys pass | Merged |
+| #98 | `fix/stale-payment-notification` | "X says they paid you · Confirm once you've received it." kept asking after the payment was answered. The notice now carries `reimbursement-submitted-<id>`; confirm / reject / cancel rewrite its body ("You confirmed you received it.", "You said you haven't received it.", "Bob cancelled it…") and mark it read. New test (308 backend). Full Playwright 25/25 | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
