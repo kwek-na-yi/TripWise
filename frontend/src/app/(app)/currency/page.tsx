@@ -60,7 +60,7 @@ export default function CurrencyPage() {
         </a>
         . Banks and money changers add their own margin, so add the rate you actually got below if it differs.
       </Notice>
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <Card>
           <CardHeader title="Convert" />
           <CardBody>

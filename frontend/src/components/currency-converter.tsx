@@ -11,6 +11,7 @@ import { COMMON_CURRENCIES } from "@/lib/currencies";
 import { currencySymbol, formatDateTime, money } from "@/lib/format";
 import type { Conversion } from "@/lib/types";
 import { cleanAmount } from "@/lib/amount-input";
+import { referenceSteps } from "@/lib/currency-display";
 
 export function sourceLabel(c: Pick<Conversion, "source" | "is_sample">) {
   if (c.source === "MANUAL") return { label: "Your manual rate", tone: "navy" as const };
@@ -63,8 +64,9 @@ export function CurrencyConverter({ compact = false, defaultTo = "TWD", onConver
   const label = result ? sourceLabel(result) : null;
 
   return (
-    <div className={clsx("flex flex-col", compact ? "gap-3" : "gap-5")}>
-      <div className={clsx("grid items-end gap-3", compact ? "grid-cols-[1fr_auto_1fr]" : "sm:grid-cols-[1fr_auto_1fr]")}>
+    <div className={clsx("@container flex flex-col", compact ? "gap-3" : "gap-5")}>
+      {/* Side by side only when the card is wide enough to show "TWD — New Taiwan Dollar" whole. */}
+      <div className={clsx("grid items-end gap-3", compact ? "grid-cols-[1fr_auto_1fr]" : "@lg:grid-cols-[1fr_auto_1fr]")}>
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`from-${compact}`} className="text-xs font-medium text-muted">
             From
@@ -109,6 +111,38 @@ export function CurrencyConverter({ compact = false, defaultTo = "TWD", onConver
         )}
         {error && <div className="mt-2 text-xs text-danger-soft">{error}</div>}
       </div>
+      {!compact && result && !error && result.source !== "IDENTITY" && (
+        <div className="grid gap-3 @md:grid-cols-2">
+          {([
+            [from, to, Number(result.rate)],
+            [to, from, Number(result.inverse_rate)],
+          ] as const).map(([a, b, r]) => (
+            <div key={a}>
+              <p id={`ref-${a}-${b}`} className="pb-1.5 text-xs font-medium text-muted">
+                Quick reference · {a} → {b}
+              </p>
+              <div className="overflow-hidden rounded-xl border border-line">
+                <table aria-labelledby={`ref-${a}-${b}`} className="w-full text-sm tabular">
+                  <thead className="sr-only">
+                    <tr>
+                      <th scope="col">{a}</th>
+                      <th scope="col">{b}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {referenceSteps(r).map((n) => (
+                      <tr key={n} className="odd:bg-navy-50/50">
+                        <th scope="row" className="px-3 py-1.5 text-left font-medium text-navy-900">{money(n, a)}</th>
+                        <td className="px-3 py-1.5 text-right text-ink">{money(n * r, b)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       {result && label && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <Badge tone={label.tone}>{label.label}</Badge>

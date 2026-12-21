@@ -99,11 +99,12 @@ _Last updated: 21 December 2026_
 | #91 | `polish/suggest-start-after-last` | Add/edit activity: with Starts empty on a day that has timed stops, a one-tap chip offers "Right after the last stop · 10:45 PM" (latest timed end on that day, same day only; the stop being edited is ignored). Fills the field, the end time follows. Full Playwright 25/25 | Merged |
 | #92 | `deploy/render-blueprint` | `render.yaml` Blueprint for the backend (Docker, free plan, health check, migrate + currencies + demo seed on start, Daphne on `$PORT`) and a free PostgreSQL, with Vercel origins and secrets as `sync: false`. Start command verified in the built image with DEBUG off on an empty DB (seeded, health 200, sign-in sets Secure cookies). DEPLOYMENT.md: status + Blueprint section | Merged |
 | #93 | `polish/overdue-days` | Unpaid deadlines say where they stand: "Pay vendor by 18 Dec 2026 · 3 days overdue" in the expense detail (red when overdue); Transactions rows show "Due … (due tomorrow / N days overdue)" for overdue or within-a-week deadlines, not only in deadline sort; Summary's recent list shows the due date for overdue items instead of the expense date. `deadlineNote()` in lib/expenses with 2 unit tests (46). Full Playwright 25/25 | Merged |
+| #94 | `polish/converter-reference` | Currency converter: "TWD — New Taiwan Dollar" no longer truncates (Convert card widened to 1.6fr; From/To sit side by side only when the card is ≥32rem, via a container query). New quick-reference tables both ways (S$1…500 → NT$, NT$10…5,000 → S$) at the same rate; `referenceSteps()` scales the round amounts to the currency, 2 unit tests (48). Full Playwright 25/25 | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
 | Backend `python manage.py test apps` | **307 passed** |
-| Frontend unit tests, typecheck, lint | 46 passed, clean |
+| Frontend unit tests, typecheck, lint | 48 passed, clean |
 | Playwright `npx playwright test` | **25 / 25 passed** (AI endpoints are mocked in the browser; no Gemini usage). Includes axe on 17 pages × 2 widths and the SGD-first consistency spec |
 | `npm run build` | Succeeds |
 
