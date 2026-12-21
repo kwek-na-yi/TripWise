@@ -92,6 +92,7 @@ _Last updated: 21 December 2026_
 | #84 | `polish/category-list-approx` | Category breakdown (Analytics, Insights): converted totals now carry ≈ like the Expenses list, and a category not fully paid shows "≈S$213.93 paid" / "nothing paid yet" under its total, which was only in a hover title before (invisible on phones). Table view marks ≈ too. Full Playwright 25/25 | Merged |
 | #85 | `polish/show-password` | Password fields had no way to check what was typed (painful on phones). New shared `PasswordInput` (ui/form.tsx) with an eye toggle (`aria-pressed`, keeps the value and autocomplete hints), used for all 8 password fields: sign-in, register, reset password, settings. Full Playwright 25/25 | Merged |
 | #86 | `polish/home-quick-actions` | Home quick actions were tall tiles (icon stacked over the label, empty space below) while the trip overview uses compact rows. Home now uses the same row shape, saving ~40px on desktop | Merged |
+| #87 | `fix/ask-label-spacing` | Follow-up to #78: the trip header read "Ask  TripWise" with a wide gap, because the label's pieces became separate flex children and the button's gap landed between them. The label is one span again | Merged |
 
 | Check (latest branch) | Result |
 |---|---|
