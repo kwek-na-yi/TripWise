@@ -94,6 +94,7 @@ _Last updated: 21 December 2026_
 | #86 | `polish/home-quick-actions` | Home quick actions were tall tiles (icon stacked over the label, empty space below) while the trip overview uses compact rows. Home now uses the same row shape, saving ~40px on desktop | Merged |
 | #87 | `fix/ask-label-spacing` | Follow-up to #78: the trip header read "Ask  TripWise" with a wide gap, because the label's pieces became separate flex children and the button's gap landed between them. The label is one span again | Merged |
 | #88 | `polish/packed-day-duration` | The itinerary's packed-day warning read "about 10 h 0 min of planned activity". New `engine.hours_minutes` writes "10 h", "45 min", "1 h 30 min"; 1 test; backend 306 | Merged |
+| #89 | `polish/no-ai-card-past-days` | Itinerary side column (xl): it was a sticky box capped at the window height with its own scroll area, so on a busy day the Spending card was cut off with no visible hint (headless/macOS hide scrollbars). New `useStickyTop` hook: a tall column scrolls with the page until its bottom shows, then sticks; a short one sticks 16px from the top as before. Also the "Plan Day N with AI" card no longer shows on days already over (the empty-day prompt still offers it). Full Playwright 25/25 | Merged |
 
 | Check (latest branch) | Result |
 |---|---|

@@ -65,3 +65,27 @@ export function useInterval(fn: () => void, ms: number | null) {
     return () => clearInterval(id);
   }, [ms]);
 }
+
+/**
+ * Sticky offset for a sidebar that may be taller than the window: a short one sticks `gap` px
+ * from the top; a tall one scrolls with the page until its bottom shows, then sticks there, so
+ * none of it is ever out of reach (no inner scroll area to discover).
+ */
+export function useStickyTop<T extends HTMLElement>(gap = 16) {
+  // A callback ref: the sidebar often mounts after a loading state, so measuring starts whenever it appears.
+  const [el, ref] = useState<T | null>(null);
+  const [top, setTop] = useState(gap);
+  useEffect(() => {
+    if (!el) return;
+    const update = () => setTop(Math.min(gap, window.innerHeight - el.offsetHeight - gap));
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    window.addEventListener("resize", update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [el, gap]);
+  return { ref, top };
+}
