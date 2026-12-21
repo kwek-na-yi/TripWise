@@ -201,7 +201,7 @@ export default function InsightsPage() {
           <Card>
             <CardHeader title="Categories" subtitle="Paid versus still to pay, per category" />
             <CardBody>
-              {a.categories.length ? <CategoryMeterList categories={a.categories} currency={cur} /> : <p className="py-6 text-center text-sm text-muted">No expenses yet.</p>}
+              {a.categories.length ? <CategoryMeterList categories={a.categories} currency={cur} approx={!!k} /> : <p className="py-6 text-center text-sm text-muted">No expenses yet.</p>}
             </CardBody>
           </Card>
 

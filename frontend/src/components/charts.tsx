@@ -361,8 +361,9 @@ export function CategorySplitBar({ categories, currency }: { categories: Categor
   );
 }
 
-export function CategoryMeterList({ categories, currency }: { categories: CategoryTotal[]; currency: string }) {
+export function CategoryMeterList({ categories, currency, approx = false }: { categories: CategoryTotal[]; currency: string; /** Amounts were converted at today's rate: mark them ≈. */ approx?: boolean }) {
   const max = Math.max(...categories.map((c) => toNumber(c.expected)), 1);
+  const m = (v: string | number) => `${approx ? "≈" : ""}${money(v, currency)}`;
   return (
     <ChartFrame
       legend={
@@ -386,13 +387,16 @@ export function CategoryMeterList({ categories, currency }: { categories: Catego
                   </span>
                   <span className="truncate">{c.label}</span>
                 </span>
-                <span className="relative flex h-3 items-center max-sm:order-3 max-sm:col-span-2" title={`${c.label}: ${money(actual, currency)} paid of ${money(expected, currency)} expected`}>
+                <span className="relative flex h-3 items-center max-sm:order-3 max-sm:col-span-2" title={`${c.label}: ${m(actual)} paid of ${m(expected)} expected`}>
                   <span className="flex h-3 gap-[2px]" style={{ width: `${(expected / max) * 100}%` }}>
                     {actual > 0 && <span className="h-full rounded-l-[2px] rounded-r-[4px]" style={{ width: `${(actual / expected) * 100}%`, background: VIZ.emphasis }} />}
                     {expected - actual > 0.004 && <span className="h-full flex-1 rounded-r-[4px]" style={{ background: VIZ.soft, borderTopLeftRadius: actual > 0 ? 0 : 2, borderBottomLeftRadius: actual > 0 ? 0 : 2 }} />}
                   </span>
                 </span>
-                <span className="text-right font-semibold tabular text-navy-900">{money(expected, currency)}</span>
+                <span className="text-right tabular">
+                  <span className="block font-semibold text-navy-900">{m(expected)}</span>
+                  {expected - actual > 0.004 && <span className="block text-xs text-muted">{actual > 0 ? `${m(actual)} paid` : "nothing paid yet"}</span>}
+                </span>
               </li>
             );
           })}
@@ -401,7 +405,7 @@ export function CategoryMeterList({ categories, currency }: { categories: Catego
       table={
         <SimpleTable
           head={["Category", "Paid", "Expected", "Share", "Items"]}
-          rows={categories.map((c) => [c.label, money(c.actual, currency), money(c.expected, currency), c.share ? `${c.share}%` : "—", c.count])}
+          rows={categories.map((c) => [c.label, m(c.actual), m(c.expected), c.share ? `${c.share}%` : "—", c.count])}
         />
       }
     />

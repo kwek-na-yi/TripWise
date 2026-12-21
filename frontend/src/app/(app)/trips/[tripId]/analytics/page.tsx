@@ -130,7 +130,7 @@ export default function AnalyticsPage() {
           <Card>
             <CardHeader title="Category breakdown" subtitle="Expected spending per category, split into paid and still to pay" />
             <CardBody>
-              <CategoryMeterList categories={a.categories} currency={cur} />
+              <CategoryMeterList categories={a.categories} currency={cur} approx={!!k} />
             </CardBody>
           </Card>
 
