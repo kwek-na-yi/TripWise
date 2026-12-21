@@ -22,6 +22,7 @@ import {
   OctagonAlert,
   Pencil,
   Plus,
+  SlidersHorizontal,
   Sparkles,
   Train,
   Trash2,
@@ -594,7 +595,7 @@ function ItineraryInner() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button variant="ghost" size="sm" onClick={() => setDaySettings(true)}>
+                <Button variant="secondary" size="sm" icon={<SlidersHorizontal className="h-4 w-4" />} onClick={() => setDaySettings(true)}>
                   Day settings
                 </Button>
                 <Button
