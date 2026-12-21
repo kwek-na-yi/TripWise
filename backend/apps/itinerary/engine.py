@@ -79,6 +79,14 @@ def fmt(m: int) -> str:
     return f"{h % 12 or 12}:{m % 60:02d} {'AM' if h < 12 else 'PM'}{' (next day)' if m >= DAY_MIN else ''}"
 
 
+def hours_minutes(m: int) -> str:
+    """A duration in words: "45 min", "10 h", "1 h 30 min" (never "10 h 0 min")."""
+    h, mins = divmod(max(0, m), 60)
+    if not h:
+        return f"{mins} min"
+    return f"{h} h" if not mins else f"{h} h {mins} min"
+
+
 def haversine_km(a: tuple[float, float], b: tuple[float, float]) -> float:
     lat1, lng1, lat2, lng2 = map(math.radians, (a[0], a[1], b[0], b[1]))
     h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lng2 - lng1) / 2) ** 2
@@ -160,7 +168,7 @@ def analyse_day(stops: list[StopIn]) -> dict:
 
     packed = scheduled_minutes > PACKED_MINUTES or len(stops) >= PACKED_STOPS
     if packed:
-        issues.append(Issue("warning", "packed", f"Packed day: {len(stops)} {'stop' if len(stops) == 1 else 'stops'} and about {scheduled_minutes // 60} h {scheduled_minutes % 60} min of planned activity and entered travel.", [s.id for s in stops]))
+        issues.append(Issue("warning", "packed", f"Packed day: {len(stops)} {'stop' if len(stops) == 1 else 'stops'} and about {hours_minutes(scheduled_minutes)} of planned activity and entered travel.", [s.id for s in stops]))
 
     return {
         "stops": per_stop,
