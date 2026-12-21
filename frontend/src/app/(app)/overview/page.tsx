@@ -15,7 +15,8 @@ import { Badge, ProgressBar, Stat } from "@/components/ui/data";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { Disclosure } from "@/components/ui/form";
 import { useAuth } from "@/lib/auth";
-import { currentHour, formatDate, formatDateRange, toNumber } from "@/lib/format";
+import { currentHour, formatDate, formatDateRange, todayISO, toNumber } from "@/lib/format";
+import { deadlineNote } from "@/lib/expenses";
 import { useApi } from "@/lib/hooks";
 import { formatTime12 } from "@/lib/time-input";
 import type { Overview, OverviewTripRow } from "@/lib/types";
@@ -334,7 +335,7 @@ export default function OverviewPage() {
                             </span>
                             <span className="relative z-10 flex shrink-0 flex-col items-end">
                               <span className="font-semibold tabular"><Money amount={d.amount} currency={d.currency} /></span>
-                              <Badge tone={d.overdue ? "danger" : d.days_left <= 3 ? "warning" : "neutral"}>{d.overdue ? "Overdue" : d.days_left === 0 ? "Due today" : `${d.days_left}d left`}</Badge>
+                              <Badge tone={d.overdue ? "danger" : d.days_left <= 3 ? "warning" : "neutral"}>{(() => { const t = deadlineNote(d.payment_deadline, todayISO()).text; return t[0].toUpperCase() + t.slice(1); })()}</Badge>
                             </span>
                           </li>
                       ))}
