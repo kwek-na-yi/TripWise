@@ -10,6 +10,9 @@ export interface SocketEvent {
   message: ChatMessage;
 }
 
+/** Hosts without WebSockets (Vercel functions) set NEXT_PUBLIC_WS_URL=off: chat just polls. */
+const SOCKETS_OFF = process.env.NEXT_PUBLIC_WS_URL === "off";
+
 /** Where the Channels server listens. Next's dev proxy doesn't carry WebSockets. */
 function socketBase() {
   const configured = process.env.NEXT_PUBLIC_WS_URL;
@@ -23,13 +26,14 @@ function socketBase() {
  * Callers should poll while status !== "live"; the socket is an enhancement.
  */
 export function useTripSocket(tripId: number, onEvent: (e: SocketEvent) => void): SocketStatus {
-  const [status, setStatus] = useState<SocketStatus>("connecting");
+  const [status, setStatus] = useState<SocketStatus>(SOCKETS_OFF ? "offline" : "connecting");
   const handler = useRef(onEvent);
   useEffect(() => {
     handler.current = onEvent;
   });
 
   useEffect(() => {
+    if (SOCKETS_OFF) return;
     let ws: WebSocket | null = null;
     let closed = false;
     let attempt = 0;
