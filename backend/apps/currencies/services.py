@@ -80,21 +80,36 @@ def _via_usd(base: str, quote: str, source: str) -> tuple[Decimal, datetime] | N
 
 
 REFRESH_AFTER = timedelta(hours=12)
+# The provider publishes once a day. Once the stored rates are older than that (plus a margin), a
+# newer set is out, even if we fetched only a few hours ago (just before it was published).
+PUBLISHED_EVERY = timedelta(hours=24, minutes=30)
 RETRY_AFTER = 3600  # seconds between attempts when the provider is down (and its terms ask for <= 1/hour)
 
 
 def ensure_fresh() -> None:
-    """Fetch today's live rates when the stored ones are over 12 hours old: at most one attempt an hour."""
+    """Fetch live rates when the stored ones are over 12 hours old or a newer day's rates are out.
+
+    At most one attempt an hour; a fetch that brings nothing newer stores nothing.
+    """
     provider = get_provider()
     if provider.is_sample or settings.TESTING:
         return
-    latest = CurrencyRate.objects.filter(source=CurrencyRate.Source.PROVIDER, provider=provider.name).order_by("-created_at").values_list("created_at", flat=True).first()
-    if latest and timezone.now() - latest < REFRESH_AFTER:
+    latest = (
+        CurrencyRate.objects.filter(source=CurrencyRate.Source.PROVIDER, provider=provider.name)
+        .order_by("-created_at")
+        .values_list("created_at", "as_of")
+        .first()
+    )
+    now = timezone.now()
+    if latest and now - latest[0] < REFRESH_AFTER and now - latest[1] < PUBLISHED_EVERY:
         return
     if not cache.add("fx-refresh-attempt", 1, RETRY_AFTER):
         return  # another request is fetching, or the last attempt was under an hour ago
     try:
-        store_snapshot(provider.fetch("USD"))
+        snapshot = provider.fetch("USD")
+        if latest and snapshot.as_of <= latest[1]:
+            return  # the provider hasn't published a newer day yet
+        store_snapshot(snapshot)
     except Exception:  # noqa: BLE001 - stored (older) rates keep working
         logger.warning("Exchange-rate refresh from %s failed", provider.name)
 
