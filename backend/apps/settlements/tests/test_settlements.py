@@ -114,6 +114,23 @@ class SettlementTests(APITestCase):
         self.client.force_authenticate(self.bob)
         self.assertEqual(self.client.post(f"/api/trips/{self.trip.id}/reimbursements/{r2['id']}/cancel/").data["status"], "CANCELLED")
 
+    def test_answered_payment_stops_asking_to_confirm(self):
+        self.expense(self.alice, "300", [self.alice, self.bob, self.carol])
+        outcomes = [
+            ("confirm", self.alice, "You confirmed you received it."),
+            ("reject", self.alice, "You said you haven't received it."),
+            ("cancel", None, "Bob cancelled it, so there's nothing to confirm."),
+        ]
+        for action, actor, body in outcomes:
+            with self.subTest(action=action):
+                r = self.pay(self.bob, self.alice, "10").data
+                notice = Notification.objects.get(user=self.alice, kind=Notification.Kind.REIMBURSEMENT_SUBMITTED, dedupe_key=f"reimbursement-submitted-{r['id']}")
+                self.assertEqual((notice.body, notice.is_read), ("Confirm once you've received it.", False))
+                self.client.force_authenticate(actor or self.bob)
+                self.assertEqual(self.client.post(f"/api/trips/{self.trip.id}/reimbursements/{r['id']}/{action}/").status_code, 200)
+                notice.refresh_from_db()
+                self.assertEqual((notice.body, notice.is_read), (body, True))
+
     def test_recipient_can_record_cash_received(self):
         self.expense(self.alice, "2000", [self.alice, self.bob])
         res = self.pay(self.bob, self.alice, "1000", actor=self.alice)

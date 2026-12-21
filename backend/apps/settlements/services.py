@@ -209,8 +209,17 @@ def submit_reimbursement(trip: Trip, actor, *, payer, recipient, amount: Decimal
         notify([payer], Notification.Kind.REIMBURSEMENT_CONFIRMED, f"{recipient.name} recorded your payment of {money_label(amount, trip.base_currency_id)}", trip=trip, link=link, actor=actor)
     else:
         audit.record(actor, "reimbursement.submitted", trip=trip, target=r, summary=f"paid back {amount} {trip.base_currency_id} to {recipient.name}")
-        notify([recipient], Notification.Kind.REIMBURSEMENT_SUBMITTED, f"{payer.name} says they paid you {money_label(amount, trip.base_currency_id)}", body="Confirm once you've received it.", trip=trip, link=link, actor=actor)
+        notify([recipient], Notification.Kind.REIMBURSEMENT_SUBMITTED, f"{payer.name} says they paid you {money_label(amount, trip.base_currency_id)}", body="Confirm once you've received it.", trip=trip, link=link, actor=actor, dedupe_key=_submitted_key(r))
     return r
+
+
+def _submitted_key(r: Reimbursement) -> str:
+    return f"reimbursement-submitted-{r.pk}"
+
+
+def _settle_submitted_notice(r: Reimbursement, body: str) -> None:
+    """The "says they paid you, confirm it" notice stops asking once the payment is answered."""
+    Notification.objects.filter(user_id=r.recipient_id, dedupe_key=_submitted_key(r)).update(body=body, is_read=True)
 
 
 def _locked(r: Reimbursement) -> Reimbursement:
@@ -229,6 +238,7 @@ def confirm_reimbursement(r: Reimbursement, actor, note: str = "") -> Reimbursem
     r.responded_at = timezone.now()
     r.save(update_fields=["status", "responded_at"])
     _history(r, actor, PaymentConfirmation.Action.CONFIRMED, note)
+    _settle_submitted_notice(r, "You confirmed you received it.")
     audit.record(actor, "reimbursement.confirmed", trip=r.trip, target=r, summary=f"confirmed receiving {r.amount} {r.trip.base_currency_id} from {r.payer.name}")
     notify([r.payer], Notification.Kind.REIMBURSEMENT_CONFIRMED, f"{r.recipient.name} confirmed your payment of {money_label(r.amount, r.trip.base_currency_id)}", trip=r.trip, link=f"/trips/{r.trip_id}/settlements", actor=actor)
     return r
@@ -246,6 +256,7 @@ def reject_reimbursement(r: Reimbursement, actor, reason: str = "") -> Reimburse
     r.responded_at = timezone.now()
     r.save(update_fields=["status", "rejection_reason", "responded_at"])
     _history(r, actor, PaymentConfirmation.Action.REJECTED, reason)
+    _settle_submitted_notice(r, "You said you haven't received it.")
     audit.record(actor, "reimbursement.rejected", trip=r.trip, target=r, summary=f"rejected a payment of {r.amount} {r.trip.base_currency_id} from {r.payer.name}")
     notify([r.payer], Notification.Kind.REIMBURSEMENT_REJECTED, f"{r.recipient.name} hasn't received your {money_label(r.amount, r.trip.base_currency_id)}", body=reason or "They rejected the payment. Check with them and try again.", trip=r.trip, link=f"/trips/{r.trip_id}/settlements", actor=actor)
     return r
@@ -262,5 +273,6 @@ def cancel_reimbursement(r: Reimbursement, actor) -> Reimbursement:
     r.responded_at = timezone.now()
     r.save(update_fields=["status", "responded_at"])
     _history(r, actor, PaymentConfirmation.Action.CANCELLED)
+    _settle_submitted_notice(r, f"{r.payer.name} cancelled it, so there's nothing to confirm.")
     audit.record(actor, "reimbursement.cancelled", trip=r.trip, target=r, summary=f"cancelled a payment of {r.amount} {r.trip.base_currency_id}")
     return r
