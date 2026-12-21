@@ -32,7 +32,7 @@ import {
   Map as MapIcon,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { Fragment, Suspense, useMemo, useRef, useState, type DragEvent } from "react";
+import { Fragment, Suspense, useMemo, useRef, useState, type CSSProperties, type DragEvent } from "react";
 import { AIBadge } from "@/components/ai/ai-bits";
 import { DayPlanner } from "@/components/ai/day-planner";
 import { DayMap } from "@/components/itinerary/day-map";
@@ -49,7 +49,7 @@ import { useToast } from "@/components/ui/toast";
 import { splitAiNote } from "@/lib/ai-note";
 import { api, ApiError } from "@/lib/api";
 import { formatDate, formatDateTime, minutesToLabel, todayISO } from "@/lib/format";
-import { useApi } from "@/lib/hooks";
+import { useApi, useStickyTop } from "@/lib/hooks";
 import { formatTime12 } from "@/lib/time-input";
 import { useTrip } from "@/lib/trip-context";
 import { TimeField } from "@/components/ui/time-input";
@@ -453,6 +453,7 @@ function ItineraryInner() {
   const [daySettings, setDaySettings] = useState(false);
   const [busy, setBusy] = useState(false);
   const [scheduleIssues, setScheduleIssues] = useState<ItineraryIssue[] | null>(null);
+  const { ref: sideRef, top: sideTop } = useStickyTop<HTMLDivElement>();
 
   const days = useMemo(() => res.data?.days ?? [], [res.data]);
   const today = todayISO();
@@ -753,7 +754,7 @@ function ItineraryInner() {
           </CardBody>
         </Card>
 
-        <div className="flex flex-col gap-6 xl:sticky xl:top-4 xl:max-h-[calc(100dvh-2rem)] xl:self-start xl:overflow-y-auto xl:overscroll-contain xl:pb-1">
+        <div ref={sideRef} style={{ "--side-top": `${sideTop}px` } as CSSProperties} className="flex flex-col gap-6 xl:sticky xl:top-[var(--side-top)] xl:self-start">
           <div className={clsx(view === "list" && "hidden xl:block")}>
             <DayMap
               tripId={trip.id}
@@ -790,7 +791,8 @@ function ItineraryInner() {
             )}
             {selectedStop && <NextLeg stops={day.stops} from={selectedStop} onCompare={(to) => setComparing({ from: selectedStop, to })} onPick={(id) => setMapLocation(id)} />}
           </div>
-          {!planning && view === "list" && day.stops.length > 0 && (
+          {/* A day that's over doesn't need an AI plan; the empty-day prompt still offers one. */}
+          {!planning && view === "list" && day.stops.length > 0 && day.date >= todayISO() && (
             <Card className="border-navy-200 bg-gradient-to-br from-navy-50 to-white">
               <CardBody>
                 <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-navy-900">
