@@ -1,7 +1,7 @@
 "use client";
 
 import { clsx } from "clsx";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Eye, EyeOff } from "lucide-react";
 import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { revealInStrip } from "@/lib/reveal";
 import { rovingKeyDown, rovingTabIndex } from "@/lib/roving";
@@ -37,6 +37,26 @@ export function Field({ label, error, hint, children, htmlFor, className, requir
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }>(function Input({ className, invalid, ...rest }, ref) {
   return <input ref={ref} className={clsx(control, invalid && "border-danger hover:border-danger focus:border-danger focus:ring-danger-soft", className)} aria-invalid={invalid || undefined} {...rest} />;
+});
+
+/** A password field with a show/hide button, so a long password can be checked before sending. */
+export const PasswordInput = forwardRef<HTMLInputElement, Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { invalid?: boolean }>(function PasswordInput({ className, ...rest }, ref) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="relative">
+      <Input ref={ref} type={shown ? "text" : "password"} className={clsx("pr-11", className)} {...rest} />
+      <button
+        type="button"
+        onClick={() => setShown((v) => !v)}
+        aria-label="Show password"
+        aria-pressed={shown}
+        title={shown ? "Hide password" : "Show password"}
+        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-[var(--radius-control)] text-muted transition-colors hover:text-navy-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-navy-600"
+      >
+        {shown ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
+      </button>
+    </div>
+  );
 });
 
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean }>(function Select({ className, invalid, children, ...rest }, ref) {

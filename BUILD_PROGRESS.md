@@ -90,6 +90,7 @@ _Last updated: 21 December 2026_
 | #82 | `fix/analytics-cent-rounding` | With today's rate the SGD-first e2e caught Expenses showing ≈S$1,848.27 and Analytics ≈S$1,848.28 for the same budget: analytics rounded each converted figure to cents and then formatting rounded again (47,000 × 0.039325 = 1848.2749999…). Converted analytics now stay unrounded until shown (`scaleAmount`), so both pages round once. 2 unit tests (44); full Playwright 25/25 | Merged |
 | #83 | `fix/insights-approx-marks` | Insights in SGD mode showed converted figures as if exact ("Forecast final spend S$3,624.32", averages, goal "paid of" / "expected") beside ≈-marked ones. The shared `Approx` mark (now exported from finance.tsx) is applied to the three KPI cards and the goal figures; TWD view unchanged | Merged |
 | #84 | `polish/category-list-approx` | Category breakdown (Analytics, Insights): converted totals now carry ≈ like the Expenses list, and a category not fully paid shows "≈S$213.93 paid" / "nothing paid yet" under its total, which was only in a hover title before (invisible on phones). Table view marks ≈ too. Full Playwright 25/25 | Merged |
+| #85 | `polish/show-password` | Password fields had no way to check what was typed (painful on phones). New shared `PasswordInput` (ui/form.tsx) with an eye toggle (`aria-pressed`, keeps the value and autocomplete hints), used for all 8 password fields: sign-in, register, reset password, settings. Full Playwright 25/25 | Merged |
 
 | Check (latest branch) | Result |
 |---|---|

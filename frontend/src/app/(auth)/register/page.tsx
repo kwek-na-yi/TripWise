@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Field, FormError, Input, Select } from "@/components/ui/form";
+import { Field, FormError, Input, PasswordInput, Select } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 import { GoogleSignIn } from "@/components/auth/google-sign-in";
 import { ApiError } from "@/lib/api";
@@ -69,10 +69,10 @@ function RegisterForm() {
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Password" htmlFor="password" error={errors.password}>
-            <Input id="password" type="password" autoComplete="new-password" value={form.password} onChange={set("password")} invalid={!!errors.password} />
+            <PasswordInput id="password" autoComplete="new-password" value={form.password} onChange={set("password")} invalid={!!errors.password} />
           </Field>
           <Field label="Confirm password" htmlFor="confirm" error={errors.confirm}>
-            <Input id="confirm" type="password" autoComplete="new-password" value={form.confirm} onChange={set("confirm")} invalid={!!errors.confirm} />
+            <PasswordInput id="confirm" autoComplete="new-password" value={form.confirm} onChange={set("confirm")} invalid={!!errors.confirm} />
           </Field>
         </div>
         <Field label="Home currency" htmlFor="home_currency" hint="Used for your personal summaries. You can change it later.">
